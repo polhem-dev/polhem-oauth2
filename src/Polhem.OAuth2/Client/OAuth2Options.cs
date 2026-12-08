@@ -10,10 +10,8 @@ namespace Polhem.OAuth2
     public abstract class OAuth2Options
     {
         // Schemes an application redirect URI cannot use. Uri reports the scheme in lower case.
-        private static readonly HashSet<string> s_nonAppSchemes = new(StringComparer.Ordinal)
-        {
-            Uri.UriSchemeHttp, "javascript", "data", Uri.UriSchemeFile
-        };
+        private static readonly HashSet<string> s_nonAppSchemes =
+            new([Uri.UriSchemeHttp, "javascript", "data", Uri.UriSchemeFile], StringComparer.Ordinal);
 
         private protected OAuth2Options()
         {
