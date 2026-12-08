@@ -1,14 +1,1 @@
 #nullable enable
-Polhem.OAuth2.AppOAuth2Client.AuthorizeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.TokenAuthorizationResult!>!
-Polhem.OAuth2.AuthorizationResult.CallbackParameters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-Polhem.OAuth2.LoopbackOAuth2Client.AuthorizeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.TokenAuthorizationResult!>!
-Polhem.OAuth2.OAuth2Options.AuthorizationParameters.get -> System.Collections.Generic.IDictionary<string!, string!>!
-Polhem.OAuth2.OAuth2Options.AuthorizationParameters.set -> void
-Polhem.OAuth2.TokenAuthorizationResult
-Polhem.OAuth2.TokenAuthorizationResult.CallbackParameters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-Polhem.OAuth2.TokenAuthorizationResult.Exception.get -> System.Exception?
-Polhem.OAuth2.TokenAuthorizationResult.IsSuccess.get -> bool
-Polhem.OAuth2.TokenAuthorizationResult.ProviderName.get -> string?
-Polhem.OAuth2.TokenAuthorizationResult.Token.get -> Polhem.OAuth2.TokenResponse?
-static Polhem.OAuth2.TokenAuthorizationResult.Failure(System.Exception! exception) -> Polhem.OAuth2.TokenAuthorizationResult!
-static Polhem.OAuth2.TokenAuthorizationResult.Success(string! providerName, Polhem.OAuth2.TokenResponse! token, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? callbackParameters = null) -> Polhem.OAuth2.TokenAuthorizationResult!
