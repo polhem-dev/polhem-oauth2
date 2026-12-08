@@ -65,6 +65,8 @@ namespace Polhem.OAuth2.UnitTests
         [InlineData("Google", "request")]
         [InlineData("Google", "request_uri")]
         [InlineData("Google", "response_mode")]
+        [InlineData("Google", "client_secret")]
+        [InlineData("Google", "code_verifier")]
         [InlineData("Facebook", "scope")]
         [InlineData("GitHub", "state")]
         public void Constructor_ReservedAuthorizationParameter_ThrowsArgumentException(string providerName, string name)
@@ -77,7 +79,7 @@ namespace Polhem.OAuth2.UnitTests
         }
 
         [Fact]
-        [DisplayName("The constructor rejects null authorization parameters, an empty name and a null value")]
+        [DisplayName("The constructor rejects null authorization parameters, an empty or padded name and a null value")]
         public void Constructor_InvalidAuthorizationParameters_ThrowsArgumentException()
         {
             var nullParameters = CreateOptions();
@@ -86,10 +88,13 @@ namespace Polhem.OAuth2.UnitTests
             emptyName.AuthorizationParameters[" "] = "value";
             var nullValue = CreateOptions();
             nullValue.AuthorizationParameters["prompt"] = null!;
+            var paddedName = CreateOptions();
+            paddedName.AuthorizationParameters["state "] = "value";
 
             Assert.Throws<ArgumentException>(() => new OAuth2Client(nullParameters));
             Assert.Throws<ArgumentException>(() => new OAuth2Client(emptyName));
             Assert.Throws<ArgumentException>(() => new OAuth2Client(nullValue));
+            Assert.Throws<ArgumentException>(() => new OAuth2Client(paddedName));
         }
 
         [Fact]

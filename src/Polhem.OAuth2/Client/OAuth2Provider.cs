@@ -124,8 +124,9 @@ namespace Polhem.OAuth2
         /// <summary>
         /// Checks that <see cref="OAuth2Options.AuthorizationParameters"/> names no parameter that the library or the provider
         /// sets: those of <see cref="GetAuthorizationParameters"/> with PKCE, and the request object parameters of OpenID
-        /// Connect Core 1.0, section 6, which would let a request object replace them. Names are compared without regard to
-        /// case, because a provider may read them so.
+        /// Connect Core 1.0, section 6, which would let a request object replace them. The client secret and the PKCE code
+        /// verifier are refused as well, because the authorization URL passes through the browser. Names are compared
+        /// without regard to case, because a provider may read them so.
         /// </summary>
         /// <returns>A message that names the first parameter that is refused, or null if none is.</returns>
         public string? GetAuthorizationParametersError()
@@ -133,7 +134,7 @@ namespace Polhem.OAuth2
             var reserved = new HashSet<string>(
                 GetAuthorizationParameters("state", Options.RedirectUri, "code-challenge").Keys, StringComparer.OrdinalIgnoreCase)
             {
-                "request", "request_uri", "response_mode"
+                "request", "request_uri", "response_mode", "client_secret", "code_verifier"
             };
             return Options.AuthorizationParameters.Keys.FirstOrDefault(reserved.Contains) is { } name
                 ? $"{nameof(OAuth2Options.AuthorizationParameters)} cannot set '{name}', which the library sets itself."

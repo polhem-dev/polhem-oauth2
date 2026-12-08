@@ -99,8 +99,10 @@ namespace Polhem.OAuth2
         /// <remarks>
         /// <para>
         /// The client refuses, when it is created, a name that the library or the provider sets itself, such as <c>state</c>,
-        /// <c>redirect_uri</c> or <c>code_challenge</c>, compared without regard to case. It also refuses <c>response_mode</c>,
-        /// and <c>request</c> and <c>request_uri</c>, which would let a request object replace those values. The constructors of
+        /// <c>redirect_uri</c> or <c>code_challenge</c>, compared without regard to case. It also refuses <c>response_mode</c>;
+        /// <c>request</c> and <c>request_uri</c>, which would let a request object replace those values; <c>client_secret</c>
+        /// and <c>code_verifier</c>, which must not travel through the browser; and a name with leading or trailing white space.
+        /// The constructors of
         /// <see cref="OAuth2Client"/>, <see cref="LoopbackOAuth2Client"/> and <see cref="AppOAuth2Client"/> throw
         /// <see cref="ArgumentException"/> for it.
         /// </para>
@@ -156,8 +158,10 @@ namespace Polhem.OAuth2
             if (ClientAuthentication is not (ClientAuthenticationMethod.ClientSecretPost or ClientAuthenticationMethod.ClientSecretBasic))
                 return $"{nameof(ClientAuthentication)} is not a supported method.";
             if (AuthorizationParameters is null
-                || AuthorizationParameters.Any(parameter => string.IsNullOrWhiteSpace(parameter.Key) || parameter.Value is null))
-                return $"{nameof(AuthorizationParameters)} cannot be null, or contain an empty name or a null value.";
+                || AuthorizationParameters.Any(parameter => string.IsNullOrWhiteSpace(parameter.Key)
+                    || parameter.Key.Trim().Length != parameter.Key.Length
+                    || parameter.Value is null))
+                return $"{nameof(AuthorizationParameters)} cannot be null, or contain an empty name, a name with leading or trailing white space, or a null value.";
             return GetEndpointError();
         }
 

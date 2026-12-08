@@ -7,9 +7,15 @@ namespace Polhem.OAuth2
     /// and the other parameters of the redirect when it succeeded, or the exception that made it fail.
     /// </summary>
     /// <remarks>
+    /// <para>
     /// <see cref="LoopbackOAuth2Client.AuthorizeAsync"/> and <see cref="AppOAuth2Client.AuthorizeAsync"/> return it, for an
     /// application that needs an access token for an API and no identity, such as one that asks Google only for the
     /// <c>https://www.googleapis.com/auth/drive.file</c> scope.
+    /// </para>
+    /// <para>
+    /// IMPORTANT: <see cref="TokenResponse.IdToken"/> of <see cref="Token"/> is not checked: its issuer, audience and subject
+    /// are not compared with anything. Do not use it as the identity of the user; sign in with <c>SignInAsync</c> for that.
+    /// </para>
     /// </remarks>
     public sealed class TokenAuthorizationResult
     {
@@ -47,7 +53,8 @@ namespace Polhem.OAuth2
         /// </summary>
         /// <remarks>
         /// The values come from the redirect, after its state matched the authorization, and are not checked by the
-        /// provider's responses.
+        /// provider's responses. Read the granted scopes from <see cref="TokenResponse.Scope"/>, not from a <c>scope</c>
+        /// parameter here.
         /// </remarks>
         public IReadOnlyDictionary<string, string> CallbackParameters { get; }
 
