@@ -10,10 +10,8 @@ namespace Polhem.OAuth2
     public abstract class OAuth2Options
     {
         // Schemes an application redirect URI cannot use. Uri reports the scheme in lower case.
-        private static readonly HashSet<string> s_nonAppSchemes = new(StringComparer.Ordinal)
-        {
-            Uri.UriSchemeHttp, "javascript", "data", Uri.UriSchemeFile
-        };
+        private static readonly HashSet<string> s_nonAppSchemes =
+            new([Uri.UriSchemeHttp, "javascript", "data", Uri.UriSchemeFile], StringComparer.Ordinal);
 
         private protected OAuth2Options()
         {
@@ -93,6 +91,24 @@ namespace Polhem.OAuth2
         public bool UsePkce { get; set; } = true;
 
         /// <summary>
+        /// Gets or sets parameters to add to the authorization request, after the parameters the provider sends, such as
+        /// <c>access_type=offline</c>, which Google needs to return a refresh token.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// The client refuses, when it is created, a name that the library or the provider sets itself, such as <c>state</c>,
+        /// <c>redirect_uri</c> or <c>code_challenge</c>, compared without regard to case. It also refuses <c>response_mode</c>;
+        /// <c>request</c> and <c>request_uri</c>, which would let a request object replace those values; <c>client_secret</c>
+        /// and <c>code_verifier</c>, which must not travel through the browser; and a name with leading or trailing white space.
+        /// The constructors of
+        /// <see cref="OAuth2Client"/>, <see cref="LoopbackOAuth2Client"/> and <see cref="AppOAuth2Client"/> throw
+        /// <see cref="ArgumentException"/> for it.
+        /// </para>
+        /// <para>The parameters are copied with the options when the client is created.</para>
+        /// </remarks>
+        public IDictionary<string, string> AuthorizationParameters { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>
         /// Gets a value indicating whether <see cref="UserInfoEndpoint"/> must be set. A provider that can read the user from
         /// the ID token instead returns false.
         /// </summary>
@@ -115,6 +131,8 @@ namespace Polhem.OAuth2
             var copy = (OAuth2Options)MemberwiseClone();
             if (Scopes is not null)
                 copy.Scopes = (string[])Scopes.Clone();
+            if (AuthorizationParameters is not null)
+                copy.AuthorizationParameters = new Dictionary<string, string>(AuthorizationParameters, StringComparer.Ordinal);
             return copy;
         }
 
@@ -137,6 +155,11 @@ namespace Polhem.OAuth2
                 return $"{nameof(Scopes)} cannot be null or contain an empty scope.";
             if (ClientAuthentication is not (ClientAuthenticationMethod.ClientSecretPost or ClientAuthenticationMethod.ClientSecretBasic))
                 return $"{nameof(ClientAuthentication)} is not a supported method.";
+            if (AuthorizationParameters is null
+                || AuthorizationParameters.Any(parameter => string.IsNullOrWhiteSpace(parameter.Key)
+                    || parameter.Key.Trim().Length != parameter.Key.Length
+                    || parameter.Value is null))
+                return $"{nameof(AuthorizationParameters)} cannot be null, or contain an empty name, a name with leading or trailing white space, or a null value.";
             return GetEndpointError();
         }
 

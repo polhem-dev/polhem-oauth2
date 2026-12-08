@@ -44,9 +44,57 @@ sign in to Google with [`OidcOAuth2Options`](openid-connect.md) read from `https
 
 ## Tokens and users
 
-- Google issues a refresh token to a desktop or mobile application, and to a web application only when `AuthorizationEndpoint`
-  carries `?access_type=offline&prompt=consent`.
+- Google returns a refresh token only when the authorization request asks for one with `access_type=offline`. In the test of
+  2026-12-08 ([polhem-dev/polhem-md#157](https://github.com/polhem-dev/polhem-md/issues/157)), a Desktop app client got
+  none without it. Add the parameter with `AuthorizationParameters`; Google returns the refresh token on the first consent,
+  so a web application also adds `prompt=consent` to get one again:
+
+  ```csharp
+  options.AuthorizationParameters["access_type"] = "offline";
+  ```
+
+- The refresh request of a Desktop app client must carry the client secret as well, which `LoopbackOAuth2Client.RefreshTokenAsync`
+  sends.
 - `UserId` is the `sub` claim, a number written as a string.
+
+## Google APIs without signing the user in
+
+An application that calls a Google API, such as Drive, and needs no identity uses `AuthorizeAsync` instead of
+`SignInAsync`. It returns the tokens and reads no user: there is no user information request and no ID token check, so the
+scopes need not include `openid`, `email` or `profile`.
+
+Google's file picker for desktop applications is an example. It runs in the same authorization request, after the consent
+screen, and accepts the `https://www.googleapis.com/auth/drive.file` scope only on its own. The redirect carries the chosen
+files in `picked_file_ids`, as comma-separated IDs, which the result returns in `CallbackParameters`:
+
+```csharp
+var options = new GoogleOAuth2Options
+{
+    ClientId = "your-client-id",
+    ClientSecret = "your-client-secret",
+    RedirectUri = "http://127.0.0.1:0/callback",
+    Scopes = new[] { "https://www.googleapis.com/auth/drive.file" }
+};
+options.AuthorizationParameters["access_type"] = "offline";
+options.AuthorizationParameters["prompt"] = "consent";
+options.AuthorizationParameters["trigger_onepick"] = "true";
+options.AuthorizationParameters["allow_multiple"] = "true";
+options.AuthorizationParameters["allow_folder_selection"] = "true";
+options.AuthorizationParameters["mimetypes"] = "text/markdown";
+
+var client = new LoopbackOAuth2Client(options);
+TokenAuthorizationResult result = await client.AuthorizeAsync();
+
+if (result.IsSuccess && result.CallbackParameters.TryGetValue("picked_file_ids", out string? ids))
+    Console.WriteLine($"Picked {ids}; refresh token: {result.Token.RefreshToken is not null}");
+```
+
+- `trigger_onepick=true` shows the picker, and Google requires `prompt=consent` with it. `allow_multiple`,
+  `allow_folder_selection` and `mimetypes` are optional.
+- These parameters and the scope rule were measured on 2026-12-08 with a Desktop app client
+  ([polhem-dev/polhem-md#157](https://github.com/polhem-dev/polhem-md/issues/157)).
+- A parameter that the library sets itself, such as `state`, `redirect_uri` or `code_challenge`, cannot be set this way:
+  the client refuses it when it is created.
 
 ## Applications with a back end
 

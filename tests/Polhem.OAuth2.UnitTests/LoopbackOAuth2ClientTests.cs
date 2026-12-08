@@ -380,6 +380,111 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Equal("new-access", token.AccessToken);
         }
 
+        [Fact]
+        [DisplayName("AuthorizeAsync returns the tokens and the other redirect parameters without a user information request")]
+        public async Task AuthorizeAsync_DriveFileScope_ReturnsTokenWithoutUserInfo()
+        {
+            var options = CreateOptions();
+            options.Scopes = new[] { "https://www.googleapis.com/auth/drive.file" };
+            options.ClientSecret = "secret";
+            options.AuthorizationParameters["access_type"] = "offline";
+            options.AuthorizationParameters["trigger_onepick"] = "true";
+            var handler = new StubHttpMessageHandler()
+                .Respond(HttpStatusCode.OK, """{"access_token":"access","refresh_token":"refresh","token_type":"Bearer"}""");
+            var browser = new FakeBrowser("{path}?code=abc&state={state}&picked_file_ids=folder-1%2Cfile-2&scope=drive.file");
+            var client = new LoopbackOAuth2Client(options, handler.CreateClient()) { OpenBrowser = browser.Open };
+
+            var result = await client.AuthorizeAsync().WithTimeout();
+            await browser.Completed.WithTimeout();
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal("Google", result.ProviderName);
+            Assert.Equal("refresh", result.Token.RefreshToken);
+            Assert.Equal("folder-1,file-2", result.CallbackParameters["picked_file_ids"]);
+            Assert.Equal("drive.file", result.CallbackParameters["scope"]);
+            Assert.False(result.CallbackParameters.ContainsKey("code"));
+            Assert.False(result.CallbackParameters.ContainsKey("state"));
+            var tokenRequest = Assert.Single(handler.Requests);
+            Assert.Equal("secret", tokenRequest.FormValue("client_secret"));
+            Assert.Equal("offline", LoopbackTestHttp.GetQueryValue(browser.AuthorizationUrl!, "access_type"));
+            Assert.Equal("true", LoopbackTestHttp.GetQueryValue(browser.AuthorizationUrl!, "trigger_onepick"));
+        }
+
+        [Fact]
+        [DisplayName("AuthorizeAsync does not read an ID token, so one issued to another client does not fail it")]
+        public async Task AuthorizeAsync_IdTokenForAnotherClient_IsNotRead()
+        {
+            string idToken = TestIdToken.Create("""{"iss":"https://accounts.google.com","aud":"another-client","sub":"1"}""");
+            var handler = new StubHttpMessageHandler()
+                .Respond(HttpStatusCode.OK, $$"""{"access_token":"access","id_token":"{{idToken}}"}""");
+            var browser = new FakeBrowser("{path}?code=abc&state={state}");
+            var client = new LoopbackOAuth2Client(CreateOptions(), handler.CreateClient()) { OpenBrowser = browser.Open };
+
+            var result = await client.AuthorizeAsync().WithTimeout();
+            await browser.Completed.WithTimeout();
+
+            Assert.True(result.IsSuccess);
+            Assert.Single(handler.Requests);
+        }
+
+        [Fact]
+        [DisplayName("AuthorizeAsync keeps the checks of the token response and returns a failed result without parameters")]
+        public async Task AuthorizeAsync_TokenTypeNotBearer_ReturnsFailedResult()
+        {
+            var handler = new StubHttpMessageHandler().Respond(HttpStatusCode.OK, """{"access_token":"access","token_type":"MAC"}""");
+            var browser = new FakeBrowser("{path}?code=abc&state={state}&picked_file_ids=1");
+            var client = new LoopbackOAuth2Client(CreateOptions(), handler.CreateClient()) { OpenBrowser = browser.Open };
+
+            var result = await client.AuthorizeAsync().WithTimeout();
+            await browser.Completed.WithTimeout();
+
+            Assert.IsType<OAuth2Exception>(result.Exception);
+            Assert.Empty(result.CallbackParameters);
+        }
+
+        [Fact]
+        [DisplayName("AuthorizeAsync returns a failed result when the token is canceled before it starts")]
+        public async Task AuthorizeAsync_CanceledBeforeStart_ReturnsFailedResult()
+        {
+            var client = new LoopbackOAuth2Client(CreateOptions(), new StubHttpMessageHandler().CreateClient())
+            {
+                OpenBrowser = _ => throw new InvalidOperationException("The browser must not open.")
+            };
+
+            var result = await client.AuthorizeAsync(new CancellationToken(canceled: true)).WithTimeout();
+
+            Assert.IsType<OperationCanceledException>(result.Exception);
+        }
+
+        [Fact]
+        [DisplayName("SignInAsync returns the other redirect parameters with the user")]
+        public async Task SignInAsync_OtherRedirectParameters_AreOnResult()
+        {
+            var handler = new StubHttpMessageHandler()
+                .Respond(HttpStatusCode.OK, """{"access_token":"access"}""")
+                .Respond(HttpStatusCode.OK, """{"sub":"1"}""");
+            var browser = new FakeBrowser("{path}?code=abc&state={state}&authuser=0&prompt=consent");
+            var client = new LoopbackOAuth2Client(CreateOptions(), handler.CreateClient()) { OpenBrowser = browser.Open };
+
+            var result = await client.SignInAsync().WithTimeout();
+            await browser.Completed.WithTimeout();
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal(2, result.CallbackParameters.Count);
+            Assert.Equal("0", result.CallbackParameters["authuser"]);
+            Assert.Equal("consent", result.CallbackParameters["prompt"]);
+        }
+
+        [Fact]
+        [DisplayName("The constructor rejects an authorization parameter that the library sets")]
+        public void Constructor_ReservedAuthorizationParameter_ThrowsArgumentException()
+        {
+            var options = CreateOptions();
+            options.AuthorizationParameters["code_challenge"] = "chosen";
+
+            Assert.Throws<ArgumentException>(() => new LoopbackOAuth2Client(options));
+        }
+
         // A port that was free a moment ago. Another program could take it before the test binds it, which would fail the test.
         private static int FreePort()
         {

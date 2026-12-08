@@ -68,5 +68,20 @@ namespace Polhem.OAuth2
         /// it, into <see cref="UserInfo.UserName"/>.
         /// </remarks>
         public string? UserJson { get; }
+
+        /// <summary>
+        /// Gets the parameters of the redirect other than those this class has a property for, as
+        /// <see cref="CallbackQuery"/> read them. A callback created with a public constructor has none.
+        /// </summary>
+        internal IReadOnlyDictionary<string, string> OtherParameters { get; private set; } = RedirectParameters.Empty;
+
+        /// <summary>
+        /// Creates the callback that <see cref="CallbackQuery"/> read, with the parameters it has no property for.
+        /// </summary>
+        internal static AuthorizationCallback FromQuery(
+            string? code, string? state, string? error, string? errorDescription, IReadOnlyDictionary<string, string> otherParameters)
+        {
+            return new AuthorizationCallback(code, state, error, errorDescription) { OtherParameters = otherParameters };
+        }
     }
 }

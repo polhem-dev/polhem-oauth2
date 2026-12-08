@@ -77,6 +77,10 @@ else
     Console.WriteLine($"The sign-in failed: {result.Exception.Message}");
 ```
 
+只呼叫 Google API（例如 Drive）的應用程式改用 `AuthorizeAsync`：它只回 token、不讀使用者；`access_type=offline` 這類參數以
+`AuthorizationParameters` 加上。[Google](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/zh-TW/providers/google.md)
+文件以桌面版的 Google 檔案選擇器為例說明。
+
 ### ASP.NET Core 的 OAuth2
 
 建立 Web application 類型的 OAuth client，並把回呼網址登記為它的 redirect URI。

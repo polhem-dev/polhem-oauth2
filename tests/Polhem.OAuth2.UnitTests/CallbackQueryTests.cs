@@ -16,6 +16,24 @@ namespace Polhem.OAuth2.UnitTests
         }
 
         [Fact]
+        [DisplayName("FromQuery keeps the parameters it has no property for, decoded, and leaves out the ones it has")]
+        public void FromQuery_OtherParameters_AreKeptDecoded()
+        {
+            var callback = CallbackQuery.FromQuery("code=c&state=s&picked_file_ids=a%2Cb&error=&error_description=d&scope=x+y");
+
+            Assert.Equal(2, callback.OtherParameters.Count);
+            Assert.Equal("a,b", callback.OtherParameters["picked_file_ids"]);
+            Assert.Equal("x y", callback.OtherParameters["scope"]);
+        }
+
+        [Fact]
+        [DisplayName("A callback created with a public constructor has no other parameters")]
+        public void Constructor_HasNoOtherParameters()
+        {
+            Assert.Empty(new AuthorizationCallback("c", "s", null, null).OtherParameters);
+        }
+
+        [Fact]
         [DisplayName("FromQuery reads the error code and its description")]
         public void FromQuery_ErrorWithDescription_ReadsBoth()
         {

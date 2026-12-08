@@ -3,6 +3,10 @@
 [English](../../en/guides/results-and-errors.md) | **繁體中文**
 
 - 成功的結果有 `ProviderName`、`UserInfo` 與 `Token`；失敗的結果有 `Exception`。
+- `LoopbackOAuth2Client` 與 `AppOAuth2Client` 的 `AuthorizeAsync` 改回傳 `TokenAuthorizationResult`：只有 token、沒有使用者，
+  給只呼叫 API 的應用程式使用（[Google](../providers/google.md) 有範例）。
+- `CallbackParameters` 是導回時 `code`、`state`、`error`、`error_description` 以外的參數，例如 Google 選擇器的
+  `picked_file_ids`。`LoopbackOAuth2Client` 與 `AppOAuth2Client` 會填入；`OAuth2Client` 則留空，因為導回由應用程式自己讀取。
 - `Token` 帶著 access token，以及 provider 有回傳時的 refresh token、ID token、有效期限與 scope。
   用 client 的 `RefreshTokenAsync` 取得新的 token。有些 provider 每次都會發新的 refresh token，所以要保留最新一次回應裡的那個。
 - provider 發不發 refresh token 取決於 provider 與請求；各 provider 文件的「Token 與使用者」一節說明何時會發：

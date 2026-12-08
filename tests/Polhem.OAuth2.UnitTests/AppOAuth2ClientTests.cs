@@ -342,6 +342,37 @@ namespace Polhem.OAuth2.UnitTests
             }
         }
 
+        [Fact]
+        [DisplayName("AuthorizeAsync returns the tokens and the other redirect parameters without a user information request")]
+        public async Task AuthorizeAsync_Callback_ReturnsTokenWithoutUserInfo()
+        {
+            var options = CreateOptions("Auth0");
+            options.Scopes = new[] { "offline_access" };
+            options.AuthorizationParameters["audience"] = "https://api.example.com";
+            var handler = new StubHttpMessageHandler().Respond(HttpStatusCode.OK, """{"access_token":"access"}""");
+            var browser = new FakeAuthenticator("?code=abc&state={state}#picked_file_ids=1%2C2");
+            var client = new AppOAuth2Client(options, browser.AuthenticateAsync, handler.CreateClient());
+
+            var result = await client.AuthorizeAsync();
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal("access", result.Token.AccessToken);
+            Assert.Equal("1,2", result.CallbackParameters["picked_file_ids"]);
+            Assert.Single(handler.Requests);
+            Assert.Equal("https://api.example.com", LoopbackTestHttp.GetQueryValue(browser.AuthorizationUrl!, "audience"));
+        }
+
+        [Fact]
+        [DisplayName("AuthorizeAsync turns cancellation by the authenticate function into a failed result")]
+        public async Task AuthorizeAsync_AuthenticateCanceled_ReturnsFailedResult()
+        {
+            var client = new AppOAuth2Client(CreateOptions("Auth0"), (_, _, _) => Task.FromException<Uri>(new TaskCanceledException()));
+
+            var result = await client.AuthorizeAsync();
+
+            Assert.IsType<TaskCanceledException>(result.Exception);
+        }
+
         private static OAuth2Options CreateOptions(string providerName, string clientSecret = "", string redirectUri = RedirectUri)
         {
             return TestOptions.Create(providerName, redirectUri, clientSecret);
