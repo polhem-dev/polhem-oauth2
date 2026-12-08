@@ -37,32 +37,36 @@ namespace Polhem.OAuth2
         /// <summary>
         /// Returns a failed result when the sign-in is canceled before it starts.
         /// </summary>
+        /// <typeparam name="TResult">The type of the result.</typeparam>
         /// <param name="cancellationToken">The token of the caller.</param>
+        /// <param name="failure">Creates a failed result from an exception.</param>
         /// <returns>A failed result with <see cref="OperationCanceledException"/>, or null when the token is not canceled.</returns>
-        public static AuthorizationResult? CanceledBeforeStart(CancellationToken cancellationToken)
+        public static TResult? CanceledBeforeStart<TResult>(CancellationToken cancellationToken, Func<Exception, TResult> failure)
+            where TResult : class
         {
-            return cancellationToken.IsCancellationRequested
-                ? AuthorizationResult.Failure(new OperationCanceledException(cancellationToken))
-                : null;
+            return cancellationToken.IsCancellationRequested ? failure(new OperationCanceledException(cancellationToken)) : null;
         }
 
         /// <summary>
         /// Completes the sign-in with the parameters of the redirect, turning cancellation by the caller into a failed result.
         /// </summary>
-        /// <param name="callback">The parameters of the redirect.</param>
-        /// <param name="pending">The values of the authorization request.</param>
+        /// <typeparam name="TResult">The type of the result.</typeparam>
+        /// <param name="complete">
+        /// Completes the sign-in, such as <see cref="OAuth2Client.CompleteAuthorizationAsync"/> with the parameters of the redirect.
+        /// </param>
+        /// <param name="failure">Creates a failed result from an exception.</param>
         /// <param name="cancellationToken">The token of the caller.</param>
-        /// <returns>The result of <see cref="OAuth2Client.CompleteAuthorizationAsync"/>, or a failed result when the caller canceled.</returns>
-        public async Task<AuthorizationResult> CompleteAsync(
-            AuthorizationCallback callback, PendingAuthorization pending, CancellationToken cancellationToken)
+        /// <returns>The result of <paramref name="complete"/>, or a failed result when the caller canceled.</returns>
+        public static async Task<TResult> CompleteAsync<TResult>(
+            Func<Task<TResult>> complete, Func<Exception, TResult> failure, CancellationToken cancellationToken)
         {
             try
             {
-                return await Client.CompleteAuthorizationAsync(callback, pending, cancellationToken).ConfigureAwait(false);
+                return await complete().ConfigureAwait(false);
             }
             catch (OperationCanceledException ex) when (cancellationToken.IsCancellationRequested)
             {
-                return AuthorizationResult.Failure(ex);
+                return failure(ex);
             }
         }
 

@@ -51,6 +51,17 @@ namespace Polhem.OAuth2
         public Exception? Exception { get; }
 
         /// <summary>
+        /// Gets the parameters of the redirect other than <c>code</c>, <c>state</c>, <c>error</c> and <c>error_description</c>,
+        /// such as the <c>picked_file_ids</c> that Google's picker for desktop applications returns. A failed result has none.
+        /// </summary>
+        /// <remarks>
+        /// <see cref="LoopbackOAuth2Client"/> and <see cref="AppOAuth2Client"/> fill it from the redirect they receive.
+        /// <see cref="OAuth2Client"/> leaves it empty, because the application reads the redirect itself. The values come from
+        /// the redirect, after its state matched the sign-in, and are not checked by the provider's responses.
+        /// </remarks>
+        public IReadOnlyDictionary<string, string> CallbackParameters { get; private set; } = RedirectParameters.Empty;
+
+        /// <summary>
         /// Creates a successful result.
         /// </summary>
         /// <param name="providerName">The provider name.</param>
@@ -65,6 +76,17 @@ namespace Polhem.OAuth2
             ArgumentNullException.ThrowIfNull(userInfo);
 
             return new AuthorizationResult(true, providerName, token, userInfo, null);
+        }
+
+        /// <summary>
+        /// Creates a successful result that carries the other parameters of the redirect.
+        /// </summary>
+        internal static AuthorizationResult Success(
+            string providerName, TokenResponse token, UserInfo userInfo, IReadOnlyDictionary<string, string> callbackParameters)
+        {
+            var result = Success(providerName, token, userInfo);
+            result.CallbackParameters = callbackParameters;
+            return result;
         }
 
         /// <summary>

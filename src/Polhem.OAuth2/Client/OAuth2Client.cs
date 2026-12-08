@@ -38,6 +38,8 @@ namespace Polhem.OAuth2
         /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. For
         /// <see cref="AppleOAuth2Options"/>, also: neither the private key with its key ID and team ID nor a client secret is
         /// set, the private key is not valid, or a user information endpoint is set.
+        /// Also: <see cref="OAuth2Options.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
+        /// parameter that the library or the provider sets.
         /// </exception>
         public OAuth2Client(OAuth2Options options, HttpClient? httpClient = null) : this(options, httpClient, publicClient: false)
         {
@@ -71,6 +73,8 @@ namespace Polhem.OAuth2
                     + "Sign in through the application's own back end instead, such as the back-end relay of Polhem.OAuth2.AspNetCore.",
                     nameof(options));
             }
+            if (_provider.GetAuthorizationParametersError() is { } parametersError)
+                throw new ArgumentException(parametersError, nameof(options));
             _isPublicClient = publicClient;
             // RFC 8252 requires PKCE for native applications, because their client secret cannot be kept confidential.
             _usePkce = publicClient || copy.UsePkce;
@@ -99,6 +103,8 @@ namespace Polhem.OAuth2
         /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. For
         /// <see cref="AppleOAuth2Options"/>, also: neither the private key with its key ID and team ID nor a client secret is
         /// set, the private key is not valid, or a user information endpoint is set.
+        /// Also: <see cref="OAuth2Options.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
+        /// parameter that the library or the provider sets.
         /// </exception>
         public static OAuth2Client Create(OAuth2Options options, Func<HttpClient> httpClientFactory)
         {
@@ -183,39 +189,37 @@ namespace Polhem.OAuth2
 
             try
             {
-                // The state is checked first: until it matches, the callback may come from a link that someone else crafted.
-                if (!string.Equals(callback.State, pending.State, StringComparison.Ordinal))
-                    throw new OAuth2Exception("The state does not match the state of the authorization request.");
-                if (callback.Error is { Length: > 0 } providerError)
-                    throw OAuth2Exception.FromProviderError(providerError, callback.ErrorDescription);
-                if (callback.Code is not { } code || string.IsNullOrWhiteSpace(code))
-                    throw new OAuth2Exception("The authorization code is missing.");
-                if (_usePkce && pending.CodeVerifier is null)
-                    throw new OAuth2Exception("The PKCE code verifier of the authorization request is missing.");
-
-                TokenResponse token = await _provider
-                    .ExchangeCodeAsync(code, pending.RedirectUri, _usePkce ? pending.CodeVerifier : null, _isPublicClient, cancellationToken)
-                    .ConfigureAwait(false);
+                TokenResponse token = await ExchangeCodeAsync(callback, pending, cancellationToken).ConfigureAwait(false);
                 UserInfo userInfo = await _provider.GetUserInfoAsync(token, cancellationToken).ConfigureAwait(false);
                 userInfo = _provider.AddCallbackDetails(userInfo, callback);
 
-                return AuthorizationResult.Success(_provider.ProviderName, token, userInfo);
+                return AuthorizationResult.Success(_provider.ProviderName, token, userInfo, callback.OtherParameters);
             }
-            catch (OAuth2Exception ex)
+            catch (Exception ex) when (IsSignInFailure(ex, cancellationToken))
             {
                 return AuthorizationResult.Failure(ex);
             }
-            catch (HttpRequestException ex)
+        }
+
+        /// <summary>
+        /// Completes an authorization that asks only for tokens: checks the callback against the pending authorization and
+        /// exchanges the authorization code for tokens, without reading the user or the ID token.
+        /// </summary>
+        /// <param name="callback">The parameters of the redirect back to the application.</param>
+        /// <param name="pending">The values kept from the authorization request.</param>
+        /// <param name="cancellationToken">Cancels the request to the token endpoint.</param>
+        /// <returns>A successful result with the tokens, or a failed result for the failures described on <see cref="CompleteAuthorizationAsync"/>.</returns>
+        internal async Task<TokenAuthorizationResult> CompleteTokenAuthorizationAsync(
+            AuthorizationCallback callback, PendingAuthorization pending, CancellationToken cancellationToken)
+        {
+            try
             {
-                return AuthorizationResult.Failure(ex);
+                TokenResponse token = await ExchangeCodeAsync(callback, pending, cancellationToken).ConfigureAwait(false);
+                return TokenAuthorizationResult.Success(_provider.ProviderName, token, callback.OtherParameters);
             }
-            catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+            catch (Exception ex) when (IsSignInFailure(ex, cancellationToken))
             {
-                return AuthorizationResult.Failure(ex);
-            }
-            catch (JsonException ex)
-            {
-                return AuthorizationResult.Failure(ex);
+                return TokenAuthorizationResult.Failure(ex);
             }
         }
 
@@ -241,6 +245,31 @@ namespace Polhem.OAuth2
                 throw new ArgumentException("The refresh token cannot be empty.", nameof(refreshToken));
 
             return _provider.RefreshTokenAsync(refreshToken, _isPublicClient, cancellationToken);
+        }
+
+        // The failures a sign-in is expected to produce, which become a failed result; any other exception propagates.
+        private static bool IsSignInFailure(Exception exception, CancellationToken cancellationToken)
+        {
+            return exception is OAuth2Exception or HttpRequestException or JsonException
+                || (exception is TaskCanceledException && !cancellationToken.IsCancellationRequested);
+        }
+
+        private async Task<TokenResponse> ExchangeCodeAsync(
+            AuthorizationCallback callback, PendingAuthorization pending, CancellationToken cancellationToken)
+        {
+            // The state is checked first: until it matches, the callback may come from a link that someone else crafted.
+            if (!string.Equals(callback.State, pending.State, StringComparison.Ordinal))
+                throw new OAuth2Exception("The state does not match the state of the authorization request.");
+            if (callback.Error is { Length: > 0 } providerError)
+                throw OAuth2Exception.FromProviderError(providerError, callback.ErrorDescription);
+            if (callback.Code is not { } code || string.IsNullOrWhiteSpace(code))
+                throw new OAuth2Exception("The authorization code is missing.");
+            if (_usePkce && pending.CodeVerifier is null)
+                throw new OAuth2Exception("The PKCE code verifier of the authorization request is missing.");
+
+            return await _provider
+                .ExchangeCodeAsync(code, pending.RedirectUri, _usePkce ? pending.CodeVerifier : null, _isPublicClient, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         // A state has the same requirements as a PKCE code verifier: enough cryptographically random bytes, encoded to be safe in a URL.

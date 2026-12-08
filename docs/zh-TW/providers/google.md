@@ -43,9 +43,54 @@ Google 的桌面、Web、iOS 與 Android client 分開登記，各自是 Google 
 
 ## Token 與使用者
 
-- Google 對桌面與行動應用程式都會發 refresh token，對網頁應用程式則只在 `AuthorizationEndpoint`
-  帶著 `?access_type=offline&prompt=consent` 時發。
+- Google 只在授權請求以 `access_type=offline` 要求時才回 refresh token。2026-12-08 的實測
+  （[polhem-dev/polhem-md#157](https://github.com/polhem-dev/polhem-md/issues/157)）中，Desktop app client 不帶這個參數就拿不到。
+  以 `AuthorizationParameters` 加上這個參數；Google 只在第一次同意時回 refresh token，所以網頁應用程式要再拿一次時另外加
+  `prompt=consent`：
+
+  ```csharp
+  options.AuthorizationParameters["access_type"] = "offline";
+  ```
+
+- Desktop app client 刷新 token 時也必須帶 client secret，`LoopbackOAuth2Client.RefreshTokenAsync` 會送出。
 - `UserId` 是 `sub` claim，一個以字串表示的數字。
+
+## 不登入使用者、只呼叫 Google API
+
+要呼叫 Google API（例如 Drive）、不需要知道使用者身分的應用程式，用 `AuthorizeAsync` 取代 `SignInAsync`。
+它只回 token、不讀使用者：不呼叫使用者資訊端點、也不檢查 ID token，所以 scopes 不必包含 `openid`、`email` 或 `profile`。
+
+Google 的桌面版檔案選擇器是一個例子。它在同一個授權請求裡、同意畫面之後出現，而且只接受單獨的
+`https://www.googleapis.com/auth/drive.file` scope。導回時以 `picked_file_ids`（逗號分隔的 ID）帶回選中的檔案，
+結果的 `CallbackParameters` 讀得到：
+
+```csharp
+var options = new GoogleOAuth2Options
+{
+    ClientId = "your-client-id",
+    ClientSecret = "your-client-secret",
+    RedirectUri = "http://127.0.0.1:0/callback",
+    Scopes = new[] { "https://www.googleapis.com/auth/drive.file" }
+};
+options.AuthorizationParameters["access_type"] = "offline";
+options.AuthorizationParameters["prompt"] = "consent";
+options.AuthorizationParameters["trigger_onepick"] = "true";
+options.AuthorizationParameters["allow_multiple"] = "true";
+options.AuthorizationParameters["allow_folder_selection"] = "true";
+options.AuthorizationParameters["mimetypes"] = "text/markdown";
+
+var client = new LoopbackOAuth2Client(options);
+TokenAuthorizationResult result = await client.AuthorizeAsync();
+
+if (result.IsSuccess && result.CallbackParameters.TryGetValue("picked_file_ids", out string? ids))
+    Console.WriteLine($"Picked {ids}; refresh token: {result.Token.RefreshToken is not null}");
+```
+
+- `trigger_onepick=true` 會顯示選擇器，Google 要求同時帶 `prompt=consent`。`allow_multiple`、`allow_folder_selection`
+  與 `mimetypes` 為選填。
+- 這些參數與 scope 的限制，是 2026-12-08 以 Desktop app client 實測的結果
+  （[polhem-dev/polhem-md#157](https://github.com/polhem-dev/polhem-md/issues/157)）。
+- 函式庫自己設定的參數（例如 `state`、`redirect_uri`、`code_challenge`）不能用這個方式設定：client 建立時就會拒絕。
 
 ## 有後端的應用程式
 

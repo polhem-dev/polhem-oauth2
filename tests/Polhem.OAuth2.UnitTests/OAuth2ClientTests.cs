@@ -52,6 +52,79 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Throws<ArgumentException>(() => new OAuth2Client(options));
         }
 
+        [Theory]
+        [DisplayName("The constructor rejects an authorization parameter that the library or the provider sets, whatever its case")]
+        [InlineData("Google", "state")]
+        [InlineData("Google", "STATE")]
+        [InlineData("Google", "redirect_uri")]
+        [InlineData("Google", "client_id")]
+        [InlineData("Google", "response_type")]
+        [InlineData("Google", "scope")]
+        [InlineData("Google", "code_challenge")]
+        [InlineData("Google", "code_challenge_method")]
+        [InlineData("Google", "request")]
+        [InlineData("Google", "request_uri")]
+        [InlineData("Google", "response_mode")]
+        [InlineData("Facebook", "scope")]
+        [InlineData("GitHub", "state")]
+        public void Constructor_ReservedAuthorizationParameter_ThrowsArgumentException(string providerName, string name)
+        {
+            var options = TestOptions.Create(providerName, RedirectUri, "secret");
+            options.AuthorizationParameters[name] = "chosen";
+
+            var exception = Assert.Throws<ArgumentException>(() => new OAuth2Client(options));
+            Assert.Contains(name, exception.Message, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        [DisplayName("The constructor rejects null authorization parameters, an empty name and a null value")]
+        public void Constructor_InvalidAuthorizationParameters_ThrowsArgumentException()
+        {
+            var nullParameters = CreateOptions();
+            nullParameters.AuthorizationParameters = null!;
+            var emptyName = CreateOptions();
+            emptyName.AuthorizationParameters[" "] = "value";
+            var nullValue = CreateOptions();
+            nullValue.AuthorizationParameters["prompt"] = null!;
+
+            Assert.Throws<ArgumentException>(() => new OAuth2Client(nullParameters));
+            Assert.Throws<ArgumentException>(() => new OAuth2Client(emptyName));
+            Assert.Throws<ArgumentException>(() => new OAuth2Client(nullValue));
+        }
+
+        [Fact]
+        [DisplayName("The authorization URL ends with the extra parameters, encoded, and later changes to them have no effect")]
+        public void CreateAuthorizationRequest_AuthorizationParameters_AreAppendedAfterTheProvidersOwn()
+        {
+            var options = CreateOptions();
+            options.AuthorizationParameters["access_type"] = "offline";
+            options.AuthorizationParameters["mimetypes"] = "text/markdown,text/plain";
+            var client = new OAuth2Client(options);
+            options.AuthorizationParameters["prompt"] = "consent";
+
+            string url = client.CreateAuthorizationRequest().Url;
+
+            Assert.EndsWith("&access_type=offline&mimetypes=text%2Fmarkdown%2Ctext%2Fplain", url, StringComparison.Ordinal);
+            Assert.DoesNotContain("prompt", url, StringComparison.Ordinal);
+            Assert.True(url.IndexOf("state=", StringComparison.Ordinal) < url.IndexOf("access_type=", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        [DisplayName("CompleteAuthorizationAsync leaves the other redirect parameters empty, because the application reads the redirect")]
+        public async Task CompleteAuthorizationAsync_PublicCallback_HasNoCallbackParameters()
+        {
+            var handler = new StubHttpMessageHandler()
+                .Respond(HttpStatusCode.OK, """{"access_token":"access"}""")
+                .Respond(HttpStatusCode.OK, """{"sub":"1"}""");
+            var client = new OAuth2Client(CreateOptions(), handler.CreateClient());
+            var request = client.CreateAuthorizationRequest();
+
+            var result = await client.CompleteAuthorizationAsync(new AuthorizationCallback("abc", request.Pending.State, null, null), request.Pending);
+
+            Assert.True(result.IsSuccess);
+            Assert.Empty(result.CallbackParameters);
+        }
+
         [Fact]
         [DisplayName("The client copies the options, so later changes to them have no effect")]
         public void Constructor_OptionsChangedLater_UsesCopiedOptions()

@@ -81,6 +81,11 @@ else
     Console.WriteLine($"The sign-in failed: {result.Exception.Message}");
 ```
 
+An application that only calls a Google API, such as Drive, uses `AuthorizeAsync`, which returns the tokens without reading
+the user, and adds parameters such as `access_type=offline` with `AuthorizationParameters`. The
+[Google](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/google.md#google-apis-without-signing-the-user-in)
+document shows it with Google's file picker for desktop applications.
+
 ### OAuth2 in ASP.NET Core
 
 Create an OAuth client of the Web application type, and register the callback URL as its redirect URI.

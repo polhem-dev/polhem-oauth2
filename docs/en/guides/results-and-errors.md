@@ -3,6 +3,12 @@
 **English** | [繁體中文](../../zh-TW/guides/results-and-errors.md)
 
 - A successful result has `ProviderName`, `UserInfo` and `Token`; a failed result has `Exception`.
+- `AuthorizeAsync` of `LoopbackOAuth2Client` and `AppOAuth2Client` returns a `TokenAuthorizationResult` instead, with the
+  tokens and no user, for an application that only calls an API ([Google](../providers/google.md#google-apis-without-signing-the-user-in)
+  has an example).
+- `CallbackParameters` holds the parameters of the redirect other than `code`, `state`, `error` and `error_description`,
+  such as `picked_file_ids` of Google's picker. `LoopbackOAuth2Client` and `AppOAuth2Client` fill it; `OAuth2Client` leaves
+  it empty, because the application reads the redirect itself.
 - `Token` holds the access token, and the refresh token, ID token, lifetime and scopes when the provider returns them.
   `RefreshTokenAsync` on a client obtains new tokens. Keep the refresh token of the latest response, because some providers
   issue a new one each time.

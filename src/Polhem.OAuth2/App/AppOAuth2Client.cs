@@ -49,6 +49,8 @@ namespace Polhem.OAuth2
         /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. The options
         /// are <see cref="AppleOAuth2Options"/>, which only a web client can sign in with, or <see cref="GitHubOAuth2Options"/>,
         /// which an application signs in with through its own back end.
+        /// Also: <see cref="OAuth2Options.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
+        /// parameter that the library or the provider sets.
         /// </exception>
         public AppOAuth2Client(
             OAuth2Options options, Func<Uri, Uri, CancellationToken, Task<Uri>> authenticate, HttpClient? httpClient = null)
@@ -75,29 +77,37 @@ namespace Polhem.OAuth2
         /// <exception cref="InvalidOperationException">
         /// A sign-in is already in progress on this client, or the function returned null.
         /// </exception>
-        public async Task<AuthorizationResult> SignInAsync(CancellationToken cancellationToken = default)
+        public Task<AuthorizationResult> SignInAsync(CancellationToken cancellationToken = default)
         {
-            using (_signIn.Enter())
-            {
-                if (PublicSignIn.CanceledBeforeStart(cancellationToken) is { } canceled)
-                    return canceled;
+            return RunAsync(
+                (callback, pending) => _signIn.Client.CompleteAuthorizationAsync(callback, pending, cancellationToken),
+                AuthorizationResult.Failure,
+                cancellationToken);
+        }
 
-                AuthorizationRequest authorization = _signIn.Client.CreateAuthorizationRequest();
-                var redirectUri = new Uri(authorization.Pending.RedirectUri);
-
-                Uri callbackUri;
-                try
-                {
-                    callbackUri = await _authenticate(new Uri(authorization.Url), redirectUri, cancellationToken).ConfigureAwait(false)
-                        ?? throw new InvalidOperationException("The authenticate function returned null instead of the callback URI.");
-                }
-                catch (OperationCanceledException ex)
-                {
-                    return AuthorizationResult.Failure(ex);
-                }
-
-                return await _signIn.CompleteAsync(CallbackQuery.FromUri(callbackUri), authorization.Pending, cancellationToken).ConfigureAwait(false);
-            }
+        /// <summary>
+        /// Opens the authorization URL through the function passed to the constructor, reads the parameters of the URI the
+        /// provider redirected to, and exchanges the authorization code for tokens, without reading the user: no user
+        /// information request, and no check of an ID token.
+        /// </summary>
+        /// <param name="cancellationToken">Cancels the authorization, including the request to the token endpoint after the redirect.</param>
+        /// <returns>
+        /// A successful result with the tokens and the other parameters of the redirect, or a failed result that carries the exception.
+        /// </returns>
+        /// <remarks>
+        /// Use it for an application that needs an access token for an API and no identity. The checks of the redirect and of
+        /// the token response are those of <see cref="SignInAsync"/>, and the same failures become a failed result, except
+        /// those of the user information and the ID token, which are not read.
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">
+        /// A sign-in is already in progress on this client, or the function returned null.
+        /// </exception>
+        public Task<TokenAuthorizationResult> AuthorizeAsync(CancellationToken cancellationToken = default)
+        {
+            return RunAsync(
+                (callback, pending) => _signIn.Client.CompleteTokenAuthorizationAsync(callback, pending, cancellationToken),
+                TokenAuthorizationResult.Failure,
+                cancellationToken);
         }
 
         /// <summary>
@@ -119,6 +129,38 @@ namespace Polhem.OAuth2
         public Task<TokenResponse> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
         {
             return _signIn.Client.RefreshTokenAsync(refreshToken, cancellationToken);
+        }
+
+        private async Task<TResult> RunAsync<TResult>(
+            Func<AuthorizationCallback, PendingAuthorization, Task<TResult>> complete,
+            Func<Exception, TResult> failure,
+            CancellationToken cancellationToken)
+            where TResult : class
+        {
+            using (_signIn.Enter())
+            {
+                if (PublicSignIn.CanceledBeforeStart(cancellationToken, failure) is { } canceled)
+                    return canceled;
+
+                AuthorizationRequest authorization = _signIn.Client.CreateAuthorizationRequest();
+                var redirectUri = new Uri(authorization.Pending.RedirectUri);
+
+                Uri callbackUri;
+                try
+                {
+                    callbackUri = await _authenticate(new Uri(authorization.Url), redirectUri, cancellationToken).ConfigureAwait(false)
+                        ?? throw new InvalidOperationException("The authenticate function returned null instead of the callback URI.");
+                }
+                catch (OperationCanceledException ex)
+                {
+                    return failure(ex);
+                }
+
+                var callback = CallbackQuery.FromUri(callbackUri);
+                return await PublicSignIn
+                    .CompleteAsync(() => complete(callback, authorization.Pending), failure, cancellationToken)
+                    .ConfigureAwait(false);
+            }
         }
     }
 }

@@ -37,6 +37,8 @@ namespace Polhem.OAuth2
         /// empty, or an endpoint is not an absolute https URI without a fragment. For <see cref="OidcOAuth2Options"/>, also: the provider name is empty, the
         /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. The options
         /// are <see cref="AppleOAuth2Options"/>, which only a web client can sign in with.
+        /// Also: <see cref="OAuth2Options.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
+        /// parameter that the library or the provider sets.
         /// </exception>
         public LoopbackOAuth2Client(OAuth2Options options, HttpClient? httpClient = null)
         {
@@ -100,11 +102,75 @@ namespace Polhem.OAuth2
         /// <exception cref="System.Net.Sockets.SocketException">The port of the redirect URI cannot be listened on, for example because it is in use.</exception>
         /// <exception cref="System.ComponentModel.Win32Exception"><see cref="OpenBrowser"/> is null and no browser can be started.</exception>
         /// <exception cref="PlatformNotSupportedException"><see cref="OpenBrowser"/> is null and the platform cannot start a process, as on iOS.</exception>
-        public async Task<AuthorizationResult> SignInAsync(CancellationToken cancellationToken = default)
+        public Task<AuthorizationResult> SignInAsync(CancellationToken cancellationToken = default)
+        {
+            return RunAsync(
+                (callback, pending) => _signIn.Client.CompleteAuthorizationAsync(callback, pending, cancellationToken),
+                AuthorizationResult.Failure,
+                cancellationToken);
+        }
+
+        /// <summary>
+        /// Opens the authorization URL in the browser, waits for the provider to redirect back, and exchanges the
+        /// authorization code for tokens, without reading the user: no user information request, and no check of an ID token.
+        /// </summary>
+        /// <param name="cancellationToken">Cancels the authorization, including the request to the token endpoint after the redirect.</param>
+        /// <returns>
+        /// A successful result with the tokens and the other parameters of the redirect, or a failed result that carries the exception.
+        /// </returns>
+        /// <remarks>
+        /// <para>
+        /// Use it for an application that needs an access token for an API and no identity. Google's picker for desktop
+        /// applications, for example, accepts the <c>https://www.googleapis.com/auth/drive.file</c> scope only on its own,
+        /// so the token response has no ID token and the user information endpoint cannot be read with it.
+        /// </para>
+        /// <para>
+        /// The checks of the redirect and of the token response are those of <see cref="SignInAsync"/>, and the same failures
+        /// become a failed result, except those of the user information and the ID token, which are not read.
+        /// </para>
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">A sign-in is already in progress on this client.</exception>
+        /// <exception cref="System.Net.Sockets.SocketException">The port of the redirect URI cannot be listened on, for example because it is in use.</exception>
+        /// <exception cref="System.ComponentModel.Win32Exception"><see cref="OpenBrowser"/> is null and no browser can be started.</exception>
+        /// <exception cref="PlatformNotSupportedException"><see cref="OpenBrowser"/> is null and the platform cannot start a process, as on iOS.</exception>
+        public Task<TokenAuthorizationResult> AuthorizeAsync(CancellationToken cancellationToken = default)
+        {
+            return RunAsync(
+                (callback, pending) => _signIn.Client.CompleteTokenAuthorizationAsync(callback, pending, cancellationToken),
+                TokenAuthorizationResult.Failure,
+                cancellationToken);
+        }
+
+        /// <summary>
+        /// Obtains new tokens with a refresh token. A client secret that is set is sent only to a provider that requires one
+        /// from a public client.
+        /// </summary>
+        /// <param name="refreshToken">The refresh token from an earlier <see cref="TokenResponse"/>.</param>
+        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <returns>The new tokens. Keep the refresh token of the new response if it has one.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="refreshToken"/> is null.</exception>
+        /// <exception cref="ArgumentException"><paramref name="refreshToken"/> is empty.</exception>
+        /// <exception cref="NotSupportedException">The provider does not issue refresh tokens, as with Facebook.</exception>
+        /// <exception cref="OAuth2Exception">The token endpoint returned an error, or the response has no access token or names a token type other than Bearer.</exception>
+        /// <exception cref="HttpRequestException">
+        /// The request failed, or the token endpoint returned an unsuccessful status code without an error code.
+        /// </exception>
+        /// <exception cref="System.Text.Json.JsonException">A successful response is not a JSON object.</exception>
+        /// <exception cref="OperationCanceledException">The request was canceled or timed out.</exception>
+        public Task<TokenResponse> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
+        {
+            return _signIn.Client.RefreshTokenAsync(refreshToken, cancellationToken);
+        }
+
+        private async Task<TResult> RunAsync<TResult>(
+            Func<AuthorizationCallback, PendingAuthorization, Task<TResult>> complete,
+            Func<Exception, TResult> failure,
+            CancellationToken cancellationToken)
+            where TResult : class
         {
             using (_signIn.Enter())
             {
-                if (PublicSignIn.CanceledBeforeStart(cancellationToken) is { } canceled)
+                if (PublicSignIn.CanceledBeforeStart(cancellationToken, failure) is { } canceled)
                     return canceled;
 
                 TimeSpan timeoutValue = _timeout;
@@ -129,34 +195,15 @@ namespace Polhem.OAuth2
                     catch (OperationCanceledException ex)
                     {
                         return cancellationToken.IsCancellationRequested
-                            ? AuthorizationResult.Failure(ex)
-                            : AuthorizationResult.Failure(new TimeoutException("No redirect arrived before the timeout."));
+                            ? failure(ex)
+                            : failure(new TimeoutException("No redirect arrived before the timeout."));
                     }
 
-                    return await _signIn.CompleteAsync(callback, authorization.Pending, cancellationToken).ConfigureAwait(false);
+                    return await PublicSignIn
+                        .CompleteAsync(() => complete(callback, authorization.Pending), failure, cancellationToken)
+                        .ConfigureAwait(false);
                 }
             }
-        }
-
-        /// <summary>
-        /// Obtains new tokens with a refresh token. A client secret that is set is sent only to a provider that requires one
-        /// from a public client.
-        /// </summary>
-        /// <param name="refreshToken">The refresh token from an earlier <see cref="TokenResponse"/>.</param>
-        /// <param name="cancellationToken">Cancels the request.</param>
-        /// <returns>The new tokens. Keep the refresh token of the new response if it has one.</returns>
-        /// <exception cref="ArgumentNullException"><paramref name="refreshToken"/> is null.</exception>
-        /// <exception cref="ArgumentException"><paramref name="refreshToken"/> is empty.</exception>
-        /// <exception cref="NotSupportedException">The provider does not issue refresh tokens, as with Facebook.</exception>
-        /// <exception cref="OAuth2Exception">The token endpoint returned an error, or the response has no access token or names a token type other than Bearer.</exception>
-        /// <exception cref="HttpRequestException">
-        /// The request failed, or the token endpoint returned an unsuccessful status code without an error code.
-        /// </exception>
-        /// <exception cref="System.Text.Json.JsonException">A successful response is not a JSON object.</exception>
-        /// <exception cref="OperationCanceledException">The request was canceled or timed out.</exception>
-        public Task<TokenResponse> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
-        {
-            return _signIn.Client.RefreshTokenAsync(refreshToken, cancellationToken);
         }
     }
 }
