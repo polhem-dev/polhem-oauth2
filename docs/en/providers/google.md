@@ -32,7 +32,14 @@ Cloud console.
   `com.googleusercontent.apps.<client id>:/oauthredirect`, or a custom scheme equal to the bundle ID, and no client secret is
   needed: Google decides by the client type.
 - Android signs in through the back end. An Android client refuses a custom scheme redirect ("Custom URI scheme is not enabled
-  for your Android client").
+  for your Android client"), and Google's [guide for native applications](https://developers.google.com/identity/protocols/oauth2/native-app)
+  no longer offers a loopback redirect to Android clients, so a redirect cannot return to the application.
+- An Android application without a back end can still call Google APIs, outside this library. Google Identity Services'
+  `AuthorizationClient`, in the `play-services-auth` library and bound for .NET as `Xamarin.GooglePlayServices.Auth`, returns
+  an access token for the requested scopes on the device ([Authorize access to user data](https://developer.android.com/identity/authorization)).
+  It returns no refresh token: the application asks again when the token expires, which shows nothing while the user's
+  grant stands. Polhem MD calls Google Drive this way on Android
+  ([polhem-dev/polhem-md#251](https://github.com/polhem-dev/polhem-md/issues/251)).
 
 See [.NET MAUI applications](../guides/maui.md) and the tests in [ADR-006](../../adr/adr-006-app-sign-in.md).
 
