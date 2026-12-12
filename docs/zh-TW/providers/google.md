@@ -31,7 +31,13 @@ Google 的桌面、Web、iOS 與 Android client 分開登記，各自是 Google 
   `com.googleusercontent.apps.<client id>:/oauthredirect`，或與 bundle ID 相同的自訂 scheme，而且不需要 client secret：
   Google 依 client 類型決定。
 - Android 經由後端中轉登入。Android client 拒絕導回自訂 scheme（「Custom URI scheme is not enabled for your Android
-  client」）。
+  client」），而 Google 的[原生應用程式指南](https://developers.google.com/identity/protocols/oauth2/native-app)也不再讓
+  Android client 使用 loopback 回呼，所以導回無法回到應用程式。
+- 沒有後端的 Android 應用程式仍可呼叫 Google API，但不經過本函式庫。Google Identity Services 的 `AuthorizationClient`
+  （`play-services-auth` 程式庫，.NET 的 binding 是 `Xamarin.GooglePlayServices.Auth`）會在裝置上回傳所要求 scopes 的
+  access token（[Authorize access to user data](https://developer.android.com/identity/authorization)）。
+  它不回 refresh token：token 過期時應用程式要再要一次，只要使用者的授權還在，這一步不會顯示任何畫面。
+  Polhem MD 在 Android 上就是這樣呼叫 Google Drive（[polhem-dev/polhem-md#251](https://github.com/polhem-dev/polhem-md/issues/251)）。
 
 見[.NET MAUI 應用程式](../guides/maui.md)，以及 [ADR-006](../../adr/adr-006-app-sign-in.zh-TW.md) 的實測。
 
