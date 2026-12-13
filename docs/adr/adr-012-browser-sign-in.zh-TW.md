@@ -64,9 +64,11 @@ Google 的 Web application client 不論有沒有 PKCE，都拒絕不帶 client 
 所以本函式庫在瀏覽器上支援 Google 給用戶端網頁應用程式的流程：
 
 - 導回的 fragment 帶 access token，沒有 refresh token。到期後應用程式再要一次；使用者的授權還在時，
-  Google 的 popup 不會再詢問任何事。
+  Google 不會再要求同意，但可能請使用者選擇帳號。
 - 授權請求不帶 `nonce`（Google 在這個流程拒絕它），也不帶 `access_type=offline`（沒有 refresh token 就沒有用處）。
-- 這個流程只做授權：回傳 access token，不登入使用者。API 形狀在實作時決定。
+- 這個流程只做授權：回傳 access token，不登入使用者，因為發給其他應用程式的 token 看起來一模一樣。它是
+  `AppOAuth2Client.AuthorizeImplicitAsync`，獨立的方法而不是 Google 的設定，呼叫端一看就知道走的是哪個流程，
+  其他 client 也不必檢查這個設定。
 - OAuth 2.1 拿掉了這個流程，token 也會出現在網址的 fragment 裡。文件會寫明這兩點。
 
 ## 不在範圍內

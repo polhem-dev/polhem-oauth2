@@ -80,6 +80,7 @@ namespace Polhem.OAuth2
         public Task<AuthorizationResult> SignInAsync(CancellationToken cancellationToken = default)
         {
             return RunAsync(
+                () => _signIn.Client.CreateAuthorizationRequest(),
                 (callback, pending) => _signIn.Client.CompleteAuthorizationAsync(callback, pending, cancellationToken),
                 AuthorizationResult.Failure,
                 cancellationToken);
@@ -105,7 +106,51 @@ namespace Polhem.OAuth2
         public Task<TokenAuthorizationResult> AuthorizeAsync(CancellationToken cancellationToken = default)
         {
             return RunAsync(
+                () => _signIn.Client.CreateAuthorizationRequest(),
                 (callback, pending) => _signIn.Client.CompleteTokenAuthorizationAsync(callback, pending, cancellationToken),
+                TokenAuthorizationResult.Failure,
+                cancellationToken);
+        }
+
+        /// <summary>
+        /// Opens the authorization URL of the implicit grant (RFC 6749, section 4.2) through the function passed to the
+        /// constructor, and reads the access token from the URI the provider redirected to, without a token request and
+        /// without reading the user.
+        /// </summary>
+        /// <param name="cancellationToken">Cancels the authorization.</param>
+        /// <returns>
+        /// A successful result with the access token and the other parameters of the redirect, or a failed result that carries
+        /// the exception.
+        /// </returns>
+        /// <remarks>
+        /// <para>
+        /// Use it only where the provider gives no other way to a public client, such as Google's Web application client in a
+        /// browser, which refuses a code exchange without the client secret (ADR-012). Prefer
+        /// <see cref="AuthorizeAsync"/> wherever the provider accepts a public client.
+        /// </para>
+        /// <para>
+        /// IMPORTANT: The grant has costs. The access token travels in the fragment of the redirect URI, the response carries
+        /// no refresh token, and OAuth 2.1 drops the grant. When the token expires, authorize again: Google remembers the
+        /// user's grant and does not ask for consent again, though it may ask the user to choose an account. The grant only authorizes. The token says nothing
+        /// trustworthy about who the user is, because a token issued to another application looks the same, so the client
+        /// offers no sign-in with it.
+        /// </para>
+        /// <para>
+        /// The provider's redirect must carry the parameters in the fragment, the response of this grant. The state is checked
+        /// as on <see cref="SignInAsync"/>, and an <see cref="OAuth2Exception"/> becomes a failed result when it does not match,
+        /// when the provider returned an error, when the redirect has no access token, or when it names a token type other
+        /// than Bearer. An <see cref="OperationCanceledException"/> becomes a failed result as on <see cref="SignInAsync"/>.
+        /// The token's <see cref="TokenResponse.RawJson"/> is empty, because no token endpoint answered.
+        /// </para>
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">
+        /// A sign-in is already in progress on this client, or the function returned null.
+        /// </exception>
+        public Task<TokenAuthorizationResult> AuthorizeImplicitAsync(CancellationToken cancellationToken = default)
+        {
+            return RunAsync(
+                () => _signIn.Client.CreateImplicitAuthorizationRequest(),
+                (callback, pending) => Task.FromResult(_signIn.Client.CompleteImplicitAuthorization(callback, pending)),
                 TokenAuthorizationResult.Failure,
                 cancellationToken);
         }
@@ -132,6 +177,7 @@ namespace Polhem.OAuth2
         }
 
         private async Task<TResult> RunAsync<TResult>(
+            Func<AuthorizationRequest> createRequest,
             Func<AuthorizationCallback, PendingAuthorization, Task<TResult>> complete,
             Func<Exception, TResult> failure,
             CancellationToken cancellationToken)
@@ -142,7 +188,7 @@ namespace Polhem.OAuth2
                 if (PublicSignIn.CanceledBeforeStart(cancellationToken, failure) is { } canceled)
                     return canceled;
 
-                AuthorizationRequest authorization = _signIn.Client.CreateAuthorizationRequest();
+                AuthorizationRequest authorization = createRequest();
                 var redirectUri = new Uri(authorization.Pending.RedirectUri);
 
                 Uri callbackUri;
