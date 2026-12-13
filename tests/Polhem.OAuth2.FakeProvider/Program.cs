@@ -101,7 +101,7 @@ app.Use(async (context, next) =>
 
 app.UseCors();
 
-new FakeAuthorizationServer(origin, WebClientId, WebClientSecret).Map(app);
+new FakeAuthorizationServer(origin, WebClientId, WebClientSecret, browserOrigin).Map(app);
 
 app.MapGet("/auth/app/{clientName}", (HttpContext context, OAuth2Manager manager, string clientName) =>
 {

@@ -50,12 +50,14 @@ namespace Polhem.OAuth2.FakeProvider
         private readonly string _origin;
         private readonly string _webClientId;
         private readonly string _webClientSecret;
+        private readonly string _browserOrigin;
 
-        public FakeAuthorizationServer(string origin, string webClientId, string webClientSecret)
+        public FakeAuthorizationServer(string origin, string webClientId, string webClientSecret, string browserOrigin)
         {
             _origin = origin;
             _webClientId = webClientId;
             _webClientSecret = webClientSecret;
+            _browserOrigin = browserOrigin;
         }
 
         private string OidcIssuer => _origin + FakeProviderValues.OidcPath;
@@ -199,6 +201,11 @@ namespace Polhem.OAuth2.FakeProvider
 
             if (responseType == "token")
             {
+                // Only the browser application uses the implicit grant, so the token goes only to a page of its origin, and
+                // the address is rebuilt on the configured origin rather than taken whole from the request.
+                string browserPrefix = _browserOrigin + "/";
+                if (!redirectUri.StartsWith(browserPrefix, StringComparison.Ordinal))
+                    return Results.BadRequest("The implicit grant redirects only to the browser application.");
                 var fragment = QueryString.Create(new Dictionary<string, string?>
                 {
                     ["access_token"] = AccessToken,
@@ -206,7 +213,7 @@ namespace Polhem.OAuth2.FakeProvider
                     ["expires_in"] = "3600",
                     [StateParameter] = state
                 });
-                return Results.Redirect(redirectUri + "#" + fragment.ToUriComponent().TrimStart('?'));
+                return Results.Redirect(browserPrefix + redirectUri[browserPrefix.Length..] + "#" + fragment.ToUriComponent().TrimStart('?'));
             }
 
             string code = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(24));
