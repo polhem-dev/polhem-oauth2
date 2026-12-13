@@ -12,6 +12,7 @@
     <Project Path="src/Polhem.OAuth2.AspNet/Polhem.OAuth2.AspNet.csproj" />
     <Project Path="src/Polhem.OAuth2.AspNetCore/Polhem.OAuth2.AspNetCore.csproj" />
     <Project Path="src/Polhem.OAuth2/Polhem.OAuth2.csproj" />
+    <Project Path="src/Polhem.OAuth2.Wasm/Polhem.OAuth2.Wasm.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Polhem.OAuth2.FakeProvider/Polhem.OAuth2.FakeProvider.csproj" />

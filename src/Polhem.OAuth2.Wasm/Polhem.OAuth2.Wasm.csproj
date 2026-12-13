@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!-- The Razor SDK ships the files under wwwroot as static web assets, which an application on WebAssembly serves at
+       _content/Polhem.OAuth2.Wasm/. The package has no Razor components. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- The source generator of [JSImport] emits unsafe code. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Description>OAuth2 and OpenID Connect sign-in from .NET on WebAssembly in the browser, such as Avalonia.Browser and Blazor WebAssembly, through a popup and a callback page, for applications without a back end.</Description>
+    <PackageTags>oauth2 pkce openid-connect oidc webassembly wasm browser popup avalonia blazor</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Polhem.OAuth2\Polhem.OAuth2.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Polhem.OAuth2.UnitTests" />
+  </ItemGroup>
+
+</Project>

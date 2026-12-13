@@ -18,6 +18,7 @@ PROFILES = {
     "net10.0": {
         "Polhem.OAuth2": (0.95, 0.92),
         "Polhem.OAuth2.AspNetCore": (0.93, 0.91),
+        "Polhem.OAuth2.Wasm": (0.93, 0.64),
     },
     "net48": {
         "Polhem.OAuth2.AspNet": (0.92, 0.90),
