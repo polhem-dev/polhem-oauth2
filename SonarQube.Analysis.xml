@@ -15,8 +15,10 @@
   <Property Name="sonar.cs.vscoveragexml.reportsPaths">TestResults/sonar/**/*.xml</Property>
 
   <!-- Tests, samples and tools are analyzed but not measured for coverage. The fake provider under tests/ is a test
-       server, not shipped code. -->
-  <Property Name="sonar.coverage.exclusions">tests/**,samples/**,tools/**</Property>
+       server, not shipped code.
+       The JavaScript modules of Polhem.OAuth2.Wasm drive a browser popup and have no automated tests, so the job writes no
+       JavaScript coverage report; the manual check in maintainers/browser-sign-in-check.md covers them in a browser. -->
+  <Property Name="sonar.coverage.exclusions">tests/**,samples/**,tools/**,src/Polhem.OAuth2.Wasm/wwwroot/**</Property>
 
   <!-- Each sample is a standalone project that a reader opens on its own, so samples repeat code on purpose: OAuthDesktop
        and OAuthWinForms are the same form on .NET and on .NET Framework. -->
