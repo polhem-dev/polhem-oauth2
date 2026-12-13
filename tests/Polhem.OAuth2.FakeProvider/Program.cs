@@ -1,9 +1,14 @@
+using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.Extensions.FileProviders;
 using Polhem.OAuth2;
 using Polhem.OAuth2.AspNetCore;
 using Polhem.OAuth2.FakeProvider;
 
-// Usage: dotnet run -- --port 7443 --ca-certificate <path>
+// Usage: dotnet run -- --port 7443 --ca-certificate <path> [--browser-app <folder> --browser-port 7444]
 // The CA certificate is written once the server listens, so a script can wait for the file before it starts the tests.
+// With --browser-app the server also serves that folder, the published wwwroot of a WebAssembly application, on the browser
+// port. The application then runs on an origin of its own, so its requests to the provider are cross-origin, as they are to
+// a real provider.
 const string WebClientId = "fake-web";
 const string WebClientSecret = "fake-web-secret";
 const string CallbackPath = "/auth/callback";
@@ -13,11 +18,26 @@ int port = builder.Configuration.GetValue("port", 7443);
 string caCertificatePath = builder.Configuration["ca-certificate"]
     ?? throw new InvalidOperationException("Pass --ca-certificate with the path where the CA certificate is written.");
 string origin = $"https://localhost:{port}";
+string? browserAppFolder = builder.Configuration["browser-app"];
+int browserPort = builder.Configuration.GetValue("browser-port", 7444);
+string browserOrigin = $"https://localhost:{browserPort}";
 
 using var certificates = TestCertificateAuthority.Create();
 using var httpClient = certificates.CreateHttpClient();
 
-builder.WebHost.ConfigureKestrel(kestrel => kestrel.ListenLocalhost(port, listen => listen.UseHttps(certificates.ServerCertificate)));
+builder.WebHost.ConfigureKestrel(kestrel =>
+{
+    kestrel.ListenLocalhost(port, listen => listen.UseHttps(certificates.ServerCertificate));
+    if (browserAppFolder is not null)
+        kestrel.ListenLocalhost(browserPort, listen => listen.UseHttps(certificates.ServerCertificate));
+});
+
+// A provider that accepts a public client in the browser allows cross-origin requests to its token and user information
+// endpoints. FakeAuthorizationServer applies the policy to those endpoints only.
+builder.Services.AddCors(cors => cors.AddPolicy(FakeAuthorizationServer.BrowserCorsPolicy, policy => policy
+    .WithOrigins(browserOrigin)
+    .WithMethods(HttpMethods.Get, HttpMethods.Post)
+    .WithHeaders("Authorization")));
 
 // The relay signs in to this process as its web client, the way a back end signs in to Auth0.
 builder.Services.AddOAuth2Client(FakeProviderValues.RelayClientName, new Auth0OAuth2Options
@@ -68,6 +88,9 @@ builder.Services.AddOAuth2AppRelay(options =>
 
 var app = builder.Build();
 
+if (browserAppFolder is not null)
+    ServeBrowserApplication(app, Path.GetFullPath(browserAppFolder), browserPort);
+
 // Each request is written to the log, so a failed end-to-end test shows how far the browser got.
 app.Use(async (context, next) =>
 {
@@ -75,6 +98,8 @@ app.Use(async (context, next) =>
     if (app.Logger.IsEnabled(LogLevel.Information))
         app.Logger.LogInformation("{Method} {Path} -> {StatusCode}", context.Request.Method, context.Request.Path, context.Response.StatusCode);
 });
+
+app.UseCors();
 
 new FakeAuthorizationServer(origin, WebClientId, WebClientSecret).Map(app);
 
@@ -110,3 +135,23 @@ app.Lifetime.ApplicationStarted.Register(() =>
 });
 
 await app.RunAsync();
+
+// The browser port serves only the application, so nothing of the provider is same-origin with it.
+static void ServeBrowserApplication(WebApplication app, string folder, int browserPort)
+{
+    var files = new PhysicalFileProvider(folder);
+    // The runtime loads files that the default map does not know, such as the ICU data in .dat files.
+    var contentTypes = new FileExtensionContentTypeProvider();
+    contentTypes.Mappings[".dat"] = "application/octet-stream";
+    contentTypes.Mappings[".blat"] = "application/octet-stream";
+    app.MapWhen(context => context.Connection.LocalPort == browserPort, branch =>
+    {
+        branch.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
+        branch.UseStaticFiles(new StaticFileOptions { FileProvider = files, ContentTypeProvider = contentTypes });
+        branch.Run(context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return Task.CompletedTask;
+        });
+    });
+}

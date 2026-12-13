@@ -74,6 +74,41 @@ jobs:
         if: steps.changes.outputs.build == 'true' && runner.os == 'Linux'
         run: bash .github/scripts/check_oauthapp_generator.sh
 
+  # The browser tests of Polhem.OAuth2.Wasm: the steps of maintainers/browser-sign-in-check.md that a headless browser can
+  # perform, in Chromium, Firefox and WebKit. It runs on every pull request, because changes to the core package, such as
+  # its HTTP client, also reach the browser. tests/Polhem.OAuth2.BrowserTests/run-browser-tests.sh does the work.
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          fetch-depth: 2
+
+      - name: Detect documentation-only pull request
+        id: changes
+        shell: bash
+        run: bash .github/scripts/detect-docs-only.sh
+
+      - name: Setup .NET
+        if: steps.changes.outputs.build == 'true'
+        uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7  # v5.2.0
+        with:
+          dotnet-version: 10.0.x
+
+      # The tests install the browsers themselves; the system libraries that Firefox and WebKit need take root.
+      - name: Install the browsers and their system libraries
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          dotnet build tests/Polhem.OAuth2.BrowserTests/Polhem.OAuth2.BrowserTests.csproj --configuration Release
+          pwsh tests/Polhem.OAuth2.BrowserTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium firefox webkit
+
+      - name: Run the browser tests
+        if: steps.changes.outputs.build == 'true'
+        run: bash tests/Polhem.OAuth2.BrowserTests/run-browser-tests.sh --logger "console;verbosity=normal"
+
   # SonarCloud analysis. It runs apart from the build job above, because the scanner wraps the build and turns warnings
   # back into warnings, so the build job stays the gate for TreatWarningsAsErrors. It runs on Windows, where the tests
   # also run on net48 and so cover the System.Web package. Settings tied to the files of this repository are in

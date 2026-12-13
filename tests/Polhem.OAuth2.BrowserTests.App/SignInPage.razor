@@ -1,0 +1,93 @@
+@using Polhem.OAuth2
+@using Polhem.OAuth2.FakeProvider
+@using Polhem.OAuth2.Wasm
+@inject NavigationManager Navigation
+
+@* Each handler calls the client before anything that awaits, so the popup opens while the browser handles the click. *@
+<button id="sign-in" @onclick="SignInAsync">Sign in</button>
+<button id="refresh" @onclick="RefreshAsync" disabled="@(_refreshToken is null)">Refresh</button>
+<button id="denied" @onclick="DeniedAsync">Sign in and decline</button>
+<button id="waiting" @onclick="WaitingAsync">Sign in and wait</button>
+<button id="implicit" @onclick="ImplicitAsync">Authorize with the implicit grant</button>
+<p id="ready">@(_ready ? "ready" : "")</p>
+<p id="result">@_result</p>
+
+@code {
+    private string _result = string.Empty;
+    private string? _refreshToken;
+    private bool _ready;
+    private AppOAuth2Client _client = null!;
+
+    protected override void OnInitialized()
+    {
+        _client = CreateClient(FakeProviderValues.ClientId);
+        _ready = true;
+    }
+
+    private Task SignInAsync()
+    {
+        return ShowAsync(_client.SignInAsync());
+    }
+
+    private async Task RefreshAsync()
+    {
+        _result = string.Empty;
+        TokenResponse token = await _client.RefreshTokenAsync(_refreshToken!);
+        _result = "refreshed " + (token.AccessToken.Length > 0);
+    }
+
+    private Task DeniedAsync()
+    {
+        return ShowAsync(CreateClient(FakeProviderValues.DeniedClientId).SignInAsync());
+    }
+
+    private Task WaitingAsync()
+    {
+        return ShowAsync(CreateClient(FakeProviderValues.WaitingClientId).SignInAsync());
+    }
+
+    private async Task ImplicitAsync()
+    {
+        Task<TokenAuthorizationResult> authorization = _client.AuthorizeImplicitAsync();
+        _result = string.Empty;
+        TokenAuthorizationResult result = await authorization;
+        _result = result.IsSuccess
+            ? $"authorized {result.Token.TokenType} {result.Token.ExpiresIn}"
+            : Describe(result.Exception);
+    }
+
+    private async Task ShowAsync(Task<AuthorizationResult> signIn)
+    {
+        _result = string.Empty;
+        AuthorizationResult result = await signIn;
+        if (result.IsSuccess)
+        {
+            _refreshToken = result.Token.RefreshToken;
+            _result = $"signed in {result.UserInfo.UserId}|{result.UserInfo.UserName}|{result.UserInfo.Email}";
+        }
+        else
+        {
+            _result = Describe(result.Exception);
+        }
+    }
+
+    private static string Describe(Exception exception)
+    {
+        return $"failed {exception.GetType().Name}: {exception.Message}";
+    }
+
+    // The tests pass the origin of the fake provider in the query, as ?provider=https://localhost:7443.
+    private AppOAuth2Client CreateClient(string clientId)
+    {
+        var page = new Uri(Navigation.Uri);
+        string provider = System.Web.HttpUtility.ParseQueryString(page.Query)["provider"]
+            ?? throw new InvalidOperationException("The page needs ?provider= with the origin of the fake provider.");
+        var options = new Auth0OAuth2Options
+        {
+            Domain = new Uri(provider).Authority,
+            ClientId = clientId,
+            RedirectUri = Navigation.BaseUri + "_content/Polhem.OAuth2.Wasm/callback.html"
+        };
+        return new AppOAuth2Client(options, BrowserPopup.AuthenticateAsync);
+    }
+}

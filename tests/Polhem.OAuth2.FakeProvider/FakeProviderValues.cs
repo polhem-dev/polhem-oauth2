@@ -16,6 +16,11 @@ namespace Polhem.OAuth2.FakeProvider
         public const string DeniedClientId = "fake-app-denied";
 
         /// <summary>
+        /// The client that the fake provider keeps on a page that never redirects, as when a user has not signed in yet.
+        /// </summary>
+        public const string WaitingClientId = "fake-app-waiting";
+
+        /// <summary>
         /// The name under which the relay registers its web client.
         /// </summary>
         public const string RelayClientName = "Fake";

@@ -21,6 +21,11 @@ namespace Polhem.OAuth2.FakeProvider
     /// <c>response_mode=form_post</c> for the <c>name</c> and <c>email</c> scopes and returns with a page that posts the code,
     /// the state and the <c>user</c> parameter to the redirect URI, and the token endpoint requires the client secret and
     /// returns the user in an ID token from the issuer of Apple.
+    /// <para>
+    /// For the browser tests, the authorization endpoint also answers <c>response_type=token</c> with an access token in the
+    /// fragment, as Google does for a browser application, and keeps the client <see cref="FakeProviderValues.WaitingClientId"/>
+    /// on a page that never redirects, so a test can close the popup while the user would still be signing in.
+    /// </para>
     /// </remarks>
     internal sealed class FakeAuthorizationServer
     {
@@ -29,6 +34,11 @@ namespace Polhem.OAuth2.FakeProvider
         private const string EmailField = "email";
         private const string ClientIdParameter = "client_id";
         private const string StateParameter = "state";
+
+        /// <summary>
+        /// The CORS policy that the program registers for the origin of the browser application.
+        /// </summary>
+        public const string BrowserCorsPolicy = "BrowserApplication";
 
         private static readonly string[] s_responseTypes = ["code"];
         private static readonly string[] s_subjectTypes = ["public"];
@@ -53,8 +63,8 @@ namespace Polhem.OAuth2.FakeProvider
         public void Map(IEndpointRouteBuilder endpoints)
         {
             endpoints.MapGet("/authorize", Authorize);
-            endpoints.MapPost("/oauth/token", ExchangeAsync);
-            endpoints.MapGet("/userinfo", GetUser);
+            endpoints.MapPost("/oauth/token", ExchangeAsync).RequireCors(BrowserCorsPolicy);
+            endpoints.MapGet("/userinfo", GetUser).RequireCors(BrowserCorsPolicy);
 
             endpoints.MapGet("/github/login/oauth/authorize", Authorize);
             endpoints.MapPost("/github/login/oauth/access_token", ExchangeGitHubAsync);
@@ -167,8 +177,9 @@ namespace Polhem.OAuth2.FakeProvider
             string redirectUri = request.Query["redirect_uri"].ToString();
             string state = request.Query[StateParameter].ToString();
             string? challenge = request.Query["code_challenge"].FirstOrDefault();
+            string responseType = request.Query["response_type"].ToString();
 
-            if (request.Query["response_type"] != "code" || redirectUri.Length == 0 || !IsKnownClient(clientId))
+            if (responseType is not ("code" or "token") || redirectUri.Length == 0 || !IsKnownClient(clientId))
                 return Results.BadRequest("The authorization request is not valid.");
             if (challenge is not null && request.Query["code_challenge_method"] != "S256")
                 return Results.BadRequest("Only the S256 code challenge method is supported.");
@@ -181,6 +192,21 @@ namespace Polhem.OAuth2.FakeProvider
                     ["error_description"] = "The user declined.",
                     [StateParameter] = state
                 }));
+            }
+
+            if (clientId == FakeProviderValues.WaitingClientId)
+                return Results.Content("<!doctype html><html><body><p>Waiting for the user.</p></body></html>", "text/html");
+
+            if (responseType == "token")
+            {
+                var fragment = QueryString.Create(new Dictionary<string, string?>
+                {
+                    ["access_token"] = AccessToken,
+                    ["token_type"] = "Bearer",
+                    ["expires_in"] = "3600",
+                    [StateParameter] = state
+                });
+                return Results.Redirect(redirectUri + "#" + fragment.ToUriComponent().TrimStart('?'));
             }
 
             string code = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(24));
@@ -304,7 +330,8 @@ namespace Polhem.OAuth2.FakeProvider
 
         private bool IsKnownClient(string clientId)
         {
-            return clientId == FakeProviderValues.ClientId || clientId == FakeProviderValues.DeniedClientId || clientId == _webClientId;
+            return clientId == FakeProviderValues.ClientId || clientId == FakeProviderValues.DeniedClientId
+                || clientId == FakeProviderValues.WaitingClientId || clientId == _webClientId;
         }
 
         private static Dictionary<string, object> CreateToken()
