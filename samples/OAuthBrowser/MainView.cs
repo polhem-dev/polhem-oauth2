@@ -64,10 +64,14 @@ public sealed class MainView : UserControl
         }
 
         AuthorizationResult signIn = await client.SignInAsync();
-        _output.Text = signIn.IsSuccess
-            ? $"{signIn.UserInfo.UserName} <{signIn.UserInfo.Email}>, user ID {signIn.UserInfo.UserId}. " +
-              $"Refresh token: {(signIn.Token.RefreshToken is null ? "none" : "issued")}."
-            : Describe(signIn.Exception);
+        if (!signIn.IsSuccess)
+        {
+            _output.Text = Describe(signIn.Exception);
+            return;
+        }
+
+        string refreshToken = signIn.Token.RefreshToken is null ? "none" : "issued";
+        _output.Text = $"{signIn.UserInfo.UserName} <{signIn.UserInfo.Email}>, user ID {signIn.UserInfo.UserId}. Refresh token: {refreshToken}.";
     }
 
     private static string Describe(Exception exception)
