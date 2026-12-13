@@ -43,6 +43,11 @@ callback URLs.
   library reads it from the ID token that the token endpoint returned, and checks that the token was issued to the client,
   but does not check its signature.
 
+## In the browser
+
+LINE requires the client secret at its token endpoint even with PKCE, and supports only `response_type=code`, so a browser
+application signs in through a back end ([ADR-012](../../adr/adr-012-browser-sign-in.md)).
+
 ## Applications with a back end
 
 An application with a back end of its own has the back end sign in: a web front end through the web sign-in, and a desktop or

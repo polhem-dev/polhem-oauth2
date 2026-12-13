@@ -44,6 +44,13 @@
 - `UserId` 是 `sub` claim，同一個使用者登入不同的應用程式時，這個值也不同。需要跨應用程式一致的識別時，
   `Token.IdToken` 裡的 `oid` claim 在每個應用程式都相同；使用前要先驗證這個 token。
 
+## 瀏覽器
+
+登記單頁應用程式（single-page application）平台，以 `Polhem.OAuth2.Wasm` 的回呼頁作為回呼網址，例如
+`https://app.example.com/_content/Polhem.OAuth2.Wasm/callback.html`。換 code 時使用 PKCE、不帶 client secret，而 Microsoft Entra ID 允許瀏覽器發出這個請求：2026-12-13 在 Chrome 上
+實測登入與刷新 token 都成功（[ADR-012](../../adr/adr-012-browser-sign-in.zh-TW.md)）。依 Entra ID 的文件，發給單頁應用程式的
+refresh token 有效期為 24 小時。見[瀏覽器上的 .NET](../guides/browser.md)。
+
 ## 有後端的應用程式
 
 有自家後端的應用程式由後端登入：網頁前端走網頁登入，桌面與行動應用程式經由後端中轉。見[有後端的應用程式](../guides/separate-back-end.md)。

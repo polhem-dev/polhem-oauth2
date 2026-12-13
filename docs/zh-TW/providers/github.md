@@ -44,6 +44,11 @@
 GitHub 的 token 端點有些錯誤以狀態碼 200 回傳，例如 `bad_verification_code`，一樣會成為 `OAuth2Exception`。
 見[結果、token 與錯誤](../guides/results-and-errors.md)。
 
+## 瀏覽器
+
+GitHub 每次換 code 都要求 client secret，也沒有 implicit grant，所以瀏覽器應用程式要經由後端登入
+（[ADR-012](../../adr/adr-012-browser-sign-in.zh-TW.md)）。
+
 ## 有後端的應用程式
 
 有自家後端的應用程式由後端登入：網頁前端走網頁登入，桌面與行動應用程式經由後端中轉。見[有後端的應用程式](../guides/separate-back-end.md)。

@@ -59,6 +59,13 @@ allows one, keep `UsePkce` on, as it is by default, and add only providers you t
 `UserId` is the `sub` claim. The library checks the ID token of each sign-in: its audience, and its issuer when `Issuer`
 is set. See [Identifying users](../guides/identifying-users.md).
 
+## In the browser
+
+`AppOAuth2Client` with `BrowserPopup.AuthenticateAsync` signs in when the provider accepts a public client with PKCE from the
+browser and allows cross-origin requests to its token and user information endpoints. Register the callback page of
+`Polhem.OAuth2.Wasm` as the redirect URI. `OidcOAuth2Options.FromDiscoveryAsync` reads the discovery document from the
+browser as well, when the provider allows a cross-origin request for it. See [.NET in the browser](../guides/browser.md).
+
 ## Applications with a back end
 
 An application with a back end of its own has the back end sign in: a web front end through the web sign-in, and a desktop or

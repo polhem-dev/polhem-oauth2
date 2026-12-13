@@ -52,6 +52,11 @@ these options for the same reasons as the loopback client.
 - In the test of ADR-009, Apple issued a refresh token, and a refresh returned a new access token and ID token without a new
   refresh token.
 
+## In the browser
+
+Sign in with Apple needs a client secret signed with a private key, so a browser application signs in through a back end
+([ADR-012](../../adr/adr-012-browser-sign-in.md)).
+
 ## Applications with a back end
 
 An application with a back end of its own has the back end sign in: a web front end through the web sign-in, and a desktop or

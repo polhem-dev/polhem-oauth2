@@ -33,13 +33,9 @@ Cloud console.
   needed: Google decides by the client type.
 - Android signs in through the back end. An Android client refuses a custom scheme redirect ("Custom URI scheme is not enabled
   for your Android client"), and Google's [guide for native applications](https://developers.google.com/identity/protocols/oauth2/native-app)
-  no longer offers a loopback redirect to Android clients, so a redirect cannot return to the application.
-- An Android application without a back end can still call Google APIs, outside this library. Google Identity Services'
-  `AuthorizationClient`, in the `play-services-auth` library and bound for .NET as `Xamarin.GooglePlayServices.Auth`, returns
-  an access token for the requested scopes on the device ([Authorize access to user data](https://developer.android.com/identity/authorization)).
-  It returns no refresh token: the application asks again when the token expires, which shows nothing while the user's
-  grant stands. Polhem MD calls Google Drive this way on Android
-  ([polhem-dev/polhem-md#251](https://github.com/polhem-dev/polhem-md/issues/251)).
+  no longer offers a loopback redirect to Android clients, so a redirect cannot return to the application. An Android
+  application without a back end gets an access token another way: see
+  [Applications without a back end](#applications-without-a-back-end).
 
 See [.NET MAUI applications](../guides/maui.md) and the tests in [ADR-006](../../adr/adr-006-app-sign-in.md).
 
@@ -102,6 +98,33 @@ if (result.IsSuccess && result.CallbackParameters.TryGetValue("picked_file_ids",
   ([polhem-dev/polhem-md#157](https://github.com/polhem-dev/polhem-md/issues/157)).
 - A parameter that the library sets itself, such as `state`, `redirect_uri` or `code_challenge`, cannot be set this way:
   the client refuses it when it is created.
+
+## Applications without a back end
+
+An application without a back end cannot keep a client secret. On Android and in the browser, Google gives it an access token
+for the requested scopes in a way of its own, and neither way signs the user in.
+
+### Android
+
+Google Identity Services' `AuthorizationClient`, in the `play-services-auth` library and bound for .NET as
+`Xamarin.GooglePlayServices.Auth`, returns an access token on the device, outside this library
+([Authorize access to user data](https://developer.android.com/identity/authorization)). It returns no refresh token: the
+application asks again when the token expires, which shows nothing while the user's grant stands. Polhem MD calls Google
+Drive this way on Android ([polhem-dev/polhem-md#251](https://github.com/polhem-dev/polhem-md/issues/251)).
+
+### In the browser
+
+Register an OAuth client of the Web application type, with the application's origin as an authorized JavaScript origin and
+the callback page of `Polhem.OAuth2.Wasm`, such as `https://app.example.com/_content/Polhem.OAuth2.Wasm/callback.html`, as its redirect URI. The application sets no client secret, and
+gets the access token with `AppOAuth2Client.AuthorizeImplicitAsync`, because the Web application client refuses a code
+exchange without the client secret ([ADR-012](../../adr/adr-012-browser-sign-in.md)).
+
+- In Chrome on 2026-12-13, a client asking for the `https://www.googleapis.com/auth/drive.file` scope got a Bearer token
+  valid for 3599 seconds and no refresh token, and the Drive API accepted it. Authorizing again asked the user only to choose
+  an account.
+- The token travels in the fragment of the redirect URI, and OAuth 2.1 drops the implicit grant.
+
+See [Google: an access token without a back end](../guides/browser.md#google-an-access-token-without-a-back-end).
 
 ## Applications with a back end
 

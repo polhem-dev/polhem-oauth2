@@ -35,6 +35,12 @@ Auth0 把自訂 scheme 標為無法驗證的回呼網址（non-verifiable callba
 - `Scopes` 含 `offline_access`、且應用程式設定允許時，Auth0 會發 refresh token。
 - Auth0 的 `name` 為 JSON null 時，使用者名稱改用 `nickname`。
 
+## 瀏覽器
+
+登記一個 Single Page Application，以 `Polhem.OAuth2.Wasm` 的回呼頁（例如 `https://app.example.com/_content/Polhem.OAuth2.Wasm/callback.html`）作為 allowed callback URL，
+並把它的來源登記為 allowed web origin。依 Auth0 的文件，單頁應用程式可以用 PKCE、不帶 client secret 換 code；這點未實測。
+見[瀏覽器上的 .NET](../guides/browser.md)。
+
 ## 有後端的應用程式
 
 有自家後端的應用程式由後端登入：網頁前端走網頁登入，桌面與行動應用程式經由後端中轉。見[有後端的應用程式](../guides/separate-back-end.md)。

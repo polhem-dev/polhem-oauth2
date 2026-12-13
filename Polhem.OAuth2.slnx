@@ -4,6 +4,7 @@
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/OAuthAspNetCore/OAuthAspNetCore.csproj" />
+    <Project Path="samples/OAuthBrowser/OAuthBrowser.csproj" />
     <Project Path="samples/OAuthConsole/OAuthConsole.csproj" />
     <Project Path="samples/OAuthDesktop/OAuthDesktop.csproj" />
     <Project Path="samples/OAuthWinForms/OAuthWinForms.csproj" />

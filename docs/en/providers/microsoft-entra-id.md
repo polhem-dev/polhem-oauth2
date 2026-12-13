@@ -45,6 +45,14 @@ Register the callback URL as a redirect URI of the web platform, and follow the 
 - `UserId` is the `sub` claim, which is different for each application the user signs in to. The `oid` claim of
   `Token.IdToken` is the same in every application, for an application that needs that; validate the token first.
 
+## In the browser
+
+Register the single-page application platform with the callback page of `Polhem.OAuth2.Wasm`, such as
+`https://app.example.com/_content/Polhem.OAuth2.Wasm/callback.html`. The code is exchanged with PKCE and without the client secret, and Microsoft Entra ID allows the request from the
+browser: it signed in and refreshed its tokens in Chrome on 2026-12-13
+([ADR-012](../../adr/adr-012-browser-sign-in.md)). Entra ID's documentation gives a refresh token issued to a single-page
+application a lifetime of 24 hours. See [.NET in the browser](../guides/browser.md).
+
 ## Applications with a back end
 
 An application with a back end of its own has the back end sign in: a web front end through the web sign-in, and a desktop or

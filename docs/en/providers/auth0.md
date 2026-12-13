@@ -36,6 +36,13 @@ Register the callback URL as an allowed callback URL of a Regular Web Applicatio
 - Auth0 issues a refresh token when `Scopes` includes `offline_access` and the application is allowed it.
 - When Auth0 returns `name` as JSON null, the user name falls back to `nickname`.
 
+## In the browser
+
+Register a Single Page Application with the callback page of `Polhem.OAuth2.Wasm`, such as
+`https://app.example.com/_content/Polhem.OAuth2.Wasm/callback.html`, as an allowed callback URL, and its origin as an allowed web origin. Auth0's documentation lets a single-page
+application exchange the code with PKCE and without the client secret; this was not tested. See
+[.NET in the browser](../guides/browser.md).
+
 ## Applications with a back end
 
 An application with a back end of its own has the back end sign in: a web front end through the web sign-in, and a desktop or

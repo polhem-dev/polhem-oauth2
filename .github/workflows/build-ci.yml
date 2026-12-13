@@ -70,9 +70,9 @@ jobs:
           dotnet test tests/Polhem.OAuth2.UnitTests/Polhem.OAuth2.UnitTests.csproj --configuration Release --no-build --framework net48 --collect "Code Coverage;Format=cobertura" --results-directory coverage-net48
           python .github/scripts/check_coverage.py coverage-net48 net48
 
-      - name: Check the OAuthMaui settings generator
+      - name: Check the settings generator of the application samples
         if: steps.changes.outputs.build == 'true' && runner.os == 'Linux'
-        run: bash .github/scripts/check_oauthmaui_generator.sh
+        run: bash .github/scripts/check_oauthapp_generator.sh
 
   # SonarCloud analysis. It runs apart from the build job above, because the scanner wraps the build and turns warnings
   # back into warnings, so the build job stays the gate for TreatWarningsAsErrors. It runs on Windows, where the tests

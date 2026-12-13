@@ -22,6 +22,13 @@ namespace OAuthSamples
         /// An Android application that signs in directly with a custom scheme or https redirect (ADR-006). It is a public
         /// client, so its section cannot hold a client secret.
         /// </summary>
-        Android
+        Android,
+
+        /// <summary>
+        /// A .NET application in the browser on WebAssembly that signs in through a popup (ADR-012). Its redirect URI is the
+        /// callback page of Polhem.OAuth2.Wasm on the application's origin. Nothing in a page is secret, so the section cannot
+        /// hold a client secret.
+        /// </summary>
+        Browser
     }
 }

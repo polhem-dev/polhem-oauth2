@@ -44,6 +44,12 @@ or [ASP.NET (System.Web)](../guides/aspnet-system-web.md).
 The token endpoint of Facebook reports a Graph API error instead of an OAuth2 error: `OAuth2Exception.Error` holds its
 numeric code, such as `100`, and `ErrorDescription` its message. See [Results, tokens and errors](../guides/results-and-errors.md).
 
+## In the browser
+
+Facebook requires the app secret for the code exchange, so a browser application signs in through a back end. Facebook's
+documentation also offers `response_type=token`, which `AppOAuth2Client.AuthorizeImplicitAsync` sends, but that was not
+tested with Facebook ([ADR-012](../../adr/adr-012-browser-sign-in.md)).
+
 ## Applications with a back end
 
 An application with a back end of its own has the back end sign in: a web front end through the web sign-in, and a desktop or

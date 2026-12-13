@@ -11,15 +11,15 @@ The design and the reasons for it are in [ADR-012](../docs/adr/adr-012-browser-s
 - A provider that accepts a public client in the browser. Microsoft Entra ID works: register an application with the
   single-page application (SPA) platform, and add a redirect URI for each test application, of the form
   `https://localhost:<port>/_content/Polhem.OAuth2.Wasm/callback.html`. Delete the registration when you are done.
-- Two test applications outside this repository, each with a project reference to `src/Polhem.OAuth2.Wasm`:
-  - Blazor WebAssembly, from `dotnet new blazorwasm --empty`.
-  - Avalonia.Browser, the `.Browser` project of `dotnet new avalonia.xplat`.
-- A button in each that creates an `AppOAuth2Client` with `AzureOAuth2Options` and `BrowserPopup.AuthenticateAsync`, calls
-  `SignInAsync` from its click handler before any `await`, and shows the result: the user, or the exception's type and
-  message.
-- https on localhost: the redirect URI must be https. `dotnet run` serves https with the ASP.NET Core development
-  certificate. If the development server of the Avalonia.Browser template serves empty files, publish the application and
-  serve its `wwwroot` over https with the exported development certificate instead.
+- Two test applications:
+  - Avalonia.Browser: the [OAuthBrowser](../samples/OAuthBrowser) sample, with the registration in the `Browser` section of
+    `Providers.Azure` in `OAuthConfig.json` ([Samples](../docs/en/guides/samples.md#settings)).
+  - Blazor WebAssembly, outside this repository, from `dotnet new blazorwasm --empty` with a project reference to
+    `src/Polhem.OAuth2.Wasm`. Add a button that creates an `AppOAuth2Client` with `AzureOAuth2Options` and
+    `BrowserPopup.AuthenticateAsync`, calls `SignInAsync` from its click handler before any `await`, and shows the result:
+    the user, or the exception's type and message.
+- https on localhost: the redirect URI must be https. `dotnet run` serves both applications over https with the ASP.NET Core
+  development certificate.
 
 ## Steps
 

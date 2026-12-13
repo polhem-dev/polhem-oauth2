@@ -8,6 +8,7 @@
 | [OAuthDesktop](../../../samples/OAuthDesktop) | .NET 上的 Windows Forms 桌面登入 |
 | [OAuthWinForms](../../../samples/OAuthWinForms) | .NET Framework 4.8 上的 Windows Forms 桌面登入 |
 | [OAuthAspNetCore](../../../samples/OAuthAspNetCore) | ASP.NET Core，包括給 OAuthMaui 與 OAuthConsole 用的中轉端點 |
+| [OAuthBrowser](../../../samples/OAuthBrowser) | 在 WebAssembly 上執行的 Avalonia.Browser 應用程式：以 popup 登入，以及取得 Google 的 access token。用 `dotnet run` 執行，網址是 `https://localhost:7280`。 |
 | [OAuthMaui](../../../samples/OAuthMaui) | .NET MAUI：Android、iOS 與 Mac Catalyst 的直連與後端中轉登入，Windows 的 loopback 直接登入與後端中轉登入。需要 MAUI workload，不在 solution 裡。 |
 
 [LoopbackRedirectProbe](../../../tools/LoopbackRedirectProbe/README.zh-TW.md) 可以在動工前先確認 provider 接不接受某個
@@ -40,6 +41,11 @@ provider 在後台是桌面、Web 與行動 App 的 client 分開登記的，所
 - 後台其實只登記一個 client 的 provider（例如一個 LINE channel 登記兩個回呼網址），兩組填相同的 `ClientId`
   與 `ClientSecret` 即可。
 - `ClientId` 還留空的區段會被略過，所以 sample 只會出現你已經填好的 provider。
+- OAuthBrowser sample 讀 `Browser`，它的回呼網址是 `Polhem.OAuth2.Wasm` 的回呼頁，例如
+  `https://localhost:7280/_content/Polhem.OAuth2.Wasm/callback.html`。和 `iOS`、`Android` 區段一樣，它不能有 `ClientSecret`。
+  建置時只把 `Browser` 區段的 `ClientId`、`RedirectUri`、`Scopes`、`UsePkce` 與共用欄位嵌入組件；嵌入內容若會出現名稱含
+  `Secret` 或 `PrivateKey` 的欄位，建置就會失敗。它以 `AuthorizeImplicitAsync` 取得 Google 的 access token，其他 provider
+  則是登入（[瀏覽器上的 .NET](browser.md#各家-provider)）。
 - OAuthMaui sample 在 iOS 與 Mac Catalyst 讀 `iOS`，在 Android 讀 `Android`，在 Windows 讀 `Desktop`。它也會讀每個 `Web`
   區段的 `ClientId`，用來決定哪些 provider 提供經由後端的登入。`iOS` 與 `Android` 區段不能有 `ClientSecret`，因為 App 無法保密
   secret：有的話載入會失敗。OAuthMaui 建置時只打包 `ClientId`、`RedirectUri`、`Scopes`、`UsePkce` 與共用欄位；打包內容若會出現

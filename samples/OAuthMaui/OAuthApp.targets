@@ -1,26 +1,22 @@
 <Project>
 
   <!-- OAuthConfig.json holds the client secrets of the desktop and web clients, so it is never packaged as a whole.
-       build/GenerateOAuthApp.cs copies an allowlist of fields into OAuthApp.json, which the application carries, and
+       ../Shared/build/GenerateOAuthApp.cs copies an allowlist of fields into OAuthApp.json, which the application carries, and
        derives the callback schemes each platform registers from the redirect URIs. No ClientSecret is ever written.
        It runs as a .NET 10 file-based program, because a code task compiles against netstandard, which lacks System.Text.Json. -->
 
   <PropertyGroup>
     <OAuthConfigFile>$(MSBuildThisFileDirectory)..\..\OAuthConfig.json</OAuthConfigFile>
-    <OAuthAppGenerator>$(MSBuildThisFileDirectory)build\GenerateOAuthApp.cs</OAuthAppGenerator>
+    <OAuthAppGenerator>$(MSBuildThisFileDirectory)..\Shared\build\GenerateOAuthApp.cs</OAuthAppGenerator>
     <OAuthAppDirectory>$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)oauth\$(TargetFramework)\</OAuthAppDirectory>
     <OAuthDefaultScheme>dev.polhem.oauthmaui</OAuthDefaultScheme>
   </PropertyGroup>
-
-  <ItemGroup>
-    <Compile Remove="build\**" />
-  </ItemGroup>
 
   <Target Name="GenerateOAuthAppFiles" BeforeTargets="PrepareForBuild"
           Inputs="$(OAuthAppGenerator);$(OAuthConfigFile)" Outputs="$(OAuthAppDirectory)OAuthApp.json">
     <!-- The directory is passed without its trailing slash, because on Windows a backslash before the closing quotation
          mark escapes it and joins the next argument to this one. -->
-    <Exec Command="dotnet run --file &quot;$(OAuthAppGenerator)&quot; -- &quot;$(OAuthConfigFile)&quot; &quot;$(OAuthAppDirectory.TrimEnd('\/'))&quot; $(OAuthDefaultScheme)"
+    <Exec Command="dotnet run --file &quot;$(OAuthAppGenerator)&quot; -- &quot;$(OAuthConfigFile)&quot; &quot;$(OAuthAppDirectory.TrimEnd('\/'))&quot; iOS,Android,Desktop,Web $(OAuthDefaultScheme)"
           EnvironmentVariables="DOTNET_CLI_TELEMETRY_OPTOUT=1" />
   </Target>
 

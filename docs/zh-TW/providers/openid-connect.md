@@ -52,6 +52,12 @@ verifier。所以 provider 允許時，每個網頁 client 都要設定 client s
 `UserId` 是 `sub` claim。函式庫會檢查每次登入取得的 ID token：檢查 audience，設定了 `Issuer` 時也檢查 issuer。
 見[識別使用者](../guides/identifying-users.md)。
 
+## 瀏覽器
+
+provider 接受瀏覽器上以 PKCE 登入的 public client、且允許跨來源呼叫 token 與使用者資訊端點時，`AppOAuth2Client` 搭配
+`BrowserPopup.AuthenticateAsync` 就能登入。以 `Polhem.OAuth2.Wasm` 的回呼頁作為回呼網址登記。provider 允許跨來源讀取
+discovery 文件時，`OidcOAuth2Options.FromDiscoveryAsync` 在瀏覽器上也能讀取。見[瀏覽器上的 .NET](../guides/browser.md)。
+
 ## 有後端的應用程式
 
 有自家後端的應用程式由後端登入：網頁前端走網頁登入，桌面與行動應用程式經由後端中轉。見[有後端的應用程式](../guides/separate-back-end.md)。

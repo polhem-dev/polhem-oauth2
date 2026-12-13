@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- The shared settings reader fills the options with reflection-based JSON, which trimming would break. -->
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.0.4" />
+    <PackageReference Include="Avalonia.Browser" Version="12.0.4" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.0.4" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Polhem.OAuth2.Wasm\Polhem.OAuth2.Wasm.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\OAuthClientEntry.cs" Link="Shared\OAuthClientEntry.cs" />
+    <Compile Include="..\Shared\OAuthClientType.cs" Link="Shared\OAuthClientType.cs" />
+    <Compile Include="..\Shared\OAuthAppRelay.cs" Link="Shared\OAuthAppRelay.cs" />
+    <Compile Include="..\Shared\OAuthConfig.cs" Link="Shared\OAuthConfig.cs" />
+  </ItemGroup>
+
+  <!-- OAuthConfig.json holds the client secrets of the desktop and web clients, and everything the browser downloads is
+       public, so the page never carries the file. ../Shared/build/GenerateOAuthApp.cs copies the ClientId, RedirectUri,
+       Scopes and UsePkce of each Browser section, and the shared fields, into OAuthApp.json, which is embedded in the
+       assembly. It fails the build if the output would hold a secret. -->
+  <PropertyGroup>
+    <OAuthConfigFile>$(MSBuildThisFileDirectory)..\..\OAuthConfig.json</OAuthConfigFile>
+    <OAuthAppGenerator>$(MSBuildThisFileDirectory)..\Shared\build\GenerateOAuthApp.cs</OAuthAppGenerator>
+    <OAuthAppDirectory>$(MSBuildProjectDirectory)\$(BaseIntermediateOutputPath)oauth\</OAuthAppDirectory>
+  </PropertyGroup>
+
+  <Target Name="GenerateOAuthAppFiles" BeforeTargets="PrepareForBuild"
+          Inputs="$(OAuthAppGenerator);$(OAuthConfigFile)" Outputs="$(OAuthAppDirectory)OAuthApp.json">
+    <!-- The directory is passed without its trailing slash, because on Windows a backslash before the closing quotation
+         mark escapes it and joins the next argument to this one. -->
+    <Exec Condition="Exists('$(OAuthConfigFile)')"
+          Command="dotnet run --file &quot;$(OAuthAppGenerator)&quot; -- &quot;$(OAuthConfigFile)&quot; &quot;$(OAuthAppDirectory.TrimEnd('\/'))&quot; Browser"
+          EnvironmentVariables="DOTNET_CLI_TELEMETRY_OPTOUT=1" />
+    <!-- Without settings, as in CI, the page says that OAuthConfig.json has no Browser client. -->
+    <WriteLinesToFile Condition="!Exists('$(OAuthConfigFile)')" File="$(OAuthAppDirectory)OAuthApp.json"
+                      Lines="{ &quot;Providers&quot;: {} }" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="AddOAuthAppFiles" BeforeTargets="PrepareForBuild" DependsOnTargets="GenerateOAuthAppFiles">
+    <ItemGroup>
+      <EmbeddedResource Include="$(OAuthAppDirectory)OAuthApp.json" LogicalName="OAuthApp.json" />
+    </ItemGroup>
+  </Target>
+
+</Project>
