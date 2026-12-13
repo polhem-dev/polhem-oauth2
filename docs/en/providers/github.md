@@ -51,6 +51,11 @@ Register the callback URL in the settings of the GitHub App or OAuth App, and fo
 GitHub reports some errors of its token endpoint, such as `bad_verification_code`, with status 200; they become an
 `OAuth2Exception` all the same. See [Results, tokens and errors](../guides/results-and-errors.md).
 
+## In the browser
+
+GitHub requires the client secret for every code exchange and has no implicit grant, so a browser application signs in
+through a back end ([ADR-012](../../adr/adr-012-browser-sign-in.md)).
+
 ## Applications with a back end
 
 An application with a back end of its own has the back end sign in: a web front end through the web sign-in, and a desktop or

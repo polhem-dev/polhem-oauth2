@@ -37,6 +37,12 @@
 
 `Scopes` 含 `offline_access`、且應用程式允許 Refresh Token grant 時，Okta 會發 refresh token。
 
+## 瀏覽器
+
+登記一個 Single-Page Application，以 `Polhem.OAuth2.Wasm` 的回呼頁（例如 `https://app.example.com/_content/Polhem.OAuth2.Wasm/callback.html`）作為 sign-in redirect URI，
+並把它的來源登記為 CORS 的 trusted origin。依 Okta 的文件，單頁應用程式可以用 PKCE、不帶 client secret 換 code；這點未實測。
+見[瀏覽器上的 .NET](../guides/browser.md)。
+
 ## 有後端的應用程式
 
 有自家後端的應用程式由後端登入：網頁前端走網頁登入，桌面與行動應用程式經由後端中轉。見[有後端的應用程式](../guides/separate-back-end.md)。

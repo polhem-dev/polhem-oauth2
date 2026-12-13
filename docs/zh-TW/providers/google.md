@@ -32,12 +32,8 @@ Google 的桌面、Web、iOS 與 Android client 分開登記，各自是 Google 
   Google 依 client 類型決定。
 - Android 經由後端中轉登入。Android client 拒絕導回自訂 scheme（「Custom URI scheme is not enabled for your Android
   client」），而 Google 的[原生應用程式指南](https://developers.google.com/identity/protocols/oauth2/native-app)也不再讓
-  Android client 使用 loopback 回呼，所以導回無法回到應用程式。
-- 沒有後端的 Android 應用程式仍可呼叫 Google API，但不經過本函式庫。Google Identity Services 的 `AuthorizationClient`
-  （`play-services-auth` 程式庫，.NET 的 binding 是 `Xamarin.GooglePlayServices.Auth`）會在裝置上回傳所要求 scopes 的
-  access token（[Authorize access to user data](https://developer.android.com/identity/authorization)）。
-  它不回 refresh token：token 過期時應用程式要再要一次，只要使用者的授權還在，這一步不會顯示任何畫面。
-  Polhem MD 在 Android 上就是這樣呼叫 Google Drive（[polhem-dev/polhem-md#251](https://github.com/polhem-dev/polhem-md/issues/251)）。
+  Android client 使用 loopback 回呼，所以導回無法回到應用程式。沒有後端的 Android 應用程式改用別的方式取得 access token：
+  見[沒有後端的應用程式](#沒有後端的應用程式)。
 
 見[.NET MAUI 應用程式](../guides/maui.md)，以及 [ADR-006](../../adr/adr-006-app-sign-in.zh-TW.md) 的實測。
 
@@ -97,6 +93,31 @@ if (result.IsSuccess && result.CallbackParameters.TryGetValue("picked_file_ids",
 - 這些參數與 scope 的限制，是 2026-12-08 以 Desktop app client 實測的結果
   （[polhem-dev/polhem-md#157](https://github.com/polhem-dev/polhem-md/issues/157)）。
 - 函式庫自己設定的參數（例如 `state`、`redirect_uri`、`code_challenge`）不能用這個方式設定：client 建立時就會拒絕。
+
+## 沒有後端的應用程式
+
+沒有後端的應用程式無法保管 client secret。在 Android 與瀏覽器上，Google 各有一種方式發給它所要求 scopes 的 access token，
+兩者都不登入使用者。
+
+### Android
+
+Google Identity Services 的 `AuthorizationClient`（`play-services-auth` 程式庫，.NET 的 binding 是
+`Xamarin.GooglePlayServices.Auth`）會在裝置上回傳 access token，不經過本函式庫
+（[Authorize access to user data](https://developer.android.com/identity/authorization)）。它不回 refresh token：
+token 過期時應用程式要再要一次，只要使用者的授權還在，這一步不會顯示任何畫面。Polhem MD 在 Android 上就是這樣呼叫
+Google Drive（[polhem-dev/polhem-md#251](https://github.com/polhem-dev/polhem-md/issues/251)）。
+
+### 瀏覽器
+
+登記一個 Web application 類型的 OAuth client，把應用程式的來源登記為已授權的 JavaScript 來源，並以 `Polhem.OAuth2.Wasm`
+的回呼頁（例如 `https://app.example.com/_content/Polhem.OAuth2.Wasm/callback.html`）作為 redirect URI。應用程式不設定 client secret，改用 `AppOAuth2Client.AuthorizeImplicitAsync`
+取得 access token，因為 Web application client 拒絕不帶 client secret 的換 code（[ADR-012](../../adr/adr-012-browser-sign-in.zh-TW.md)）。
+
+- 2026-12-13 在 Chrome 上實測：要求 `https://www.googleapis.com/auth/drive.file` scope 的 client 拿到有效 3599 秒的 Bearer token，
+  沒有 refresh token，Drive API 接受了它。再授權一次時，只請使用者選擇帳號。
+- token 放在回呼網址的 fragment 裡傳回，而 OAuth 2.1 已拿掉 implicit grant。
+
+見[Google：沒有後端也能取得 access token](../guides/browser.md#google沒有後端也能取得-access-token)。
 
 ## 有後端的應用程式
 

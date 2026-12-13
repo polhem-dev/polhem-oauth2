@@ -245,8 +245,8 @@ namespace OAuthSamples
             foreach (var field in section)
             {
                 hasClientId |= string.Equals(field.Key, ClientIdName, StringComparison.OrdinalIgnoreCase);
-                // A secret shipped inside an application package is public, so an App client is a public client (ADR-006).
-                if ((clientType == OAuthClientType.Ios || clientType == OAuthClientType.Android)
+                // A secret shipped inside an application package or a page is public, so these are public clients (ADR-006, ADR-012).
+                if ((clientType == OAuthClientType.Ios || clientType == OAuthClientType.Android || clientType == OAuthClientType.Browser)
                     && string.Equals(field.Key, ClientSecretName, StringComparison.OrdinalIgnoreCase))
                 {
                     throw new InvalidDataException(

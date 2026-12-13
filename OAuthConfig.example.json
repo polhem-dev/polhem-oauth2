@@ -14,6 +14,13 @@
       "iOS": {
         "ClientId": "",
         "RedirectUri": "dev.polhem.oauthmaui:/oauth2redirect"
+      },
+      "Browser": {
+        "ClientId": "",
+        "RedirectUri": "https://localhost:7280/_content/Polhem.OAuth2.Wasm/callback.html",
+        "Scopes": [
+          "https://www.googleapis.com/auth/drive.file"
+        ]
       }
     },
     "Facebook": {
@@ -67,6 +74,10 @@
       "Android": {
         "ClientId": "",
         "RedirectUri": "dev.polhem.oauthmaui://oauth2redirect"
+      },
+      "Browser": {
+        "ClientId": "",
+        "RedirectUri": "https://localhost:7280/_content/Polhem.OAuth2.Wasm/callback.html"
       }
     },
     "Auth0": {
@@ -87,6 +98,10 @@
       "Android": {
         "ClientId": "",
         "RedirectUri": "dev.polhem.oauthmaui:/oauth2redirect"
+      },
+      "Browser": {
+        "ClientId": "",
+        "RedirectUri": "https://localhost:7280/_content/Polhem.OAuth2.Wasm/callback.html"
       }
     },
     "Okta": {
@@ -107,6 +122,10 @@
       "Android": {
         "ClientId": "",
         "RedirectUri": "dev.polhem.oauthmaui:/oauth2redirect"
+      },
+      "Browser": {
+        "ClientId": "",
+        "RedirectUri": "https://localhost:7280/_content/Polhem.OAuth2.Wasm/callback.html"
       }
     },
     "GitHub": {

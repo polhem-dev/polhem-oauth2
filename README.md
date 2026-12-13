@@ -11,25 +11,26 @@
 
 Lightweight sign-in for .NET with OAuth2 and OpenID Connect (OIDC). Desktop and console applications sign in through the system
 browser with a loopback redirect and PKCE, directly or through their own back end, on Windows, macOS and Linux. .NET MAUI applications on Android, iOS and Mac
-Catalyst sign in through `WebAuthenticator`, directly or through their own back end. ASP.NET Core and ASP.NET (System.Web)
+Catalyst sign in through `WebAuthenticator`, directly or through their own back end. .NET applications on WebAssembly in the
+browser, such as Avalonia.Browser and Blazor WebAssembly, sign in through a popup. ASP.NET Core and ASP.NET (System.Web)
 applications use the authorization code flow with PKCE, and keep each sign-in in a protected cookie.
 
 ## Supported accounts
 
-Every account signs in with the OAuth2 authorization code flow. "OAuth2 + OIDC" means the account also returns an
+Every account signs in with the OAuth2 authorization code flow, except Google in the browser, which gets an access token with the implicit grant. "OAuth2 + OIDC" means the account also returns an
 OIDC ID token, which the library checks or reads the user from; "OAuth2" means the user comes from the provider's own API.
 
-| Account | Protocol | Desktop and console | .NET MAUI | ASP.NET Core and System.Web |
-|---------|----------|---------------------|-----------|-----------------------------|
-| [Google](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/google.md) | OAuth2 + OIDC | Directly or through the back end | Directly on iOS and Mac Catalyst; through the back end on Android | Yes |
-| [Facebook](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/facebook.md) | OAuth2 | Directly or through the back end | Directly or through the back end | Yes |
-| [LINE](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/line.md) | OAuth2, with the email address from the OIDC ID token | Directly or through the back end | Directly on iOS and Mac Catalyst; through the back end on Android | Yes |
-| [Microsoft Entra ID](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/microsoft-entra-id.md) | OAuth2 + OIDC | Directly or through the back end | Directly or through the back end | Yes |
-| [Auth0](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/auth0.md) | OAuth2 + OIDC | Directly or through the back end | Directly or through the back end | Yes |
-| [Okta](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/okta.md) | OAuth2 + OIDC | Directly or through the back end | Directly or through the back end | Yes |
-| [GitHub](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/github.md) | OAuth2 | Directly or through the back end | Through the back end only | Yes |
-| [Apple](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/apple.md) | OAuth2 + OIDC | Through the back end only | Through the back end only | Yes |
-| [Any other OIDC provider](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/openid-connect.md), such as Keycloak or GitLab | OAuth2 + OIDC | Directly when the provider accepts a public client, or through the back end | Directly or through the back end | Yes |
+| Account | Protocol | Desktop and console | .NET MAUI | Browser (WebAssembly) | ASP.NET Core and System.Web |
+|---------|----------|---------------------|-----------|-----------------------|-----------------------------|
+| [Google](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/google.md) | OAuth2 + OIDC | Directly or through the back end | Directly on iOS and Mac Catalyst; through the back end on Android | An access token, without signing the user in | Yes |
+| [Facebook](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/facebook.md) | OAuth2 | Directly or through the back end | Directly or through the back end | Only with a back end | Yes |
+| [LINE](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/line.md) | OAuth2, with the email address from the OIDC ID token | Directly or through the back end | Directly on iOS and Mac Catalyst; through the back end on Android | Only with a back end | Yes |
+| [Microsoft Entra ID](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/microsoft-entra-id.md) | OAuth2 + OIDC | Directly or through the back end | Directly or through the back end | Directly | Yes |
+| [Auth0](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/auth0.md) | OAuth2 + OIDC | Directly or through the back end | Directly or through the back end | Directly, not tested | Yes |
+| [Okta](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/okta.md) | OAuth2 + OIDC | Directly or through the back end | Directly or through the back end | Directly, not tested | Yes |
+| [GitHub](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/github.md) | OAuth2 | Directly or through the back end | Through the back end only | Only with a back end | Yes |
+| [Apple](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/apple.md) | OAuth2 + OIDC | Through the back end only | Through the back end only | Only with a back end | Yes |
+| [Any other OIDC provider](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/openid-connect.md), such as Keycloak or GitLab | OAuth2 + OIDC | Directly when the provider accepts a public client, or through the back end | Directly or through the back end | Directly when the provider allows it | Yes |
 
 "Through the back end" means that the application signs in through its own ASP.NET Core back end, which an application
 with a back end always does: see
@@ -43,12 +44,13 @@ document says what to register with the provider and what it was tested with.
 | [Polhem.OAuth2](https://www.nuget.org/packages/Polhem.OAuth2) | netstandard2.0, net8.0, net10.0 | The providers, sign-in from desktop, console and .NET MAUI applications, and other server frameworks |
 | [Polhem.OAuth2.AspNetCore](https://www.nuget.org/packages/Polhem.OAuth2.AspNetCore) | net10.0 | ASP.NET Core applications |
 | [Polhem.OAuth2.AspNet](https://www.nuget.org/packages/Polhem.OAuth2.AspNet) | net472 | ASP.NET Web Forms and MVC applications on System.Web |
+| [Polhem.OAuth2.Wasm](https://www.nuget.org/packages/Polhem.OAuth2.Wasm) | net10.0 | .NET applications on WebAssembly in the browser |
 
 ```sh
 dotnet add package Polhem.OAuth2
 ```
 
-The web packages depend on Polhem.OAuth2, so a web application adds only its own package, such as
+The web and browser packages depend on Polhem.OAuth2, so an application adds only its own package, such as
 `dotnet add package Polhem.OAuth2.AspNetCore`.
 
 1.x minor versions may contain breaking changes, which the [changelog](https://github.com/polhem-dev/polhem-oauth2/blob/main/CHANGELOG.md)
@@ -155,6 +157,7 @@ the topics they share:
 - [Options shared by every provider](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/options.md)
 - [Desktop and console applications](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/desktop.md)
 - [.NET MAUI applications](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/maui.md)
+- [.NET in the browser](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/browser.md)
 - [ASP.NET Core](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/aspnetcore.md)
 - [ASP.NET (System.Web)](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/aspnet-system-web.md)
 - [Web applications: how a sign-in is kept](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/web-sign-in-state.md)

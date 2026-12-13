@@ -8,6 +8,7 @@
 | [OAuthDesktop](../../../samples/OAuthDesktop) | Desktop sign-in from Windows Forms on .NET |
 | [OAuthWinForms](../../../samples/OAuthWinForms) | Desktop sign-in from Windows Forms on .NET Framework 4.8 |
 | [OAuthAspNetCore](../../../samples/OAuthAspNetCore) | ASP.NET Core, including the relay endpoints for OAuthMaui and OAuthConsole |
+| [OAuthBrowser](../../../samples/OAuthBrowser) | An Avalonia.Browser application on WebAssembly: sign-in through a popup, and Google's access token. Run it with `dotnet run`; it serves `https://localhost:7280`. |
 | [OAuthMaui](../../../samples/OAuthMaui) | .NET MAUI: direct and back-end relay sign-in on Android, iOS and Mac Catalyst, direct loopback and back-end relay sign-in on Windows. It needs the MAUI workload and is not part of the solution. |
 
 [LoopbackRedirectProbe](../../../tools/LoopbackRedirectProbe/README.md) checks whether a provider accepts a loopback
@@ -43,6 +44,12 @@ separately:
 - A provider whose back end registers one client for both, such as a LINE channel with two callback URLs, gets the same
   `ClientId` and `ClientSecret` in both sections.
 - A section whose `ClientId` is still empty is skipped, so the samples offer only the providers you filled in.
+- The OAuthBrowser sample reads `Browser`, whose redirect URI is the callback page of `Polhem.OAuth2.Wasm`, such as
+  `https://localhost:7280/_content/Polhem.OAuth2.Wasm/callback.html`. Like an `iOS` or `Android` section, it cannot hold a
+  `ClientSecret`. Its build embeds only `ClientId`, `RedirectUri`, `Scopes`, `UsePkce` and the shared fields of the `Browser`
+  sections, and fails if they would hold a field whose name contains `Secret` or `PrivateKey`. It gets Google's access token
+  with `AuthorizeImplicitAsync`, and signs in to the other providers
+  ([.NET in the browser](browser.md#providers)).
 - The OAuthMaui sample reads `iOS` on iOS and Mac Catalyst, `Android` on Android, and `Desktop` on Windows. It also reads the
   `ClientId` of each `Web` section, to offer a sign-in through the back end for the providers that have one. An `iOS` or
   `Android` section cannot hold a `ClientSecret`, because an application cannot keep one: loading such a file fails. The

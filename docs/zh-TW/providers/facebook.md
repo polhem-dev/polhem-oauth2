@@ -43,6 +43,11 @@
 Facebook 的 token 端點回傳的是 Graph API 的錯誤，而不是 OAuth2 錯誤：`OAuth2Exception.Error` 是它的數字代碼，
 例如 `100`；`ErrorDescription` 是它的訊息。見[結果、token 與錯誤](../guides/results-and-errors.md)。
 
+## 瀏覽器
+
+Facebook 換 code 要求 app secret，所以瀏覽器應用程式要經由後端登入。Facebook 的文件也提供 `response_type=token`，
+`AppOAuth2Client.AuthorizeImplicitAsync` 送出的正是它，但沒有對 Facebook 實測過（[ADR-012](../../adr/adr-012-browser-sign-in.zh-TW.md)）。
+
 ## 有後端的應用程式
 
 有自家後端的應用程式由後端登入：網頁前端走網頁登入，桌面與行動應用程式經由後端中轉。見[有後端的應用程式](../guides/separate-back-end.md)。

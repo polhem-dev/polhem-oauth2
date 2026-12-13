@@ -47,6 +47,11 @@ builder.Services.AddOAuth2Client("Apple", new AppleOAuth2Options
 - `Email` 可能是 Apple 私密轉寄服務的地址。
 - ADR-009 的實測中，Apple 有發 refresh token；refresh 時回傳新的 access token 與 ID token，但沒有新的 refresh token。
 
+## 瀏覽器
+
+Sign in with Apple 需要以私鑰簽署的 client secret，所以瀏覽器應用程式要經由後端登入
+（[ADR-012](../../adr/adr-012-browser-sign-in.zh-TW.md)）。
+
 ## 有後端的應用程式
 
 有自家後端的應用程式由後端登入：網頁前端走網頁登入，桌面與行動應用程式經由後端中轉。見[有後端的應用程式](../guides/separate-back-end.md)。
