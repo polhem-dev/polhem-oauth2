@@ -29,6 +29,24 @@ namespace Polhem.OAuth2.UnitTests
 
             Assert.Equal(TimeSpan.FromMinutes(5), handler.PooledConnectionLifetime);
         }
+
+        [Fact]
+        [DisplayName("In a browser the shared HTTP client uses HttpClientHandler, because SocketsHttpHandler does not run there, and does not follow redirects")]
+        public void CreateHandler_InBrowser_UsesHttpClientHandlerWithoutRedirects()
+        {
+            using var handler = Assert.IsType<HttpClientHandler>(SharedHttpClient.CreateHandler(browser: true));
+
+            Assert.False(handler.AllowAutoRedirect);
+        }
+
+        [Fact]
+        [DisplayName("Outside a browser the shared HTTP client keeps SocketsHttpHandler")]
+        public void CreateHandler_OutsideBrowser_UsesSocketsHttpHandler()
+        {
+            using var handler = SharedHttpClient.CreateHandler(browser: false);
+
+            Assert.IsType<SocketsHttpHandler>(handler);
+        }
 #endif
 
 #if NETFRAMEWORK

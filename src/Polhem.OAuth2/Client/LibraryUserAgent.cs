@@ -4,7 +4,7 @@ using System.Reflection;
 namespace Polhem.OAuth2
 {
     /// <summary>
-    /// The <c>User-Agent</c> product that names this library and its version in each request to a provider.
+    /// The <c>User-Agent</c> product that names this library and its version in each request to a provider, except in a browser.
     /// </summary>
     internal static class LibraryUserAgent
     {
@@ -24,7 +24,7 @@ namespace Polhem.OAuth2
 
         /// <summary>
         /// Sends a request with an HTTP client after adding this library to its <c>User-Agent</c> header, after the products
-        /// of the client's own <c>User-Agent</c>.
+        /// of the client's own <c>User-Agent</c>. In a browser the header is left as it is.
         /// </summary>
         /// <param name="httpClient">The HTTP client.</param>
         /// <param name="request">The request.</param>
@@ -40,6 +40,25 @@ namespace Polhem.OAuth2
             HttpClient httpClient, HttpRequestMessage request, CancellationToken cancellationToken,
             HttpCompletionOption completionOption = HttpCompletionOption.ResponseContentRead)
         {
+            AddTo(httpClient, request, BrowserRuntime.IsCurrent);
+            return httpClient.SendAsync(request, completionOption, cancellationToken);
+        }
+
+        /// <summary>
+        /// Adds this library to the <c>User-Agent</c> header of a request, after the products of the client's own
+        /// <c>User-Agent</c>, except in a browser.
+        /// </summary>
+        /// <param name="httpClient">The HTTP client that sends the request.</param>
+        /// <param name="request">The request.</param>
+        /// <param name="browser">Whether the process runs on WebAssembly in a browser.</param>
+        internal static void AddTo(HttpClient httpClient, HttpRequestMessage request, bool browser)
+        {
+            // In a browser the header is left out (ADR-012). It is not a CORS-safelisted header, so it would make every
+            // cross-origin request to a provider need a preflight, which a provider is not obliged to allow. The browser
+            // sends its own User-Agent.
+            if (browser)
+                return;
+
             // The header is set on the request rather than on the client, so that it also reaches a provider through an
             // HttpClient that the application passes in. The GitHub API refuses a request without it. A request header
             // replaces the default header of the client, so the application's own User-Agent comes first, as it was set:
@@ -48,7 +67,6 @@ namespace Polhem.OAuth2
             request.Headers.TryAddWithoutValidation(
                 "User-Agent",
                 httpClient.DefaultRequestHeaders.TryGetValues("User-Agent", out var values) ? string.Join(" ", values) + " " + library : library);
-            return httpClient.SendAsync(request, completionOption, cancellationToken);
         }
 
         // The informational version is the package version, followed by `+` and the commit when SourceLink adds it. The commit
