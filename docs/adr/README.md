@@ -17,3 +17,4 @@ Each record explains a design decision in Polhem.OAuth2 and the reasons behind i
 | [ADR-009](adr-009-sign-in-with-apple.md) | Sign in with Apple through the web flow, with a client secret the library signs |
 | [ADR-010](adr-010-breaking-changes-in-1-x-minors.md) | Allow breaking changes in 1.x minor versions, and start strict semantic versioning at 2.0 |
 | [ADR-011](adr-011-back-end-signs-in.md) | When an application has a back end, the back end signs in, desktop applications included |
+| [ADR-012](adr-012-browser-sign-in.md) | Sign in from .NET running in the browser through a popup, with Google's token flow where the code exchange needs a secret |
