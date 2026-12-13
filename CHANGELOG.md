@@ -2,15 +2,23 @@
 
 **English** | [繁體中文](CHANGELOG.zh-TW.md)
 
-Notable changes to Polhem.OAuth2, Polhem.OAuth2.AspNet and Polhem.OAuth2.AspNetCore, a few lines per version. Each
-version links to its release notes under [`docs/en/changelogs/`](docs/en/changelogs/), which describe every change in
-full and, for each breaking change, who it affects and how to migrate. Breaking changes are marked **Breaking:** here.
+Notable changes to Polhem.OAuth2, Polhem.OAuth2.AspNet, Polhem.OAuth2.AspNetCore and Polhem.OAuth2.Wasm, a few lines per
+version. Each version links to its release notes under [`docs/en/changelogs/`](docs/en/changelogs/), which describe every
+change in full and, for each breaking change, who it affects and how to migrate. Breaking changes are marked **Breaking:** here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 > **1.x minor versions may contain breaking changes**, marked **Breaking:** here and described with their migration
 > steps in the version's release notes. Patch versions do not. Versions follow [Semantic Versioning](https://semver.org/)
 > from 2.0.0. Reference the packages with a range that stays within one minor version, for example `[1.4,1.5)`, rather
 > than `1.*`. The policy and its reasons are in [ADR-010](docs/adr/adr-010-breaking-changes-in-1-x-minors.md).
+
+## [1.7.0] - 2026-12-13
+
+Details and migration steps: [docs/en/changelogs/1.7.0.md](docs/en/changelogs/1.7.0.md)
+
+- New package Polhem.OAuth2.Wasm: .NET on WebAssembly in the browser, such as Avalonia.Browser and Blazor WebAssembly, signs in through a popup without a back end (ADR-012).
+- `AppOAuth2Client.AuthorizeImplicitAsync` gets an access token with the implicit grant, for Google in the browser.
+- Polhem.OAuth2 runs on WebAssembly in the browser, and its netstandard2.0 build references System.Text.Json 10.0.16 for CVE-2026-128145.
 
 ## [1.6.0] - 2026-12-08
 

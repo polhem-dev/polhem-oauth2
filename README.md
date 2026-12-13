@@ -88,6 +88,31 @@ the user, and adds parameters such as `access_type=offline` with `AuthorizationP
 [Google](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/google.md#google-apis-without-signing-the-user-in)
 document shows it with Google's file picker for desktop applications.
 
+### An access token in the browser
+
+An application on WebAssembly in the browser without a back end adds `Polhem.OAuth2.Wasm` and gets an access token for a
+Google API through a popup. Google offers no sign-in without a client secret there, so the application gets no user.
+Create an OAuth client of the Web application type, and register the package's callback page as its redirect URI.
+
+```csharp
+using Polhem.OAuth2;
+using Polhem.OAuth2.Wasm;
+
+var options = new GoogleOAuth2Options
+{
+    ClientId = "your-client-id",
+    RedirectUri = "https://app.example.com/_content/Polhem.OAuth2.Wasm/callback.html",
+    Scopes = new[] { "https://www.googleapis.com/auth/drive.file" }
+};
+var client = new AppOAuth2Client(options, BrowserPopup.AuthenticateAsync);
+
+// In the handler of the user's click, before anything that awaits:
+TokenAuthorizationResult result = await client.AuthorizeImplicitAsync();
+```
+
+Providers that accept a public client in the browser, such as Microsoft Entra ID, sign the user in with `SignInAsync`
+instead. See [.NET in the browser](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/browser.md).
+
 ### OAuth2 in ASP.NET Core
 
 Create an OAuth client of the Web application type, and register the callback URL as its redirect URI.
