@@ -1,1 +1,7 @@
 #nullable enable
+Polhem.OAuth2.Wasm.BrowserPopup
+Polhem.OAuth2.Wasm.PopupBlockedException
+Polhem.OAuth2.Wasm.PopupBlockedException.PopupBlockedException() -> void
+Polhem.OAuth2.Wasm.PopupBlockedException.PopupBlockedException(string? message) -> void
+Polhem.OAuth2.Wasm.PopupBlockedException.PopupBlockedException(string? message, System.Exception? innerException) -> void
+static Polhem.OAuth2.Wasm.BrowserPopup.AuthenticateAsync(System.Uri! authorizationUri, System.Uri! redirectUri, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Uri!>!

@@ -80,8 +80,32 @@ else
 ```
 
 只呼叫 Google API（例如 Drive）的應用程式改用 `AuthorizeAsync`：它只回 token、不讀使用者；`access_type=offline` 這類參數以
-`AuthorizationParameters` 加上。[Google](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/zh-TW/providers/google.md)
+`AuthorizationParameters` 加上。[Google](docs/zh-TW/providers/google.md#不登入使用者只呼叫-google-api)
 文件以桌面版的 Google 檔案選擇器為例說明。
+
+### 在瀏覽器取得 access token
+
+在瀏覽器裡以 WebAssembly 執行、沒有後端的應用程式，加入 `Polhem.OAuth2.Wasm`，透過 popup 取得呼叫 Google API 的 access token。
+Google 在瀏覽器上不提供免 client secret 的登入，所以應用程式拿不到使用者。請建立 Web application 類型的 OAuth client，
+並把套件的回呼頁登記為它的 redirect URI。
+
+```csharp
+using Polhem.OAuth2;
+using Polhem.OAuth2.Wasm;
+
+var options = new GoogleOAuth2Options
+{
+    ClientId = "your-client-id",
+    RedirectUri = "https://app.example.com/_content/Polhem.OAuth2.Wasm/callback.html",
+    Scopes = new[] { "https://www.googleapis.com/auth/drive.file" }
+};
+var client = new AppOAuth2Client(options, BrowserPopup.AuthenticateAsync);
+
+// In the handler of the user's click, before anything that awaits:
+TokenAuthorizationResult result = await client.AuthorizeImplicitAsync();
+```
+
+在瀏覽器接受公開 client 的 provider（例如 Microsoft Entra ID）改用 `SignInAsync` 登入使用者，見[瀏覽器上的 .NET](docs/zh-TW/guides/browser.md)。
 
 ### ASP.NET Core 的 OAuth2
 

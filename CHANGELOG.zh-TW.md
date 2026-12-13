@@ -2,13 +2,21 @@
 
 [English](CHANGELOG.md) | **繁體中文**
 
-Polhem.OAuth2、Polhem.OAuth2.AspNet 與 Polhem.OAuth2.AspNetCore 的重要變更，每個版本只列幾項重點。每個版本都連到
+Polhem.OAuth2、Polhem.OAuth2.AspNet、Polhem.OAuth2.AspNetCore 與 Polhem.OAuth2.Wasm 的重要變更，每個版本只列幾項重點。每個版本都連到
 [`docs/zh-TW/changelogs/`](docs/zh-TW/changelogs/) 下的發佈說明，那裡完整描述每一項變更，並說明每項破壞性變更影響誰、
 如何遷移。破壞性變更在這裡以 **破壞性：** 標示。格式依循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.1.0/)。
 
 > **1.x 的 minor 版本可能含有破壞性變更**，在這裡以 **破壞性：** 標示，遷移步驟寫在該版的發佈說明。patch 版本不含破壞性變更。
 > 從 2.0.0 起，版號依循[語意化版本](https://semver.org/lang/zh-TW/)。參照這些套件時，請使用限制在一個 minor 版本內的範圍，
 > 例如 `[1.4,1.5)`，而不是 `1.*`。這項政策與它的理由見 [ADR-010](docs/adr/adr-010-breaking-changes-in-1-x-minors.zh-TW.md)。
+
+## [1.7.0] - 2026-12-13
+
+詳細內容與遷移步驟：[docs/zh-TW/changelogs/1.7.0.md](docs/zh-TW/changelogs/1.7.0.md)
+
+- 新套件 Polhem.OAuth2.Wasm：在瀏覽器裡以 WebAssembly 執行的 .NET（例如 Avalonia.Browser 與 Blazor WebAssembly）不需後端，透過 popup 登入（ADR-012）。
+- `AppOAuth2Client.AuthorizeImplicitAsync` 以 implicit grant 取得 access token，給瀏覽器上的 Google 使用。
+- Polhem.OAuth2 可在瀏覽器的 WebAssembly 上執行；netstandard2.0 版參照的 System.Text.Json 升到 10.0.16，修正 CVE-2026-128145。
 
 ## [1.6.0] - 2026-12-08
 
