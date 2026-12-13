@@ -1,1 +1,2 @@
 #nullable enable
+Polhem.OAuth2.AppOAuth2Client.AuthorizeImplicitAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.TokenAuthorizationResult!>!

@@ -71,10 +71,12 @@ Google's Web application client refuses a code exchange without the client secre
 `response_type=token`. The library therefore supports Google's flow for client-side web applications in the browser:
 
 - The redirect's fragment carries the access token, and no refresh token. After it expires, the application asks again; while
-  the user's grant stands, Google shows the popup without asking anything.
+  the user's grant stands, Google asks for no consent, though it may ask the user to choose an account.
 - The authorization request carries no `nonce`, which Google refuses with this flow, and no `access_type=offline`, which has
   no use without a refresh token.
-- The flow only authorizes: it returns the access token and does not sign the user in. The API shape is decided when it is built.
+- The flow only authorizes: it returns the access token and does not sign the user in, because a token issued to another
+  application looks the same. It is `AppOAuth2Client.AuthorizeImplicitAsync`, a method of its own rather than a Google
+  setting, so that the call names the flow and the other clients need no check against it.
 - OAuth 2.1 drops this flow, and the token travels in the URL fragment. The documentation states both.
 
 ## Out of scope

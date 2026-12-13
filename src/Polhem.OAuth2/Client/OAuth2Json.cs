@@ -86,8 +86,7 @@ namespace Polhem.OAuth2
             }
             else if (value.ValueKind == JsonValueKind.String)
             {
-                if (!long.TryParse(value.GetString(), NumberStyles.None, CultureInfo.InvariantCulture, out seconds))
-                    return null;
+                return ParseSeconds(value.GetString());
             }
             else
             {
@@ -95,6 +94,21 @@ namespace Polhem.OAuth2
             }
 
             return seconds >= 0 && seconds <= int.MaxValue ? TimeSpan.FromSeconds(seconds) : null;
+        }
+
+        /// <summary>
+        /// Reads a number of seconds written as text, such as the <c>expires_in</c> parameter of a redirect.
+        /// </summary>
+        /// <param name="text">The text, or null.</param>
+        /// <returns>
+        /// The duration, or null when the text is missing or is not a whole number of seconds between 0 and
+        /// <see cref="int.MaxValue"/>.
+        /// </returns>
+        public static TimeSpan? ParseSeconds(string? text)
+        {
+            return long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long seconds) && seconds <= int.MaxValue
+                ? TimeSpan.FromSeconds(seconds)
+                : null;
         }
     }
 }

@@ -114,7 +114,38 @@ namespace Polhem.OAuth2
         /// <returns>The authorization URL.</returns>
         public string GetAuthorizationUrl(string state, string redirectUri, string? codeChallenge)
         {
-            var parameters = GetAuthorizationParameters(state, redirectUri, codeChallenge);
+            return BuildAuthorizationUrl(GetAuthorizationParameters(state, redirectUri, codeChallenge));
+        }
+
+        /// <summary>
+        /// Builds the URL of an authorization request with the implicit grant of RFC 6749, section 4.2, which returns the
+        /// access token in the fragment of the redirect instead of an authorization code.
+        /// </summary>
+        /// <param name="state">A random value that protects against cross-site request forgery.</param>
+        /// <param name="redirectUri">The URI the provider sends the user back to.</param>
+        /// <returns>The authorization URL.</returns>
+        internal string GetImplicitAuthorizationUrl(string state, string redirectUri)
+        {
+            var parameters = GetAuthorizationParameters(state, redirectUri, codeChallenge: null);
+            parameters["response_type"] = "token";
+            return BuildAuthorizationUrl(parameters);
+        }
+
+        /// <summary>
+        /// Checks the type of an access token. RFC 6749, section 7.1: a client must not use an access token whose type it does
+        /// not understand, and the library sends it as a bearer token (RFC 6750). The comparison ignores case, because
+        /// Facebook writes the type in lower case. A token without a type is accepted and used as a bearer token.
+        /// </summary>
+        /// <param name="tokenType">The token type, or null when the response names none.</param>
+        /// <exception cref="OAuth2Exception">The type is not Bearer.</exception>
+        internal static void CheckTokenType(string? tokenType)
+        {
+            if (tokenType is not null && !string.Equals(tokenType, "Bearer", StringComparison.OrdinalIgnoreCase))
+                throw new OAuth2Exception($"The token response names the token type '{tokenType}', and only Bearer is supported.");
+        }
+
+        private string BuildAuthorizationUrl(Dictionary<string, string> parameters)
+        {
             string query = string.Join("&", parameters
                 .Concat(Options.AuthorizationParameters)
                 .Select(parameter => Uri.EscapeDataString(parameter.Key) + "=" + Uri.EscapeDataString(parameter.Value)));
@@ -545,12 +576,8 @@ namespace Polhem.OAuth2
                 if (OAuth2Json.GetProtocolString(root, "access_token") is not { Length: > 0 } accessToken)
                     throw new OAuth2Exception("The token response does not contain an access token.");
 
-                // RFC 6749, section 7.1: a client must not use an access token whose type it does not understand, and the
-                // user information request sends it as a bearer token (RFC 6750). The comparison ignores case, because
-                // Facebook writes the type in lower case. A response without a type is accepted and used as a bearer token.
                 string? tokenType = OAuth2Json.GetProtocolString(root, "token_type");
-                if (tokenType is not null && !string.Equals(tokenType, "Bearer", StringComparison.OrdinalIgnoreCase))
-                    throw new OAuth2Exception($"The token response names the token type '{tokenType}', and only Bearer is supported.");
+                CheckTokenType(tokenType);
 
                 return new TokenResponse(
                     accessToken,

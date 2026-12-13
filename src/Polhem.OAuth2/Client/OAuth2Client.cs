@@ -20,6 +20,9 @@ namespace Polhem.OAuth2
     /// </remarks>
     public sealed class OAuth2Client
     {
+        private static readonly HashSet<string> s_implicitTokenParameters =
+            new(["access_token", "token_type", "expires_in", "scope"], StringComparer.Ordinal);
+
         private readonly OAuth2Provider _provider;
         private readonly bool _isPublicClient;
         private readonly bool _usePkce;
@@ -159,6 +162,54 @@ namespace Polhem.OAuth2
         }
 
         /// <summary>
+        /// Creates the authorization request of the implicit grant, which returns the access token in the redirect: a new
+        /// random state, and no PKCE, which protects a code exchange that this grant does not make.
+        /// </summary>
+        /// <returns>The authorization request.</returns>
+        internal AuthorizationRequest CreateImplicitAuthorizationRequest()
+        {
+            string state = CreateState();
+            string url = _provider.GetImplicitAuthorizationUrl(state, RedirectUri);
+            return new AuthorizationRequest(url, new PendingAuthorization(state, null, RedirectUri));
+        }
+
+        /// <summary>
+        /// Completes an authorization of the implicit grant: checks the callback against the pending authorization and reads
+        /// the access token from the parameters of the redirect.
+        /// </summary>
+        /// <param name="callback">The parameters of the redirect back to the application, from its fragment.</param>
+        /// <param name="pending">The values kept from the authorization request.</param>
+        /// <returns>
+        /// A successful result with the access token and the other parameters of the redirect, or a failed result that carries
+        /// an <see cref="OAuth2Exception"/> when the state does not match, the provider returned an error, the redirect has no
+        /// access token, or it names a token type other than Bearer.
+        /// </returns>
+        internal TokenAuthorizationResult CompleteImplicitAuthorization(AuthorizationCallback callback, PendingAuthorization pending)
+        {
+            try
+            {
+                CheckCallback(callback, pending);
+                var parameters = callback.OtherParameters;
+                if (!parameters.TryGetValue("access_token", out string? accessToken) || string.IsNullOrWhiteSpace(accessToken))
+                    throw new OAuth2Exception("The redirect does not contain an access token.");
+                parameters.TryGetValue("token_type", out string? tokenType);
+                OAuth2Provider.CheckTokenType(tokenType);
+                parameters.TryGetValue("expires_in", out string? expiresIn);
+                parameters.TryGetValue("scope", out string? scope);
+
+                // The token fields are returned in the token, not among the other parameters of the redirect, so that the
+                // access token is not also copied into a dictionary that an application might log or store.
+                var token = new TokenResponse(accessToken, tokenType, OAuth2Json.ParseSeconds(expiresIn), scope: scope);
+                var otherParameters = parameters.Where(parameter => !s_implicitTokenParameters.Contains(parameter.Key));
+                return TokenAuthorizationResult.Success(_provider.ProviderName, token, RedirectParameters.Create(otherParameters));
+            }
+            catch (OAuth2Exception ex)
+            {
+                return TokenAuthorizationResult.Failure(ex);
+            }
+        }
+
+        /// <summary>
         /// Completes a sign-in when the provider redirects back: checks the callback against the pending authorization,
         /// exchanges the authorization code for tokens, and retrieves the user information.
         /// </summary>
@@ -257,11 +308,7 @@ namespace Polhem.OAuth2
         private async Task<TokenResponse> ExchangeCodeAsync(
             AuthorizationCallback callback, PendingAuthorization pending, CancellationToken cancellationToken)
         {
-            // The state is checked first: until it matches, the callback may come from a link that someone else crafted.
-            if (!string.Equals(callback.State, pending.State, StringComparison.Ordinal))
-                throw new OAuth2Exception("The state does not match the state of the authorization request.");
-            if (callback.Error is { Length: > 0 } providerError)
-                throw OAuth2Exception.FromProviderError(providerError, callback.ErrorDescription);
+            CheckCallback(callback, pending);
             if (callback.Code is not { } code || string.IsNullOrWhiteSpace(code))
                 throw new OAuth2Exception("The authorization code is missing.");
             if (_usePkce && pending.CodeVerifier is null)
@@ -270,6 +317,15 @@ namespace Polhem.OAuth2
             return await _provider
                 .ExchangeCodeAsync(code, pending.RedirectUri, _usePkce ? pending.CodeVerifier : null, _isPublicClient, cancellationToken)
                 .ConfigureAwait(false);
+        }
+
+        private static void CheckCallback(AuthorizationCallback callback, PendingAuthorization pending)
+        {
+            // The state is checked first: until it matches, the callback may come from a link that someone else crafted.
+            if (!string.Equals(callback.State, pending.State, StringComparison.Ordinal))
+                throw new OAuth2Exception("The state does not match the state of the authorization request.");
+            if (callback.Error is { Length: > 0 } providerError)
+                throw OAuth2Exception.FromProviderError(providerError, callback.ErrorDescription);
         }
 
         // A state has the same requirements as a PKCE code verifier: enough cryptographically random bytes, encoded to be safe in a URL.

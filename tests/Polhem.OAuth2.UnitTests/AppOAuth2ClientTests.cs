@@ -373,6 +373,78 @@ namespace Polhem.OAuth2.UnitTests
             Assert.IsType<TaskCanceledException>(result.Exception);
         }
 
+        [Fact]
+        [DisplayName("AuthorizeImplicitAsync asks for a token in the redirect, without PKCE, and makes no request to the provider")]
+        public async Task AuthorizeImplicitAsync_Callback_ReadsTokenFromFragment()
+        {
+            var handler = new StubHttpMessageHandler();
+            var browser = new FakeAuthenticator("#access_token=at&token_type=Bearer&expires_in=3599&scope=openid%20drive.file&authuser=0&state={state}");
+            var client = new AppOAuth2Client(CreateOptions("Google"), browser.AuthenticateAsync, handler.CreateClient());
+
+            var result = await client.AuthorizeImplicitAsync();
+
+            Assert.True(result.IsSuccess);
+            Assert.Equal("Google", result.ProviderName);
+            Assert.Equal("at", result.Token!.AccessToken);
+            Assert.Equal("Bearer", result.Token.TokenType);
+            Assert.Equal(TimeSpan.FromSeconds(3599), result.Token.ExpiresIn);
+            Assert.Equal("openid drive.file", result.Token.Scope);
+            Assert.Null(result.Token.RefreshToken);
+            Assert.Equal(string.Empty, result.Token.RawJson);
+            Assert.Equal("0", Assert.Single(result.CallbackParameters).Value);
+            Assert.Equal("token", LoopbackTestHttp.GetQueryValue(browser.AuthorizationUrl!, "response_type"));
+            Assert.Null(LoopbackTestHttp.GetQueryValue(browser.AuthorizationUrl!, "code_challenge"));
+            Assert.Empty(handler.Requests);
+        }
+
+        [Fact]
+        [DisplayName("AuthorizeImplicitAsync keeps the extra authorization parameters and leaves out expires_in that is not a whole number")]
+        public async Task AuthorizeImplicitAsync_ExtraParameters_AreSent()
+        {
+            var options = CreateOptions("Google");
+            options.AuthorizationParameters["prompt"] = "consent";
+            var browser = new FakeAuthenticator("#access_token=at&expires_in=soon&state={state}");
+
+            var result = await new AppOAuth2Client(options, browser.AuthenticateAsync).AuthorizeImplicitAsync();
+
+            Assert.True(result.IsSuccess);
+            Assert.Null(result.Token!.ExpiresIn);
+            Assert.Null(result.Token.TokenType);
+            Assert.Equal("consent", LoopbackTestHttp.GetQueryValue(browser.AuthorizationUrl!, "prompt"));
+        }
+
+        [Theory]
+        [DisplayName("AuthorizeImplicitAsync fails with OAuth2Exception for another state, a provider error, a missing token or a token type other than Bearer")]
+        [InlineData("#access_token=at&state=forged")]
+        [InlineData("#access_token=at")]
+        [InlineData("#error=access_denied&state={state}")]
+        [InlineData("#state={state}")]
+        [InlineData("?code=abc&state={state}")]
+        [InlineData("#access_token=%20&state={state}")]
+        [InlineData("#access_token=at&token_type=mac&state={state}")]
+        public async Task AuthorizeImplicitAsync_InvalidCallback_FailsWithOAuth2Exception(string callback)
+        {
+            var browser = new FakeAuthenticator(callback);
+
+            var result = await new AppOAuth2Client(CreateOptions("Google"), browser.AuthenticateAsync).AuthorizeImplicitAsync();
+
+            Assert.False(result.IsSuccess);
+            Assert.IsType<OAuth2Exception>(result.Exception);
+            Assert.Null(result.Token);
+        }
+
+        [Fact]
+        [DisplayName("AuthorizeImplicitAsync turns cancellation by the authenticate function into a failed result")]
+        public async Task AuthorizeImplicitAsync_AuthenticateCanceled_ReturnsFailedResult()
+        {
+            var client = new AppOAuth2Client(CreateOptions("Google"), (_, _, _) => Task.FromException<Uri>(new TaskCanceledException()));
+
+            var result = await client.AuthorizeImplicitAsync();
+
+            Assert.False(result.IsSuccess);
+            Assert.IsType<TaskCanceledException>(result.Exception);
+        }
+
         private static OAuth2Options CreateOptions(string providerName, string clientSecret = "", string redirectUri = RedirectUri)
         {
             return TestOptions.Create(providerName, redirectUri, clientSecret);
