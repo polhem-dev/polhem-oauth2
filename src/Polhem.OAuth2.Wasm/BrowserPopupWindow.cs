@@ -46,8 +46,7 @@ namespace Polhem.OAuth2.Wasm
         /// <inheritdoc/>
         public async Task<string?> NavigateAsync(Uri authorizationUri, Uri redirectUri)
         {
-            s_module ??= JSHost.ImportAsync(ModuleName, ModulePath);
-            await s_module.ConfigureAwait(false);
+            await LoadModuleAsync().ConfigureAwait(false);
             if (_closed)
             {
                 // Close was called while the module loaded, when it could not close the popup yet.
@@ -83,6 +82,11 @@ namespace Polhem.OAuth2.Wasm
             _session?.Dispose();
             if (!_popup.IsDisposed)
                 _popup.Dispose();
+        }
+
+        private static Task<JSObject> LoadModuleAsync()
+        {
+            return s_module ??= JSHost.ImportAsync(ModuleName, ModulePath);
         }
 
         [JSImport("globalThis.open")]
