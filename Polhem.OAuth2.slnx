@@ -16,6 +16,8 @@
     <Project Path="src/Polhem.OAuth2.Wasm/Polhem.OAuth2.Wasm.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Polhem.OAuth2.BrowserTests.App/Polhem.OAuth2.BrowserTests.App.csproj" />
+    <Project Path="tests/Polhem.OAuth2.BrowserTests/Polhem.OAuth2.BrowserTests.csproj" />
     <Project Path="tests/Polhem.OAuth2.FakeProvider/Polhem.OAuth2.FakeProvider.csproj" />
     <Project Path="tests/Polhem.OAuth2.UnitTests/Polhem.OAuth2.UnitTests.csproj" />
   </Folder>

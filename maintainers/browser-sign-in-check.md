@@ -1,8 +1,17 @@
 # Manual check: sign-in from the browser
 
 `Polhem.OAuth2.Wasm` drives a popup window of the browser through JavaScript, which the unit tests cannot run. The unit
-tests cover the steps around the browser, in `PopupSignInTests`; this check covers the browser itself. Run it after changing
-anything under `src/Polhem.OAuth2.Wasm/`, and before a release that changes the package.
+tests cover the steps around the browser, in `PopupSignInTests`.
+
+The browser tests in `tests/Polhem.OAuth2.BrowserTests` run in CI, in the `browser-tests` job of `build-ci.yml`, in
+Chromium, Firefox and WebKit through Playwright. They sign in to `tests/Polhem.OAuth2.FakeProvider` from another origin
+and cover: signing in and refreshing, a provider that declines, closing the popup on the provider's page, a popup that
+`window.open` refuses, the implicit grant, and no errors in the console. Run them locally with
+`tests/Polhem.OAuth2.BrowserTests/run-browser-tests.sh`.
+
+This check covers what they cannot: a real provider, the browsers that users run, and the browser's own popup blocker,
+which Playwright keeps from blocking. Run it after changing anything under `src/Polhem.OAuth2.Wasm/` that changes how the
+popup opens, navigates or closes, and before a release that changes the package.
 
 The design and the reasons for it are in [ADR-012](../docs/adr/adr-012-browser-sign-in.md).
 
@@ -29,8 +38,7 @@ Run each step in Chrome, Firefox and Safari where you can, and note the browsers
 |------|----------|
 | Click the button, and sign in in the popup. | The popup closes by itself, and the page shows the user. A refresh with the refresh token succeeds. |
 | Click the button again while still signed in to the provider. | The same, without asking for a password if the provider remembers the user. |
-| Click the button, and close the popup without signing in. | The page shows `OperationCanceledException` within about a second of closing. |
+| Click the button, and close the popup on the provider's sign-in page. | The page shows `OperationCanceledException` within about a second of closing. A provider page that sets `Cross-Origin-Opener-Policy` could make the popup look closed earlier. |
 | Start the sign-in a few seconds after the click, for example after `await Task.Delay(6000)`. | The browser blocks the popup, and the page shows `PopupBlockedException`. |
-| Open the browser's developer console during the steps above. | No errors from `popup.js`, `callback.js` or the .NET runtime. |
 
 A run that hangs on "signing in" after the popup closed is a failure: the result must always reach the page.

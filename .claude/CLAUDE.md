@@ -57,3 +57,7 @@ The end-to-end device tests sign in to `tests/Polhem.OAuth2.FakeProvider` and ar
 the steps named "Start the fake provider" and "Trust the fake provider" in `device-tests.yml` show how, and
 `tests/Polhem.OAuth2.DeviceTests/scripts/prepare-android-emulator.sh` prepares an emulator. Use test simulators and
 emulators only.
+
+The browser tests of `Polhem.OAuth2.Wasm`, in `tests/Polhem.OAuth2.BrowserTests`, are skipped by a plain `dotnet test`.
+`tests/Polhem.OAuth2.BrowserTests/run-browser-tests.sh` publishes the test application, starts the fake provider and runs
+them in Chromium, Firefox and WebKit; the first run downloads the browsers.
