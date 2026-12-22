@@ -1,0 +1,45 @@
+name: Docs Check
+
+# Builds the documentation website in website/ from docs/. A broken link or anchor, a link to a file of the repository
+# that does not exist, or a document that the documentation index does not list fails it; website/scripts/sync-docs.mjs
+# describes the checks that are its own.
+#
+# It runs apart from build-ci.yml, whose jobs skip pull requests that change only `.md` files: those are the ones that
+# need this check most. There is no paths filter, because the documents also link to files outside docs/, and a link
+# breaks when the file it points to is renamed or deleted.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          # Each page shows the date of the last commit that changed its source under docs/.
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - name: Install dependencies
+        working-directory: website
+        run: npm ci
+
+      - name: Build the site
+        working-directory: website
+        run: npm run build

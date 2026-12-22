@@ -1,0 +1,8 @@
+node_modules/
+build/
+.docusaurus/
+.cache-loader/
+
+# Written by scripts/sync-docs.mjs from docs/ at the repository root, which is the only source.
+generated/
+i18n/zh-TW/docusaurus-plugin-content-docs/

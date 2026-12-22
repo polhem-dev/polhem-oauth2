@@ -1,0 +1,17 @@
+{
+  "link.title.Learn": {
+    "message": "學習"
+  },
+  "link.title.Project": {
+    "message": "專案"
+  },
+  "link.item.label.Docs": {
+    "message": "文件"
+  },
+  "link.item.label.Samples": {
+    "message": "範例"
+  },
+  "copyright": {
+    "message": "MIT 授權。"
+  }
+}

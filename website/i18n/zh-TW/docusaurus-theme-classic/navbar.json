@@ -1,0 +1,11 @@
+{
+  "item.label.Docs": {
+    "message": "文件"
+  },
+  "item.label.Samples": {
+    "message": "範例"
+  },
+  "item.label.Changelog": {
+    "message": "更新紀錄"
+  }
+}

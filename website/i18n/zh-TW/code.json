@@ -1,0 +1,80 @@
+{
+  "home.title": {
+    "message": "一套 API，登入各種 .NET 應用程式"
+  },
+  "home.description": {
+    "message": "用 OAuth2 與 OpenID Connect 登入桌面、.NET MAUI、瀏覽器與 ASP.NET 應用程式。"
+  },
+  "home.button.docs": {
+    "message": "閱讀文件"
+  },
+  "home.button.samples": {
+    "message": "查看範例"
+  },
+  "home.applications": {
+    "message": "你在做哪一種應用程式？"
+  },
+  "home.accounts": {
+    "message": "使用者用什麼帳號登入？"
+  },
+  "theme.openInLlm.copy": {
+    "message": "複製頁面"
+  },
+  "theme.openInLlm.copied": {
+    "message": "已複製"
+  },
+  "theme.openInLlm.copy.hint": {
+    "message": "Markdown 格式，可貼給任何 AI"
+  },
+  "theme.openInLlm.view": {
+    "message": "以 Markdown 檢視"
+  },
+  "theme.openInLlm.view.hint": {
+    "message": "開啟這頁的 .md 版"
+  },
+  "theme.openInLlm.chatgpt": {
+    "message": "在 ChatGPT 開啟"
+  },
+  "theme.openInLlm.claude": {
+    "message": "在 Claude 開啟"
+  },
+  "theme.openInLlm.chat.hint": {
+    "message": "詢問這一頁的內容"
+  },
+  "theme.openInLlm.more": {
+    "message": "用 AI 處理這一頁的其他方式"
+  },
+  "theme.openInLlm.prompt": {
+    "message": "請讀 {url}，並回答我關於它的問題。"
+  },
+  "theme.SearchBar.label": {
+    "message": "搜尋"
+  },
+  "theme.SearchBar.noResultsText": {
+    "message": "沒有結果"
+  },
+  "theme.SearchBar.seeAll": {
+    "message": "查看所有結果"
+  },
+  "theme.SearchBar.searchInContext": {
+    "message": "查看「{context}」內的所有結果"
+  },
+  "theme.SearchBar.seeAllOutsideContext": {
+    "message": "查看「{context}」以外的所有結果"
+  },
+  "theme.SearchPage.existingResultsTitle": {
+    "message": "「{query}」的搜尋結果"
+  },
+  "theme.SearchPage.emptyResultsTitle": {
+    "message": "搜尋文件"
+  },
+  "theme.SearchPage.searchContext.everywhere": {
+    "message": "全部"
+  },
+  "theme.SearchPage.documentsFound.plurals": {
+    "message": "找到 {count} 份文件"
+  },
+  "theme.SearchPage.noResultsText": {
+    "message": "找不到符合的文件"
+  }
+}
