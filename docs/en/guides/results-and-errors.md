@@ -2,6 +2,9 @@
 
 **English** | [繁體中文](../../zh-TW/guides/results-and-errors.md)
 
+A sign-in returns an `AuthorizationResult`, whether it succeeds or fails. This document describes what the result holds, how
+to refresh its tokens, and which errors are thrown instead.
+
 - A successful result has `ProviderName`, `UserInfo` and `Token`; a failed result has `Exception`.
 - `AuthorizeAsync` of `LoopbackOAuth2Client` and `AppOAuth2Client` returns a `TokenAuthorizationResult` instead, with the
   tokens and no user, for an application that only calls an API ([Google](../providers/google.md#google-apis-without-signing-the-user-in)

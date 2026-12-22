@@ -2,6 +2,8 @@
 
 [English](../../en/guides/identifying-users.md) | **繁體中文**
 
+有自己帳號資料的應用程式，要在使用者下次登入時認出是同一個人。本文說明該用哪些值識別，以及函式庫對這些值做了哪些檢查。
+
 - 以 provider 名稱加上 `UserInfo.UserId` 識別使用者，不要用 `Email`：email 可能變更，而且各 provider 是否驗證過 email 並不一致。
 - OpenID Connect provider（Google、Auth0、Okta、Microsoft Entra ID、Sign in with Apple 與 `OidcOAuth2Options`）的
   `email_verified` claim 為 false 時，`Email` 是 null。不送這個 claim 的 provider（例如 Microsoft Entra ID）回傳的 email

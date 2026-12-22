@@ -176,22 +176,10 @@ Google, signs in with those options instead.
 
 ## More documentation
 
-Each account's document is linked from the table in "Supported accounts". The guides cover each kind of application and
-the topics they share:
-
-- [Options shared by every provider](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/options.md)
-- [Desktop and console applications](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/desktop.md)
-- [.NET MAUI applications](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/maui.md)
-- [.NET in the browser](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/browser.md)
-- [ASP.NET Core](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/aspnetcore.md)
-- [ASP.NET (System.Web)](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/aspnet-system-web.md)
-- [Web applications: how a sign-in is kept](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/web-sign-in-state.md)
-- [Other server frameworks](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/other-server-frameworks.md)
-- [Applications with a back end](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/separate-back-end.md)
-- [Results, tokens and errors](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/results-and-errors.md)
-- [Identifying users](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/identifying-users.md)
-- [Migrating from Bee.OAuth2](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/migrating-from-bee-oauth2.md)
-- [Samples](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/samples.md)
+The [documentation index](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/README.md) lists a guide for each
+kind of application, a document for each account, and the topics they share, such as the options, the results and errors,
+and [migrating from Bee.OAuth2](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/migrating-from-bee-oauth2.md).
+The [samples](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/samples.md) are applications you can run.
 
 ## Design decisions
 
