@@ -11,7 +11,7 @@ import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import styles from './styles.module.css';
 
 function markdownPath(pathname) {
-  return `${pathname.replace(/\/+$/, '')}.md`;
+  return `${pathname.endsWith('/') ? pathname.slice(0, -1) : pathname}.md`;
 }
 
 function chatLinks(markdownUrl) {

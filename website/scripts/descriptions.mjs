@@ -5,7 +5,7 @@
 // an image or an admonition. Links keep only their text, and a long paragraph is cut after the last sentence that fits.
 
 const MAX_LENGTH = 300;
-const LINK = /\[([^\]]*)\]\([^)]*\)/g;
+const LINK = /\[([^[\]]*)\]\([^()]*\)/g;
 
 function isProse(paragraph) {
   if (/^(#|<|```|~~~|\||!\[|:::)/.test(paragraph)) return false;

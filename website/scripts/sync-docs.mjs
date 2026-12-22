@@ -18,10 +18,10 @@
 // It fails, and so does the build, on what Docusaurus does not check by itself: a link to a file of the repository that
 // does not exist, a document that the index does not list, and a language whose documents or index differ from English.
 
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FileNotTrackedError, getFileCommitDate } from '@docusaurus/utils';
 import { withDescription } from './descriptions.mjs';
 
 const websiteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -52,7 +52,7 @@ function listFiles(dir, base = dir) {
     if (entry.isDirectory()) out.push(...listFiles(full, base));
     else out.push(toPosix(path.relative(base, full)));
   }
-  return out.sort();
+  return out.sort((a, b) => a.localeCompare(b, 'en'));
 }
 
 // The switch line names the current language in bold and links the other one:
@@ -84,46 +84,39 @@ function rewriteTarget(target, fileRel, lang) {
   return base + encodeURI(toPosix(path.relative(repoDir, resolved))) + hash;
 }
 
-const INLINE_LINK = /(\[(?:[^\]\\]|\\.)*\]\()([^)\s]+)((?:\s+"[^"]*")?\))/g;
+// The target of an inline link, `](target)` or `](target "title")`.
+const LINK_TARGET = /(?<=\]\()[^()\s]+(?=[)\s])/g;
 
 function rewriteLinks(lines, fileRel, lang) {
   let inFence = false;
   return lines.map((line) => {
     if (/^\s*```/.test(line)) inFence = !inFence;
     if (inFence) return line;
-    return line.replace(INLINE_LINK, (_, open, target, close) => open + rewriteTarget(target, fileRel, lang) + close);
+    return line.replace(LINK_TARGET, (target) => rewriteTarget(target, fileRel, lang));
   });
 }
 
-// The date of the last commit that touched each file under docs/, keyed by its path relative to the repository.
-// The copies are not tracked by git, so Docusaurus cannot find these dates itself; they are passed in front matter.
-// A shallow clone only knows its own commits, so a build that shows the dates needs the full history.
-function readLastUpdates() {
-  const output = execFileSync('git', ['log', '--format=@%cs', '--name-only', '--', 'docs'], {
-    cwd: repoDir,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  const dates = new Map();
-  let date = null;
-  for (const line of output.split('\n')) {
-    if (line.startsWith('@')) date = line.slice(1);
-    else if (line !== '' && !dates.has(line)) dates.set(line, date);
+// The date of the last commit that changed a document. The copies are not tracked by git, so Docusaurus cannot find these
+// dates itself; they are passed in front matter. A shallow clone only knows its own commits, so a build that shows the
+// dates needs the full history. A document that is not committed yet gets today's date; without one, Docusaurus would ask
+// git about the copy and fail.
+async function lastUpdate(file) {
+  try {
+    const { date } = await getFileCommitDate(file, { age: 'newest' });
+    return date.toISOString().slice(0, 10);
+  } catch (error) {
+    if (error instanceof FileNotTrackedError) return new Date().toISOString().slice(0, 10);
+    throw error;
   }
-  return dates;
 }
 
-const lastUpdates = readLastUpdates();
-
-function adaptDocument(text, fileRel, lang) {
+function adaptDocument(text, fileRel, lang, date) {
   const lines = rewriteLinks(removeSwitchLine(text.split('\n')), fileRel, lang);
-  // A document that is not committed yet has no date; without one, Docusaurus would ask git about the copy and fail.
-  const date = lastUpdates.get(`docs/${lang}/${fileRel}`) ?? new Date().toISOString().slice(0, 10);
   lines.unshift('---', 'last_update:', `  date: ${date}`, '---', '');
   return withDescription(lines.join('\n'));
 }
 
-function syncLanguage(lang) {
+async function syncLanguage(lang) {
   const from = path.join(docsDir, lang);
   const to = targets[lang];
   fs.rmSync(to, { recursive: true, force: true });
@@ -131,7 +124,8 @@ function syncLanguage(lang) {
     const dest = path.join(to, rel);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     if (rel.endsWith('.md')) {
-      fs.writeFileSync(dest, adaptDocument(fs.readFileSync(path.join(from, rel), 'utf8'), rel, lang));
+      const source = path.join(from, rel);
+      fs.writeFileSync(dest, adaptDocument(fs.readFileSync(source, 'utf8'), rel, lang, await lastUpdate(source)));
     } else {
       fs.copyFileSync(path.join(from, rel), dest);
     }
@@ -144,15 +138,15 @@ function readIndexSections(lang) {
   const sections = [];
   let current = null;
   for (const line of fs.readFileSync(path.join(docsDir, lang, 'README.md'), 'utf8').split('\n')) {
-    const heading = line.match(/^## (\d+)\.\s+(.+)$/);
+    const heading = line.match(/^## \d+\. (.+)$/);
     if (heading) {
-      current = { label: heading[2].trim(), rows: [] };
+      current = { label: heading[1].trim(), rows: [] };
       sections.push(current);
     } else if (line.startsWith('## ')) {
       current = null;
     } else if (current) {
-      const row = line.match(/^\| \[([^\]]+)\]\(([^)\s]+)\) \| (.+) \|$/);
-      if (row) current.rows.push({ title: row[1], file: row[2], text: row[3] });
+      const row = line.match(/^\| \[([^\]]+)\]\(([^)\s]+)\) \| ([^|]+)\|$/);
+      if (row) current.rows.push({ title: row[1], file: row[2], text: row[3].trim() });
     }
   }
   return sections;
@@ -161,23 +155,30 @@ function readIndexSections(lang) {
 const indexes = Object.fromEntries(Object.keys(targets).map((lang) => [lang, readIndexSections(lang)]));
 const docId = (rel) => rel.replace(/\.md$/, '');
 
-function checkIndexes() {
-  const outline = (lang) => JSON.stringify(indexes[lang].map((s) => s.rows.map((r) => r.file)));
-  const enFiles = listFiles(path.join(docsDir, SOURCE_LANG));
-  for (const lang of Object.keys(targets)) {
-    const listed = new Set(indexes[lang].flatMap((s) => s.rows.map((r) => r.file)));
-    const files = listFiles(path.join(docsDir, lang));
-    for (const f of files) {
-      if (f.endsWith('.md') && f !== 'README.md' && !f.startsWith(`${CHANGELOG_DIR}/`) && !listed.has(f)) {
-        problems.push(`docs/${lang}/README.md: ${f} is not listed in a numbered section.`);
-      }
-    }
-    if (lang === SOURCE_LANG) continue;
-    for (const f of enFiles) if (!files.includes(f)) problems.push(`docs/${lang}/${f} is missing.`);
-    for (const f of files) if (!enFiles.includes(f)) problems.push(`docs/${SOURCE_LANG}/${f} is missing.`);
-    if (outline(lang) !== outline(SOURCE_LANG)) {
-      problems.push(`docs/${lang}/README.md: the numbered sections list other documents, or another order, than English.`);
-    }
+const listedFiles = (lang) => indexes[lang].map((s) => s.rows.map((r) => r.file));
+
+// Every document is listed in its language's index, except the index itself and the release notes, which have a sidebar
+// of their own.
+function checkIndex(lang) {
+  const listed = new Set(listedFiles(lang).flat());
+  const needsListing = (f) => f.endsWith('.md') && f !== 'README.md' && !f.startsWith(`${CHANGELOG_DIR}/`);
+  for (const f of listFiles(path.join(docsDir, lang))) {
+    if (needsListing(f) && !listed.has(f)) problems.push(`docs/${lang}/README.md: ${f} is not listed in a numbered section.`);
+  }
+}
+
+function reportMissing(lang, otherLang) {
+  const files = new Set(listFiles(path.join(docsDir, lang)));
+  for (const f of listFiles(path.join(docsDir, otherLang))) {
+    if (!files.has(f)) problems.push(`docs/${lang}/${f} is missing.`);
+  }
+}
+
+function checkTranslation(lang) {
+  reportMissing(lang, SOURCE_LANG);
+  reportMissing(SOURCE_LANG, lang);
+  if (JSON.stringify(listedFiles(lang)) !== JSON.stringify(listedFiles(SOURCE_LANG))) {
+    problems.push(`docs/${lang}/README.md: the numbered sections list other documents, or another order, than English.`);
   }
 }
 
@@ -219,8 +220,9 @@ function writeHomeLists() {
   fs.writeFileSync(path.join(generatedDir, 'home.json'), JSON.stringify(lists, null, 2));
 }
 
-checkIndexes();
-for (const lang of Object.keys(targets)) syncLanguage(lang);
+for (const lang of Object.keys(targets)) checkIndex(lang);
+for (const lang of Object.keys(targets).filter((l) => l !== SOURCE_LANG)) checkTranslation(lang);
+await Promise.all(Object.keys(targets).map(syncLanguage));
 if (problems.length > 0) {
   for (const p of problems) console.error(`sync-docs: ${p}`);
   process.exit(1);
