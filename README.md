@@ -15,6 +15,8 @@ Catalyst sign in through `WebAuthenticator`, directly or through their own back 
 browser, such as Avalonia.Browser and Blazor WebAssembly, sign in through a popup. ASP.NET Core and ASP.NET (System.Web)
 applications use the authorization code flow with PKCE, and keep each sign-in in a protected cookie.
 
+The documentation is at <https://polhem-dev.github.io/polhem-oauth2/>.
+
 ## Supported accounts
 
 Every account signs in with the OAuth2 authorization code flow, except Google in the browser, which gets an access token with the implicit grant. "OAuth2 + OIDC" means the account also returns an
