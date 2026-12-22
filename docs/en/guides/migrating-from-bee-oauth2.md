@@ -2,6 +2,9 @@
 
 **English** | [繁體中文](../../zh-TW/guides/migrating-from-bee-oauth2.md)
 
+Polhem.OAuth2 continues Bee.OAuth2 under new package names, with changes that an application has to follow. This document
+lists what replaces each package, and what to change in the code.
+
 | Bee.OAuth2 package | Replacement |
 |--------------------|-------------|
 | `Bee.OAuth2` | `Polhem.OAuth2` |

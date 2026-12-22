@@ -2,6 +2,9 @@
 
 **English** | [繁體中文](../../zh-TW/guides/identifying-users.md)
 
+An application that keeps accounts of its own has to recognize the same user at the next sign-in. This document says which
+values to use for that, and what the library has checked about them.
+
 - Identify a user by the provider name together with `UserInfo.UserId`, not by `Email`: an address can change, and
   providers differ in whether they verify it.
 - An OpenID Connect provider (Google, Auth0, Okta, Microsoft Entra ID, Sign in with Apple and `OidcOAuth2Options`) leaves

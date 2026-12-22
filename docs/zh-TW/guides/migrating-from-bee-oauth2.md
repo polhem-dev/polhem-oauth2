@@ -2,6 +2,8 @@
 
 [English](../../en/guides/migrating-from-bee-oauth2.md) | **繁體中文**
 
+Polhem.OAuth2 延續 Bee.OAuth2，但換了套件名稱，也有應用程式需要跟著修改的變更。本文列出各套件由什麼取代，以及程式碼要改哪些地方。
+
 | Bee.OAuth2 套件 | 替代 |
 |-----------------|------|
 | `Bee.OAuth2` | `Polhem.OAuth2` |

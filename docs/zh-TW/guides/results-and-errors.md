@@ -2,6 +2,8 @@
 
 [English](../../en/guides/results-and-errors.md) | **繁體中文**
 
+登入不論成功或失敗，都會回傳 `AuthorizationResult`。本文說明結果包含什麼、如何更新 token，以及哪些錯誤會改為往外拋。
+
 - 成功的結果有 `ProviderName`、`UserInfo` 與 `Token`；失敗的結果有 `Exception`。
 - `LoopbackOAuth2Client` 與 `AppOAuth2Client` 的 `AuthorizeAsync` 改回傳 `TokenAuthorizationResult`：只有 token、沒有使用者，
   給只呼叫 API 的應用程式使用（[Google](../providers/google.md) 有範例）。

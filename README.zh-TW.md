@@ -168,21 +168,8 @@ builder.Services.AddOAuth2Client("Keycloak", keycloak);
 
 ## 更多文件
 
-每個帳號的文件連結在「支援的帳號」一表。以下指南涵蓋各種應用程式，以及它們共通的主題：
-
-- [所有 provider 共用的 Options](docs/zh-TW/guides/options.md)
-- [桌面與主控台應用程式](docs/zh-TW/guides/desktop.md)
-- [.NET MAUI 應用程式](docs/zh-TW/guides/maui.md)
-- [瀏覽器上的 .NET](docs/zh-TW/guides/browser.md)
-- [ASP.NET Core](docs/zh-TW/guides/aspnetcore.md)
-- [ASP.NET（System.Web）](docs/zh-TW/guides/aspnet-system-web.md)
-- [網頁應用程式：登入狀態怎麼保存](docs/zh-TW/guides/web-sign-in-state.md)
-- [其他伺服器端框架](docs/zh-TW/guides/other-server-frameworks.md)
-- [有後端的應用程式](docs/zh-TW/guides/separate-back-end.md)
-- [結果、token 與錯誤](docs/zh-TW/guides/results-and-errors.md)
-- [識別使用者](docs/zh-TW/guides/identifying-users.md)
-- [從 Bee.OAuth2 遷移](docs/zh-TW/guides/migrating-from-bee-oauth2.md)
-- [Samples](docs/zh-TW/guides/samples.md)
+[文件索引](docs/zh-TW/README.md)列出各種應用程式的指南、每個帳號的文件，以及它們共通的主題，例如 options、結果與錯誤，
+以及[從 Bee.OAuth2 遷移](docs/zh-TW/guides/migrating-from-bee-oauth2.md)。[Samples](docs/zh-TW/guides/samples.md) 是可以直接執行的應用程式。
 
 ## 設計決策
 
