@@ -1,9 +1,11 @@
 name: Build CI
 
 # The `build` jobs are required checks of `main`, so the pull_request trigger has no `paths-ignore`: a required check
-# that never starts would leave a Markdown-only pull request waiting forever. Such a pull request is recognized inside
-# each job by `.github/scripts/detect-docs-only.sh` instead, which skips the job's remaining steps. A push to `main` that
-# touches only `.md` files starts no run.
+# that never starts would leave a documentation-only pull request waiting forever. The `detect` job recognizes such a pull
+# request instead. Its Ubuntu `build` job still builds and tests, because tests check statements in the documents, and the
+# other two report from Ubuntu without building, so that it does not wait for a macOS or Windows runner.
+# `.github/scripts/detect-docs-only.sh` says what counts as documentation. A push to `main` that touches only `.md` files
+# starts no run, and any other push runs everything.
 on:
   push:
     branches: [main]
@@ -16,17 +18,12 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    # Windows builds the net48 and Windows Forms targets natively, and runs the tests of the System.Web package. The
-    # other operating systems run the tests of the core package, whose loopback listener and browser launcher behave
-    # differently on each of them, and need -p:EnableWindowsTargeting=true for the net10.0-windows sample.
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    # A hung test or restore ends the run instead of holding the runner for the default six hours.
-    timeout-minutes: 20
+  detect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.changes.outputs.build }}
+      analyze: ${{ steps.changes.outputs.analyze }}
 
     steps:
       - name: Checkout code
@@ -36,11 +33,49 @@ jobs:
 
       - name: Detect documentation-only pull request
         id: changes
-        shell: bash
         run: bash .github/scripts/detect-docs-only.sh
 
+  build:
+    needs: detect
+    # WARNING: GitHub reports a skipped job as passing, and these jobs are required checks. `always()` starts them even
+    # when `detect` failed or was cancelled, and the first step then fails them. Without it a failed detection would skip
+    # them. The price is that cancelling the run does not stop these jobs; a force-cancel does.
+    if: always()
+    # Windows builds the net48 and Windows Forms targets natively, and runs the tests of the System.Web package. The
+    # other operating systems run the tests of the core package, whose loopback listener and browser launcher behave
+    # differently on each of them, and need -p:EnableWindowsTargeting=true for the net10.0-windows sample.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    # A documentation change runs on Ubuntu whatever the job is named after, and so does a failed detection.
+    runs-on: ${{ needs.detect.outputs.build == 'true' && matrix.os || 'ubuntu-latest' }}
+    env:
+      RUN_BUILD: ${{ needs.detect.outputs.build == 'true' || matrix.os == 'ubuntu-latest' }}
+    # A hung test or restore ends the run instead of holding the runner for the default six hours.
+    timeout-minutes: 20
+
+    steps:
+      - name: Require a detection result
+        shell: bash
+        env:
+          RESULT: ${{ needs.detect.result }}
+          DETECTED: ${{ needs.detect.outputs.build }}
+        run: |
+          if [[ "$RESULT" != "success" || ( "$DETECTED" != "true" && "$DETECTED" != "false" ) ]]; then
+            echo "::error::The detect job gave no usable result (result: '$RESULT', build: '$DETECTED'), so this check fails."
+            exit 1
+          fi
+          if [[ "$RUN_BUILD" != "true" ]]; then
+            echo "Only documentation changed: the Ubuntu job builds and tests, this one has nothing to do"
+          fi
+
+      - name: Checkout code
+        if: env.RUN_BUILD == 'true'
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+
       - name: Setup .NET
-        if: steps.changes.outputs.build == 'true'
+        if: env.RUN_BUILD == 'true'
         uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7  # v5.2.0
         with:
           # The tests also run on .NET 8, against the net8.0 build of the core package, so its runtime is installed too.
@@ -49,71 +84,66 @@ jobs:
             10.0.x
 
       - name: Build
-        if: steps.changes.outputs.build == 'true'
+        if: env.RUN_BUILD == 'true'
         run: dotnet build Polhem.OAuth2.slnx --configuration Release ${{ runner.os != 'Windows' && '-p:EnableWindowsTargeting=true' || '' }}
 
       - name: Test
-        if: steps.changes.outputs.build == 'true'
+        if: env.RUN_BUILD == 'true'
         run: dotnet test tests/Polhem.OAuth2.UnitTests/Polhem.OAuth2.UnitTests.csproj --configuration Release --no-build
 
       # Coverage is measured with the collector that the test SDK includes: the core and ASP.NET Core packages on Linux and
       # net10.0, and the System.Web package on Windows and net48, where its tests run. The floors are in the script.
       - name: Check coverage
-        if: steps.changes.outputs.build == 'true' && runner.os == 'Linux'
+        if: env.RUN_BUILD == 'true' && runner.os == 'Linux'
         run: |
           dotnet test tests/Polhem.OAuth2.UnitTests/Polhem.OAuth2.UnitTests.csproj --configuration Release --no-build --framework net10.0 --collect "Code Coverage;Format=cobertura" --results-directory coverage
           python3 .github/scripts/check_coverage.py coverage net10.0
 
       - name: Check coverage of the System.Web package
-        if: steps.changes.outputs.build == 'true' && runner.os == 'Windows'
+        if: env.RUN_BUILD == 'true' && runner.os == 'Windows'
         run: |
           dotnet test tests/Polhem.OAuth2.UnitTests/Polhem.OAuth2.UnitTests.csproj --configuration Release --no-build --framework net48 --collect "Code Coverage;Format=cobertura" --results-directory coverage-net48
           python .github/scripts/check_coverage.py coverage-net48 net48
 
       - name: Check the settings generator of the application samples
-        if: steps.changes.outputs.build == 'true' && runner.os == 'Linux'
+        if: env.RUN_BUILD == 'true' && runner.os == 'Linux'
         run: bash .github/scripts/check_oauthapp_generator.sh
 
   # The browser tests of Polhem.OAuth2.Wasm: the steps of maintainers/browser-sign-in-check.md that a headless browser can
-  # perform, in Chromium, Firefox and WebKit. It runs on every pull request, because changes to the core package, such as
-  # its HTTP client, also reach the browser. tests/Polhem.OAuth2.BrowserTests/run-browser-tests.sh does the work.
+  # perform, in Chromium, Firefox and WebKit. It runs on every pull request that builds, because changes to the core
+  # package, such as its HTTP client, also reach the browser. tests/Polhem.OAuth2.BrowserTests/run-browser-tests.sh does
+  # the work.
   browser-tests:
+    needs: detect
+    if: needs.detect.outputs.build == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
     steps:
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
-        with:
-          fetch-depth: 2
-
-      - name: Detect documentation-only pull request
-        id: changes
-        shell: bash
-        run: bash .github/scripts/detect-docs-only.sh
 
       - name: Setup .NET
-        if: steps.changes.outputs.build == 'true'
         uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7  # v5.2.0
         with:
           dotnet-version: 10.0.x
 
       # The tests install the browsers themselves; the system libraries that Firefox and WebKit need take root.
       - name: Install the browsers and their system libraries
-        if: steps.changes.outputs.build == 'true'
         run: |
           dotnet build tests/Polhem.OAuth2.BrowserTests/Polhem.OAuth2.BrowserTests.csproj --configuration Release
           pwsh tests/Polhem.OAuth2.BrowserTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium firefox webkit
 
       - name: Run the browser tests
-        if: steps.changes.outputs.build == 'true'
         run: bash tests/Polhem.OAuth2.BrowserTests/run-browser-tests.sh --logger "console;verbosity=normal"
 
   # SonarCloud analysis. It runs apart from the build job above, because the scanner wraps the build and turns warnings
   # back into warnings, so the build job stays the gate for TreatWarningsAsErrors. It runs on Windows, where the tests
   # also run on net48 and so cover the System.Web package. Settings tied to the files of this repository are in
-  # SonarQube.Analysis.xml.
+  # SonarQube.Analysis.xml. A pull request that changes the website but no .NET code is analyzed too, for its JavaScript.
   sonarcloud:
+    needs: detect
+    if: needs.detect.outputs.analyze == 'true'
     runs-on: windows-latest
     timeout-minutes: 30
 
@@ -124,16 +154,10 @@ jobs:
           # SonarCloud reads the history to find new code and to assign issues to authors.
           fetch-depth: 0
 
-      - name: Detect documentation-only pull request
-        id: changes
-        shell: bash
-        run: bash .github/scripts/detect-docs-only.sh
-
       # Secrets are not passed to pull requests from forks, and the repository may not have the token yet. The analysis
       # is then skipped instead of failing the run.
       - name: Check for the SonarCloud token
         id: token
-        if: steps.changes.outputs.build == 'true'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
