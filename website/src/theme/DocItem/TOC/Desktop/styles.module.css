@@ -1,0 +1,10 @@
+.column {
+  position: sticky;
+  top: calc(var(--ifm-navbar-height) + 1rem);
+}
+
+/* The table of contents is sticky and as tall as the window on its own; under the control it must leave room for it. */
+.column > :global(.theme-doc-toc-desktop) {
+  position: static;
+  max-height: calc(100vh - (var(--ifm-navbar-height) + 5rem));
+}

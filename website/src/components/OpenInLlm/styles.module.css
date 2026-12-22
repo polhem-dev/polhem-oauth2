@@ -1,0 +1,92 @@
+.root {
+  position: relative;
+  width: fit-content;
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+}
+
+.split {
+  display: inline-flex;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-button-border-radius);
+  overflow: hidden;
+}
+
+.main,
+.toggle,
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: none;
+  background: none;
+  color: var(--ifm-font-color-base);
+  font: inherit;
+  cursor: pointer;
+}
+
+.main {
+  padding: 0.3rem 0.7rem;
+  white-space: nowrap;
+}
+
+.toggle {
+  padding: 0.3rem 0.45rem;
+  border-left: 1px solid var(--ifm-color-emphasis-300);
+}
+
+.main:hover,
+.toggle:hover,
+.item:hover {
+  background: var(--ifm-color-emphasis-100);
+  text-decoration: none;
+  color: var(--ifm-font-color-base);
+}
+
+.menu {
+  position: absolute;
+  z-index: var(--ifm-z-index-dropdown);
+  top: calc(100% + 0.25rem);
+  left: 0;
+  min-width: 100%;
+  width: max-content;
+  max-width: 18rem;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  background: var(--ifm-background-surface-color);
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+  box-shadow: var(--ifm-global-shadow-md);
+}
+
+.menuEnd {
+  left: auto;
+  right: 0;
+}
+
+.item {
+  width: 100%;
+  align-items: flex-start;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--ifm-global-radius);
+  text-align: left;
+}
+
+.item small {
+  display: block;
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.75rem;
+}
+
+.icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

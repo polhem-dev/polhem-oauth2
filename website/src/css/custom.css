@@ -1,0 +1,21 @@
+:root {
+  --ifm-color-primary: #185fa5;
+  --ifm-color-primary-dark: #165695;
+  --ifm-color-primary-darker: #14518c;
+  --ifm-color-primary-darkest: #104373;
+  --ifm-color-primary-light: #1a68b5;
+  --ifm-color-primary-lighter: #1c6dbe;
+  --ifm-color-primary-lightest: #2a7dd0;
+  --ifm-code-font-size: 92%;
+  --ifm-font-family-base: system-ui, -apple-system, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #85b7eb;
+  --ifm-color-primary-dark: #6aa7e7;
+  --ifm-color-primary-darker: #5c9fe4;
+  --ifm-color-primary-darkest: #3487dd;
+  --ifm-color-primary-light: #a0c7ef;
+  --ifm-color-primary-lighter: #aecff1;
+  --ifm-color-primary-lightest: #d6e7f8;
+}

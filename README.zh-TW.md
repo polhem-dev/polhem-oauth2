@@ -15,6 +15,8 @@
 透過 popup 登入。ASP.NET Core 與 ASP.NET（System.Web）應用程式使用搭配 PKCE 的授權碼流程，
 每次登入各自保存在一個加密的 cookie。
 
+文件網站：<https://polhem-dev.github.io/polhem-oauth2/zh-TW/>
+
 ## 支援的帳號
 
 除了瀏覽器上的 Google 以 implicit grant 取得 access token，所有帳號都用 OAuth2 的授權碼流程登入。「OAuth2 + OIDC」表示該帳號另外回傳 OIDC 的 ID token，套件會檢查它或從它讀出使用者；
