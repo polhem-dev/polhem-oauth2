@@ -4,7 +4,9 @@
 
 ## 狀態
 
-已採納（2026-12-13）。尚未實作，工作在 [#56](https://github.com/polhem-dev/polhem-oauth2/issues/56) 追蹤。
+已採納（2026-12-13）。已於 2026-12-13 在 [#66](https://github.com/polhem-dev/polhem-oauth2/pull/66)、
+[#68](https://github.com/polhem-dev/polhem-oauth2/pull/68) 與
+[#69](https://github.com/polhem-dev/polhem-oauth2/pull/69) 實作，隨 1.7.0 發佈。
 本決策依據的實測記錄在「實測結果」。
 
 ## 背景

@@ -4,8 +4,11 @@
 
 ## Status
 
-Accepted (2026-12-13). Not implemented yet: the work is tracked in
-[#56](https://github.com/polhem-dev/polhem-oauth2/issues/56). "Test results" records the measurements this decision rests on.
+Accepted (2026-12-13). Implemented on 2026-12-13 in pull requests
+[#66](https://github.com/polhem-dev/polhem-oauth2/pull/66),
+[#68](https://github.com/polhem-dev/polhem-oauth2/pull/68) and
+[#69](https://github.com/polhem-dev/polhem-oauth2/pull/69), and released in 1.7.0. "Test results" records the
+measurements this decision rests on.
 
 ## Context
 
