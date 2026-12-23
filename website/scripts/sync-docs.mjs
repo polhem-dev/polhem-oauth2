@@ -15,33 +15,72 @@
 // documents its table links to, in order. The category labels of the other languages come from the numbered sections of
 // their own README.md, matched by position.
 //
+// With `--releases` it also writes the releases that extract-releases.sh checked out, into the folders Docusaurus reads
+// versions from (versioned_docs/, versioned_sidebars/ and the zh-TW copies), and their names into versions.json, latest
+// first. docusaurus.config.js gives each version its address. Their links that leave docs/ go to GitHub at the tag, and
+// the home page lists the documents of the latest release. Without `--releases` the site has only the documents of the
+// working tree, which is what `npm start` wants.
+//
 // It fails, and so does the build, on what Docusaurus does not check by itself: a link to a file of the repository that
 // does not exist, a document that the index does not list, and a language whose documents or index differ from English.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import { FileNotTrackedError, getFileCommitDate } from '@docusaurus/utils';
 import { withDescription } from './descriptions.mjs';
 
 const websiteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repoDir = path.resolve(websiteDir, '..');
-const docsDir = path.join(repoDir, 'docs');
 const generatedDir = path.join(websiteDir, 'generated');
+const releasesDir = path.join(generatedDir, 'releases');
+const versionedDocsDir = path.join(websiteDir, 'versioned_docs');
+const versionedSidebarsDir = path.join(websiteDir, 'versioned_sidebars');
+const versionsFile = path.join(websiteDir, 'versions.json');
+const homeFile = path.join(generatedDir, 'home.json');
+
+const { values: options } = parseArgs({ options: { releases: { type: 'boolean', default: false } } });
 
 const SOURCE_LANG = 'en';
-const GITHUB_BLOB = 'https://github.com/polhem-dev/polhem-oauth2/blob/main/';
-const GITHUB_TREE = 'https://github.com/polhem-dev/polhem-oauth2/tree/main/';
+const LANGS = [SOURCE_LANG, 'zh-TW'];
+const GITHUB = 'https://github.com/polhem-dev/polhem-oauth2';
 const CHANGELOG_DIR = 'changelogs';
 
-// The output folder of each language. Other locales follow the layout Docusaurus expects for translated docs, with the
-// translated sidebar labels in the JSON file of the same name next to the folder.
-const targets = {
-  en: path.join(generatedDir, 'docs'),
-  'zh-TW': path.join(websiteDir, 'i18n', 'zh-TW', 'docusaurus-plugin-content-docs', 'current'),
-};
+// The translated copies, in the layout Docusaurus expects, with the translated sidebar labels in the JSON file of the
+// same name next to each folder.
+const translatedDocs = (lang, folder) => path.join(websiteDir, 'i18n', lang, 'docusaurus-plugin-content-docs', folder);
+
+// A set of documents: where it comes from, the git ref its GitHub links name, and the folders it is written to.
+function describeSet(name, root, ref, sourceTarget, folder, sidebarsFile) {
+  const set = {
+    name,
+    root,
+    docsDir: path.join(root, 'docs'),
+    ref,
+    targets: Object.fromEntries(LANGS.map((l) => [l, l === SOURCE_LANG ? sourceTarget : translatedDocs(l, folder)])),
+    sidebarsFile,
+  };
+  set.indexes = Object.fromEntries(LANGS.map((lang) => [lang, readIndexSections(set, lang)]));
+  return set;
+}
+
+const describeCurrent = () =>
+  describeSet('main', repoDir, 'main', path.join(generatedDir, 'docs'), 'current', path.join(generatedDir, 'sidebars.json'));
+
+const describeRelease = (version) =>
+  describeSet(
+    version,
+    path.join(releasesDir, version),
+    `v${version}`,
+    path.join(versionedDocsDir, `version-${version}`),
+    `version-${version}`,
+    path.join(versionedSidebarsDir, `version-${version}-sidebars.json`),
+  );
 
 const problems = [];
+
+const report = (set, problem) => problems.push(`${set.name}: ${problem}`);
 
 const toPosix = (p) => p.split(path.sep).join('/');
 
@@ -68,31 +107,31 @@ function removeSwitchLine(lines) {
 
 // Rewrites a relative link target that leaves docs/<lang>/ to its GitHub URL. Targets inside stay as they are, and
 // Docusaurus resolves them (a missing one fails the build).
-function rewriteTarget(target, fileRel, lang) {
+function rewriteTarget(set, target, fileRel, lang) {
   if (/^([a-z][a-z0-9+.-]*:|#|\/)/i.test(target)) return target;
   const hashAt = target.indexOf('#');
   const pathPart = hashAt >= 0 ? target.slice(0, hashAt) : target;
   const hash = hashAt >= 0 ? target.slice(hashAt) : '';
-  const langRoot = path.join(docsDir, lang);
+  const langRoot = path.join(set.docsDir, lang);
   const resolved = path.resolve(path.dirname(path.join(langRoot, fileRel)), decodeURI(pathPart));
   if (!toPosix(path.relative(langRoot, resolved)).startsWith('../')) return target;
   if (!fs.existsSync(resolved)) {
-    problems.push(`docs/${lang}/${fileRel}: the link ${target} points to a file that does not exist.`);
+    report(set, `docs/${lang}/${fileRel}: the link ${target} points to a file that does not exist.`);
     return target;
   }
-  const base = fs.statSync(resolved).isDirectory() ? GITHUB_TREE : GITHUB_BLOB;
-  return base + encodeURI(toPosix(path.relative(repoDir, resolved))) + hash;
+  const kind = fs.statSync(resolved).isDirectory() ? 'tree' : 'blob';
+  return `${GITHUB}/${kind}/${set.ref}/${encodeURI(toPosix(path.relative(set.root, resolved)))}${hash}`;
 }
 
 // The target of an inline link, `](target)` or `](target "title")`.
 const LINK_TARGET = /(?<=\]\()[^()\s]+(?=[)\s])/g;
 
-function rewriteLinks(lines, fileRel, lang) {
+function rewriteLinks(set, lines, fileRel, lang) {
   let inFence = false;
   return lines.map((line) => {
     if (/^\s*```/.test(line)) inFence = !inFence;
     if (inFence) return line;
-    return line.replace(LINK_TARGET, (target) => rewriteTarget(target, fileRel, lang));
+    return line.replace(LINK_TARGET, (target) => rewriteTarget(set, target, fileRel, lang));
   });
 }
 
@@ -110,22 +149,23 @@ async function lastUpdate(file) {
   }
 }
 
-function adaptDocument(text, fileRel, lang, date) {
-  const lines = rewriteLinks(removeSwitchLine(text.split('\n')), fileRel, lang);
+function adaptDocument(set, text, fileRel, lang, date) {
+  const lines = rewriteLinks(set, removeSwitchLine(text.split('\n')), fileRel, lang);
   lines.unshift('---', 'last_update:', `  date: ${date}`, '---', '');
   return withDescription(lines.join('\n'));
 }
 
-async function syncLanguage(lang) {
-  const from = path.join(docsDir, lang);
-  const to = targets[lang];
+async function syncLanguage(set, lang) {
+  const from = path.join(set.docsDir, lang);
+  const to = set.targets[lang];
   fs.rmSync(to, { recursive: true, force: true });
   for (const rel of listFiles(from)) {
     const dest = path.join(to, rel);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     if (rel.endsWith('.md')) {
       const source = path.join(from, rel);
-      fs.writeFileSync(dest, adaptDocument(fs.readFileSync(source, 'utf8'), rel, lang, await lastUpdate(source)));
+      const text = fs.readFileSync(source, 'utf8');
+      fs.writeFileSync(dest, adaptDocument(set, text, rel, lang, await lastUpdate(source)));
     } else {
       fs.copyFileSync(path.join(from, rel), dest);
     }
@@ -134,10 +174,10 @@ async function syncLanguage(lang) {
 
 // Reads the numbered sections ("## 1. Kinds of application") of a language's index, with the link and the description
 // of each table row in them.
-function readIndexSections(lang) {
+function readIndexSections(set, lang) {
   const sections = [];
   let current = null;
-  for (const line of fs.readFileSync(path.join(docsDir, lang, 'README.md'), 'utf8').split('\n')) {
+  for (const line of fs.readFileSync(path.join(set.docsDir, lang, 'README.md'), 'utf8').split('\n')) {
     const heading = line.match(/^## \d+\. (.+)$/);
     if (heading) {
       current = { label: heading[1].trim(), rows: [] };
@@ -152,37 +192,36 @@ function readIndexSections(lang) {
   return sections;
 }
 
-const indexes = Object.fromEntries(Object.keys(targets).map((lang) => [lang, readIndexSections(lang)]));
 const docId = (rel) => rel.replace(/\.md$/, '');
 
-const listedFiles = (lang) => indexes[lang].map((s) => s.rows.map((r) => r.file));
+const listedFiles = (set, lang) => set.indexes[lang].map((s) => s.rows.map((r) => r.file));
 
 // Every document is listed in its language's index, except the index itself and the release notes, which have a sidebar
 // of their own.
-function checkIndex(lang) {
-  const listed = new Set(listedFiles(lang).flat());
+function checkIndex(set, lang) {
+  const listed = new Set(listedFiles(set, lang).flat());
   const needsListing = (f) => f.endsWith('.md') && f !== 'README.md' && !f.startsWith(`${CHANGELOG_DIR}/`);
-  for (const f of listFiles(path.join(docsDir, lang))) {
-    if (needsListing(f) && !listed.has(f)) problems.push(`docs/${lang}/README.md: ${f} is not listed in a numbered section.`);
+  for (const f of listFiles(path.join(set.docsDir, lang))) {
+    if (needsListing(f) && !listed.has(f)) report(set, `docs/${lang}/README.md: ${f} is not listed in a numbered section.`);
   }
 }
 
-function reportMissing(lang, otherLang) {
-  const files = new Set(listFiles(path.join(docsDir, lang)));
-  for (const f of listFiles(path.join(docsDir, otherLang))) {
-    if (!files.has(f)) problems.push(`docs/${lang}/${f} is missing.`);
+function reportMissing(set, lang, otherLang) {
+  const files = new Set(listFiles(path.join(set.docsDir, lang)));
+  for (const f of listFiles(path.join(set.docsDir, otherLang))) {
+    if (!files.has(f)) report(set, `docs/${lang}/${f} is missing.`);
   }
 }
 
-function checkTranslation(lang) {
-  reportMissing(lang, SOURCE_LANG);
-  reportMissing(SOURCE_LANG, lang);
-  if (JSON.stringify(listedFiles(lang)) !== JSON.stringify(listedFiles(SOURCE_LANG))) {
-    problems.push(`docs/${lang}/README.md: the numbered sections list other documents, or another order, than English.`);
+function checkTranslation(set, lang) {
+  reportMissing(set, lang, SOURCE_LANG);
+  reportMissing(set, SOURCE_LANG, lang);
+  if (JSON.stringify(listedFiles(set, lang)) !== JSON.stringify(listedFiles(set, SOURCE_LANG))) {
+    report(set, `docs/${lang}/README.md: the numbered sections list other documents, or another order, than English.`);
   }
 }
 
-function writeSidebars() {
+function writeSidebars({ docsDir, indexes, targets, sidebarsFile }) {
   const versionKey = (f) => path.basename(f, '.md').split('.').map((n) => n.padStart(6, '0')).join('.');
   const docs = [
     { type: 'doc', id: 'README' },
@@ -196,7 +235,8 @@ function writeSidebars() {
   const changelog = listFiles(path.join(docsDir, SOURCE_LANG, CHANGELOG_DIR))
     .sort((a, b) => versionKey(b).localeCompare(versionKey(a)))
     .map((f) => ({ type: 'doc', id: `${CHANGELOG_DIR}/${docId(f)}`, label: docId(f) }));
-  fs.writeFileSync(path.join(generatedDir, 'sidebars.json'), JSON.stringify({ docs, changelog }, null, 2));
+  fs.mkdirSync(path.dirname(sidebarsFile), { recursive: true });
+  fs.writeFileSync(sidebarsFile, JSON.stringify({ docs, changelog }, null, 2));
 
   for (const lang of Object.keys(targets)) {
     if (lang === SOURCE_LANG) continue;
@@ -209,24 +249,53 @@ function writeSidebars() {
 }
 
 // The home page lists the documents of the first two sections: the kinds of application and the accounts.
-function writeHomeLists() {
+function homeLists({ indexes }) {
   const rows = (section) => section.rows.map(({ title, file, text }) => ({ id: docId(file), title, text }));
-  const lists = Object.fromEntries(
+  return Object.fromEntries(
     Object.entries(indexes).map(([lang, [applications, accounts]]) => [
       lang,
       { applications: rows(applications), accounts: rows(accounts) },
     ]),
   );
-  fs.writeFileSync(path.join(generatedDir, 'home.json'), JSON.stringify(lists, null, 2));
 }
 
-for (const lang of Object.keys(targets)) checkIndex(lang);
-for (const lang of Object.keys(targets).filter((l) => l !== SOURCE_LANG)) checkTranslation(lang);
-await Promise.all(Object.keys(targets).map(syncLanguage));
+function removeReleases() {
+  for (const out of [versionedDocsDir, versionedSidebarsDir, versionsFile]) fs.rmSync(out, { recursive: true, force: true });
+  for (const lang of LANGS.filter((l) => l !== SOURCE_LANG)) {
+    const dir = translatedDocs(lang, '');
+    if (!fs.existsSync(dir)) continue;
+    for (const name of fs.readdirSync(dir)) {
+      if (name.startsWith('version-')) fs.rmSync(path.join(dir, name), { recursive: true, force: true });
+    }
+  }
+}
+
+// The checked-out releases, latest first.
+function releaseVersions() {
+  if (!options.releases) return [];
+  const numeric = new Intl.Collator('en', { numeric: true });
+  const versions = fs.existsSync(releasesDir) ? fs.readdirSync(releasesDir) : [];
+  if (versions.length === 0) throw new Error('sync-docs: --releases needs extract-releases.sh to run first.');
+  return versions.sort((a, b) => numeric.compare(b, a));
+}
+
+async function syncSet(set) {
+  for (const lang of LANGS) checkIndex(set, lang);
+  for (const lang of LANGS.filter((l) => l !== SOURCE_LANG)) checkTranslation(set, lang);
+  await Promise.all(LANGS.map((lang) => syncLanguage(set, lang)));
+}
+
+removeReleases();
+const current = describeCurrent();
+const releases = releaseVersions().map(describeRelease);
+const sets = [current, ...releases];
+await Promise.all(sets.map(syncSet));
 if (problems.length > 0) {
   for (const p of problems) console.error(`sync-docs: ${p}`);
   process.exit(1);
 }
-writeSidebars();
-writeHomeLists();
-console.log('sync-docs: copied docs/ into the site.');
+sets.forEach(writeSidebars);
+if (releases.length > 0) fs.writeFileSync(versionsFile, JSON.stringify(releases.map((r) => r.name), null, 2));
+// `shown` is what the home page lists, and links to at /docs. `current` lets it check a new document before its release.
+fs.writeFileSync(homeFile, JSON.stringify({ shown: homeLists(releases[0] ?? current), current: homeLists(current) }, null, 2));
+console.log(`sync-docs: copied the documents of ${sets.map((s) => s.name).join(', ')} into the site.`);

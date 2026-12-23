@@ -1,16 +1,33 @@
 # Documentation website hosting
 
 The documentation website is `website/`, a Docusaurus site built from the documents under `docs/`. It is published to
-GitHub Pages at <https://polhem-dev.github.io/polhem-oauth2/>, and shows the documents of `main`.
+GitHub Pages at <https://polhem-dev.github.io/polhem-oauth2/>.
 
 `website/` holds no documents. `website/scripts/sync-docs.mjs` copies `docs/en` and `docs/zh-TW` into the site before
 every start and build. Its header lists what it changes on the way, how the sidebar and the home page follow the
 documentation index, and which mistakes fail the build. A document is changed under `docs/`, never in the copy.
 
+## Versions
+
+| Address | Documents |
+|---------|-----------|
+| `/docs` | the latest release, so a reader sees the documents of the packages on NuGet |
+| `/docs/next` | `main`, under a banner that says they are unreleased; linked from the footer and kept out of search engines |
+| `/docs/1.x` | once 2.x is released, the last 1.x release; a version menu appears with it |
+
+The site keeps one release of each major version, the latest, so that the minor releases of 1.x do not pile up. The
+changelog still lists every release. `website/scripts/extract-releases.sh` picks the releases from the tags; nothing of
+them is committed. v1.7.0 is the exception it describes: that tag has no documentation index.
+
+A correction to a document reaches `/docs` with the next release, because `/docs` shows the documents as they were
+tagged. A release is shown in the current site, so a change to `website/` that its documents do not build with fails the
+pull request check.
+
 ## Search and pages for language models
 
 Search runs in the browser, over an index that each language's build writes; nothing is sent to a search service. The
-build also writes `llms.txt`, `llms-full.txt` and a Markdown copy of every page. Both are configured in
+build also writes `llms.txt` and `llms-full.txt` for `/docs`, `llms-next.txt` for `/docs/next`, and a Markdown copy of
+every page. Both are configured in
 `website/docusaurus.config.js`.
 
 ## Building it locally
@@ -19,7 +36,8 @@ build also writes `llms.txt`, `llms-full.txt` and a Markdown copy of every page.
 cd website
 npm ci
 npm start              # English, with live reload; npm run start:zh-TW for Traditional Chinese
-npm run build          # both languages into website/build
+npm run build          # both languages into website/build, with the documents of the working tree at /docs
+npm run build:releases # the site as it is published, with the releases; needs the tags (git fetch --tags)
 npm run serve          # serves the built site
 ```
 
@@ -41,7 +59,7 @@ version, 4, makes the build fail, because packages that Docusaurus uses still ne
 | Workflow | When | What |
 |----------|------|------|
 | `docs-check.yml` | every pull request and every push to `main` | builds the site |
-| `docs-website.yml` | a push to `main` that changes what the site is built from (the `paths` of the workflow), or by hand | builds the site and deploys it |
+| `docs-website.yml` | a push to `main` that changes what the site is built from (the `paths` of the workflow), after `nuget-publish.yml` succeeds (a new release), or by hand | builds the site and deploys it |
 
 ## Repository settings
 

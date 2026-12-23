@@ -3,6 +3,9 @@ name: Docs Website
 # Builds the documentation website in website/ from docs/ and publishes it to GitHub Pages
 # (https://polhem-dev.github.io/polhem-oauth2/). Pull requests build the site in docs-check.yml; this workflow only
 # publishes what reached main, the only branch the github-pages environment deploys from.
+#
+# The site shows the documents of the latest release, whose tag is pushed after its commit reached main, so publishing
+# the packages runs this workflow again. `workflow_run` runs it on main; the environment would refuse a run on the tag.
 on:
   push:
     branches: [main]
@@ -10,6 +13,9 @@ on:
       - 'docs/**'
       - 'website/**'
       - '.github/workflows/docs-website.yml'
+  workflow_run:
+    workflows: [Publish NuGet Packages]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -23,6 +29,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -30,7 +37,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
         with:
-          # Each page shows the date of the last commit that changed its source under docs/.
+          # Each page shows the date of the last commit that changed its source under docs/, and the releases on the site
+          # are read from their tags.
           fetch-depth: 0
 
       - name: Setup Node.js
@@ -46,7 +54,7 @@ jobs:
 
       - name: Build the site
         working-directory: website
-        run: npm run build
+        run: npm run build:releases
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d  # v6.0.0
