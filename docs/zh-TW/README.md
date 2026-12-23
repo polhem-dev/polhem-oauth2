@@ -54,7 +54,8 @@ ASP.NET（System.Web）。
 | [Samples](guides/samples.md) | 範例應用程式，以及執行方式 |
 | [從 Bee.OAuth2 遷移](guides/migrating-from-bee-oauth2.md) | Bee.OAuth2 的各個套件與型別由什麼取代 |
 
-## repo 裡的其他文件
+## 其他文件
 
+- [API 參考](https://docs.polhem.dev/polhem-oauth2/api)：每個套件的公開型別（英文）
 - [更新紀錄](../../CHANGELOG.zh-TW.md)
 - [架構決策紀錄](../adr/README.zh-TW.md)：設計背後的理由

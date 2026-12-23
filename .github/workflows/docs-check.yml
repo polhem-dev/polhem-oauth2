@@ -1,8 +1,9 @@
 name: Docs Check
 
-# Builds the documentation website in website/ from docs/ and the releases, as docs-website.yml does. A broken link or anchor, a link to a file of the repository
-# that does not exist, or a document that the documentation index does not list fails it; website/scripts/sync-docs.mjs
-# describes the checks that are its own.
+# Builds the documentation website in website/ from docs/, src/ and the releases, as docs-website.yml does. A broken link
+# or anchor, a link to a file of the repository that does not exist, a document that the documentation index does not
+# list, or an XML documentation comment that the API reference cannot show fails it; website/scripts/sync-docs.mjs and
+# sync-api.mjs describe the checks that are their own.
 #
 # It runs apart from build-ci.yml, which builds and tests the .NET code and does less for pull requests that change only
 # documentation: those are the ones that need this check most. There is no paths filter, because the documents also link
@@ -29,6 +30,13 @@ jobs:
           # Each page shows the date of the last commit that changed its source under docs/, and the releases on the site
           # are read from their tags.
           fetch-depth: 0
+
+      # The API reference is generated from the XML documentation comments under src/ by docfx
+      # (website/scripts/sync-api.mjs), which reads the projects with the .NET SDK.
+      - name: Setup .NET
+        uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7  # v5.2.0
+        with:
+          dotnet-version: 10.0.x
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0

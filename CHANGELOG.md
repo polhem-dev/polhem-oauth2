@@ -12,6 +12,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 > from 2.0.0. Reference the packages with a range that stays within one minor version, for example `[1.4,1.5)`, rather
 > than `1.*`. The policy and its reasons are in [ADR-010](docs/adr/adr-010-breaking-changes-in-1-x-minors.md).
 
+## [1.7.1] - 2026-12-23
+
+Details: [docs/en/changelogs/1.7.1.md](docs/en/changelogs/1.7.1.md)
+
+- The documentation is a website, <https://docs.polhem.dev/polhem-oauth2/>, with search and an API reference. The README of the packages links to it.
+- The code of the packages is the same as in 1.7.0.
+
 ## [1.7.0] - 2026-12-13
 
 Details and migration steps: [docs/en/changelogs/1.7.0.md](docs/en/changelogs/1.7.0.md)

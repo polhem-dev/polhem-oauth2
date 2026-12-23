@@ -1,17 +1,31 @@
 # Documentation website hosting
 
-The documentation website is `website/`, a Docusaurus site built from the documents under `docs/`. It is published to
-GitHub Pages at <https://docs.polhem.dev/polhem-oauth2/>.
+The documentation website is `website/`, a Docusaurus site built from the documents under `docs/` and the XML
+documentation comments under `src/`. It is published to GitHub Pages at <https://docs.polhem.dev/polhem-oauth2/>.
 
 `website/` holds no documents. `website/scripts/sync-docs.mjs` copies `docs/en` and `docs/zh-TW` into the site before
 every start and build. Its header lists what it changes on the way, how the sidebar and the home page follow the
 documentation index, and which mistakes fail the build. A document is changed under `docs/`, never in the copy.
+
+## API reference
+
+`website/scripts/sync-api.mjs` generates `/api`, one page for each public type, from the XML documentation comments. It
+runs `docfx metadata`, pinned in `.config/dotnet-tools.json`, and turns the output into pages of the site; its header
+lists what it changes. docfx reads the projects with the .NET SDK, so building the site needs the SDK of `global.json` as
+well as Node. It also reads `Polhem.OAuth2.AspNet`, which targets .NET Framework, on Linux and macOS.
+
+- It is the reference of the latest release, like `/docs`, so a corrected comment appears with the next release. The
+  build converts the comments of the working tree as well, without publishing them, so that one it cannot show fails the
+  pull request.
+- It is in English only. The Traditional Chinese site links to the English pages.
+- There is no reference of an older major version, or of `main`.
 
 ## Versions
 
 | Address | Documents |
 |---------|-----------|
 | `/docs` | the latest release, so a reader sees the documents of the packages on NuGet |
+| `/api` | the API reference of the latest release |
 | `/docs/next` | `main`, under a banner that says they are unreleased; linked from the footer and kept out of search engines |
 | `/docs/1.x` | once 2.x is released, the last 1.x release; a version menu appears with it |
 
@@ -26,9 +40,8 @@ pull request check.
 ## Search and pages for language models
 
 Search runs in the browser, over an index that each language's build writes; nothing is sent to a search service. The
-build also writes `llms.txt` and `llms-full.txt` for `/docs`, `llms-next.txt` for `/docs/next`, and a Markdown copy of
-every page. Both are configured in
-`website/docusaurus.config.js`.
+build also writes `llms.txt` and `llms-full.txt` for `/docs`, `llms-next.txt` for `/docs/next`, `llms-api.txt` for
+`/api`, and a Markdown copy of every page. Both are configured in `website/docusaurus.config.js`.
 
 ## Building it locally
 

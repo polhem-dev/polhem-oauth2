@@ -56,7 +56,8 @@ Each document says what to register with the provider, which options to set, and
 | [Samples](guides/samples.md) | The sample applications, and how to run them |
 | [Migrating from Bee.OAuth2](guides/migrating-from-bee-oauth2.md) | What replaces each Bee.OAuth2 package and type |
 
-## Elsewhere in the repository
+## Elsewhere
 
+- [API reference](https://docs.polhem.dev/polhem-oauth2/api): the public types of every package
 - [Changelog](../../CHANGELOG.md)
 - [Architecture decision records](../adr/README.md): the reasons behind the design

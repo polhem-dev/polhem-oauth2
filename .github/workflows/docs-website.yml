@@ -5,13 +5,15 @@ name: Docs Website
 # publishes what reached main, the only branch the github-pages environment deploys from.
 #
 # The site shows the documents of the latest release, whose tag is pushed after its commit reached main, so publishing
-# the packages runs this workflow again. `workflow_run` runs it on main; the environment would refuse a run on the tag.
+# the packages runs this workflow again. The API reference is the one of that release too, which is why a change under
+# src/ alone does not run it. `workflow_run` runs it on main; the environment would refuse a run on the tag.
 on:
   push:
     branches: [main]
     paths:
       - 'docs/**'
       - 'website/**'
+      - '.config/dotnet-tools.json'
       - '.github/workflows/docs-website.yml'
   workflow_run:
     workflows: [Publish NuGet Packages]
@@ -40,6 +42,13 @@ jobs:
           # Each page shows the date of the last commit that changed its source under docs/, and the releases on the site
           # are read from their tags.
           fetch-depth: 0
+
+      # The API reference is generated from the XML documentation comments under src/ by docfx
+      # (website/scripts/sync-api.mjs), which reads the projects with the .NET SDK.
+      - name: Setup .NET
+        uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7  # v5.2.0
+        with:
+          dotnet-version: 10.0.x
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0

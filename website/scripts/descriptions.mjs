@@ -1,14 +1,15 @@
 // Gives a generated page a `description` front matter, taken from its first paragraph of prose. It becomes the page's
-// meta description and its summary in llms.txt. sync-docs.mjs calls this on every page it writes.
+// meta description and its summary in llms.txt. sync-docs.mjs and sync-api.mjs call this on every page they write.
 //
-// A paragraph is skipped when it is not prose: a heading, a paragraph made of links only, HTML, a code fence, a table,
-// an image or an admonition. Links keep only their text, and a long paragraph is cut after the last sentence that fits.
+// A paragraph is skipped when it is not prose: a heading, a paragraph made of links only, the lines that name the
+// namespace of an API page, HTML, a code fence, a table, an image or an admonition. Links keep only their text, and a long paragraph is cut after the last sentence that fits.
 
 const MAX_LENGTH = 300;
 const LINK = /\[([^[\]]*)\]\([^()]*\)/g;
 
 function isProse(paragraph) {
   if (/^(#|<|```|~~~|\||!\[|:::)/.test(paragraph)) return false;
+  if (paragraph.startsWith('Namespace: ')) return false;
   return paragraph.replace(LINK, '').replace(/[\s·|]/g, '') !== '';
 }
 
