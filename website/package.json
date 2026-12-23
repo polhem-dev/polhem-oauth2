@@ -1,13 +1,13 @@
 {
   "name": "polhem-oauth2-website",
   "private": true,
-  "description": "The Polhem.OAuth2 documentation website. The documents come from docs/ at the repository root; scripts/sync-docs.mjs writes them in before every start and build.",
+  "description": "The Polhem.OAuth2 documentation website. The documents come from docs/ at the repository root and the API reference from the XML documentation comments under src/; scripts/sync-docs.mjs and scripts/sync-api.mjs write them in before every start and build.",
   "scripts": {
-    "sync": "node scripts/sync-docs.mjs",
+    "sync": "node scripts/sync-docs.mjs && bash scripts/run-docfx.sh && node scripts/sync-api.mjs",
     "start": "npm run sync && docusaurus start",
     "start:zh-TW": "npm run sync && docusaurus start --locale zh-TW",
     "build": "npm run sync && docusaurus build",
-    "build:releases": "bash scripts/extract-releases.sh && npm run sync -- --releases && docusaurus build",
+    "build:releases": "bash scripts/extract-releases.sh && node scripts/sync-docs.mjs --releases && bash scripts/run-docfx.sh --releases && node scripts/sync-api.mjs --releases && docusaurus build",
     "serve": "docusaurus serve",
     "clear": "docusaurus clear"
   },

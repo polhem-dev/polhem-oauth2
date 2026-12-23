@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import { themes as prismThemes } from 'prism-react-renderer';
 
 const repoUrl = 'https://github.com/polhem-dev/polhem-oauth2';
+const siteUrl = 'https://docs.polhem.dev';
+const baseUrl = '/polhem-oauth2/';
 
 // The releases on the site, latest first, written by scripts/sync-docs.mjs: the latest of each major version, or none in
 // a build of the working tree alone (`npm run build`, `npm start`).
@@ -33,6 +35,20 @@ const versions = {
   ),
 };
 
+// The API reference (scripts/sync-api.mjs) is written in English only, so its docs instance is built in the English
+// locale alone. Docusaurus sets this variable to the locale it is building.
+const buildsApi = (process.env.DOCUSAURUS_CURRENT_LOCALE ?? 'en') === 'en';
+
+// llms-api.txt lists every type, and llms.txt points to it, so that the types do not bury the documents.
+const llmsApiFile = {
+  filename: 'llms-api.txt',
+  title: 'Polhem.OAuth2 API reference',
+  description: 'The public types of each Polhem.OAuth2 package, generated from their XML documentation comments.',
+  includePatterns: ['generated/api/**'],
+  fullContent: false,
+};
+const llmsApiNote = `The API reference${buildsApi ? '' : ', in English,'} is listed in [llms-api.txt](${siteUrl}${baseUrl}llms-api.txt).`;
+
 // llms.txt lists the documents at /docs, and llms-<path>.txt each other set. The plugin writes the markdown copy of a page
 // only when one of the files lists it, and "Copy page" needs the copy. The index comes first, the release notes last.
 const llmsFiles = documentSets.flatMap(({ version, path, dir }) => {
@@ -44,7 +60,7 @@ const llmsFiles = documentSets.flatMap(({ version, path, dir }) => {
     return [{ ...index, filename: `llms-${path}.txt`, title: `Polhem.OAuth2 (${name})`, description }];
   }
   return [
-    { ...index, filename: 'llms.txt' },
+    { ...index, filename: 'llms.txt', rootContent: llmsApiNote },
     { ...index, filename: 'llms-full.txt', ignorePatterns: [`${dir}/changelogs/**`], fullContent: true },
   ];
 });
@@ -54,8 +70,8 @@ const config = {
   title: 'Polhem.OAuth2',
   tagline: 'Sign in with OAuth2 and OpenID Connect from every kind of .NET application',
   // The address has the same structure as the Polhem documentation website: the repository name, then the page.
-  url: 'https://docs.polhem.dev',
-  baseUrl: '/polhem-oauth2/',
+  url: siteUrl,
+  baseUrl,
   organizationName: 'polhem-dev',
   projectName: 'polhem-oauth2',
   trailingSlash: false,
@@ -88,7 +104,7 @@ const config = {
       {
         hashed: true,
         indexBlog: false,
-        docsRouteBasePath: 'docs',
+        docsRouteBasePath: ['docs', 'api'],
         language: ['en', 'zh'],
         explicitSearchResultPath: true,
       },
@@ -96,24 +112,44 @@ const config = {
   ],
 
   plugins: [
+    ...(buildsApi
+      ? [
+          [
+            '@docusaurus/plugin-content-docs',
+            {
+              id: 'api',
+              path: 'generated/api',
+              routeBasePath: 'api',
+              sidebarPath: './sidebars-api.js',
+              numberPrefixParser: false,
+            },
+          ],
+        ]
+      : []),
     // llms.txt (an index of the pages), llms-full.txt (the documents in one file) and a markdown copy of every page
     // next to its HTML (/docs/<page>.md), for language models. Each locale gets its own under its base URL. The "Copy
     // page" control (src/components/OpenInLlm) reads the markdown copies.
     [
       'docusaurus-plugin-llms',
       {
-        docsDir: documentSets.map(({ version, path, dir }) => ({
-          path: dir,
-          routeBasePath: path === '' ? 'docs' : `docs/${path}`,
-          label: version === 'current' ? 'Docs' : version,
-        })),
+        docsDir: [
+          ...documentSets.map(({ version, path, dir }) => ({
+            path: dir,
+            routeBasePath: path === '' ? 'docs' : `docs/${path}`,
+            label: version === 'current' ? 'Docs' : version,
+          })),
+          ...(buildsApi ? [{ path: 'generated/api', routeBasePath: 'api', label: 'API' }] : []),
+        ],
         generateMarkdownFiles: true,
         generateLLMsTxt: false,
         generateLLMsFullTxt: false,
-        customLLMFiles: llmsFiles,
+        customLLMFiles: buildsApi ? [...llmsFiles, llmsApiFile] : llmsFiles,
       },
     ],
   ],
+
+  // Sends an API page opened under another locale, from the language menu, to its English address.
+  clientModules: ['./src/clientModules/apiLocaleRedirect.js'],
 
   presets: [
     [
@@ -148,6 +184,11 @@ const config = {
         title: 'Polhem.OAuth2',
         items: [
           { type: 'docSidebar', sidebarId: 'docs', position: 'left', label: 'Docs' },
+          buildsApi
+            ? { type: 'docSidebar', docsPluginId: 'api', sidebarId: 'api', position: 'left', label: 'API' }
+            : // `pathname://` makes it a plain link to a page outside this locale's build. Such a link counts as external,
+              // so `target` keeps it in the same tab, and `html` in place of `label` leaves out the external-link icon.
+              { href: `pathname://${baseUrl}api`, autoAddBaseUrl: false, target: '_self', position: 'left', html: 'API' },
           { to: '/docs/guides/samples', activeBasePath: '/no-active-state', position: 'left', label: 'Samples' },
           { type: 'docSidebar', sidebarId: 'changelog', position: 'left', label: 'Changelog' },
           { type: 'search', position: 'right' },

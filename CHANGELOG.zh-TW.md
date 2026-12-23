@@ -10,6 +10,13 @@ Polhem.OAuth2、Polhem.OAuth2.AspNet、Polhem.OAuth2.AspNetCore 與 Polhem.OAuth
 > 從 2.0.0 起，版號依循[語意化版本](https://semver.org/lang/zh-TW/)。參照這些套件時，請使用限制在一個 minor 版本內的範圍，
 > 例如 `[1.4,1.5)`，而不是 `1.*`。這項政策與它的理由見 [ADR-010](docs/adr/adr-010-breaking-changes-in-1-x-minors.zh-TW.md)。
 
+## [1.7.1] - 2026-12-23
+
+詳細內容：[docs/zh-TW/changelogs/1.7.1.md](docs/zh-TW/changelogs/1.7.1.md)
+
+- 文件有了網站：<https://docs.polhem.dev/polhem-oauth2/zh-TW/>，提供搜尋與 API 參考。套件的 README 也連到這個網站。
+- 套件的程式碼與 1.7.0 相同。
+
 ## [1.7.0] - 2026-12-13
 
 詳細內容與遷移步驟：[docs/zh-TW/changelogs/1.7.0.md](docs/zh-TW/changelogs/1.7.0.md)
