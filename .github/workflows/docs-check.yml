@@ -4,9 +4,9 @@ name: Docs Check
 # that does not exist, or a document that the documentation index does not list fails it; website/scripts/sync-docs.mjs
 # describes the checks that are its own.
 #
-# It runs apart from build-ci.yml, whose jobs skip pull requests that change only `.md` files: those are the ones that
-# need this check most. There is no paths filter, because the documents also link to files outside docs/, and a link
-# breaks when the file it points to is renamed or deleted.
+# It runs apart from build-ci.yml, which builds and tests the .NET code and does less for pull requests that change only
+# documentation: those are the ones that need this check most. There is no paths filter, because the documents also link
+# to files outside docs/, and a link breaks when the file it points to is renamed or deleted.
 on:
   push:
     branches: [main]
