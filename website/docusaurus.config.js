@@ -54,7 +54,7 @@ const config = {
   title: 'Polhem.OAuth2',
   tagline: 'Sign in with OAuth2 and OpenID Connect from every kind of .NET application',
   // The address has the same structure as the Polhem documentation website: the repository name, then the page.
-  url: 'https://polhem-dev.github.io',
+  url: 'https://docs.polhem.dev',
   baseUrl: '/polhem-oauth2/',
   organizationName: 'polhem-dev',
   projectName: 'polhem-oauth2',
@@ -175,7 +175,7 @@ const config = {
             items: [
               { label: 'GitHub', href: repoUrl },
               { label: 'NuGet', href: 'https://www.nuget.org/packages?q=Polhem.OAuth2' },
-              { label: 'Polhem', href: 'https://polhem-dev.github.io/polhem/' },
+              { label: 'Polhem', href: 'https://docs.polhem.dev/polhem/' },
             ],
           },
         ],

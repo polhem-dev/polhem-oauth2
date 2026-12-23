@@ -1,7 +1,7 @@
 # Documentation website hosting
 
 The documentation website is `website/`, a Docusaurus site built from the documents under `docs/`. It is published to
-GitHub Pages at <https://polhem-dev.github.io/polhem-oauth2/>.
+GitHub Pages at <https://docs.polhem.dev/polhem-oauth2/>.
 
 `website/` holds no documents. `website/scripts/sync-docs.mjs` copies `docs/en` and `docs/zh-TW` into the site before
 every start and build. Its header lists what it changes on the way, how the sidebar and the home page follow the
@@ -71,3 +71,14 @@ These live in the repository's settings, not in a file, so they are recorded her
 | Settings > Environments > `github-pages` | created by GitHub when Pages is enabled; deploys only from `main` | `docs-website.yml` deploys to it |
 
 To take the site down, unpublish it in Settings > Pages.
+
+## The shared domain
+
+`docs.polhem.dev` belongs to the organization's own site, the repository `polhem-dev/polhem-dev.github.io`: a DNS `CNAME`
+record points the name to `polhem-dev.github.io`, and the custom domain is set in the Pages settings of that repository.
+GitHub then serves every project site of the organization that has no domain of its own under it, at the name of its
+repository, which is why `baseUrl` is `/polhem-oauth2/`.
+
+Do not set a custom domain in this repository. The site would leave the shared address.
+
+GitHub redirects the old `polhem-dev.github.io/polhem-oauth2/` addresses.
