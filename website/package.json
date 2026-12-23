@@ -7,6 +7,7 @@
     "start": "npm run sync && docusaurus start",
     "start:zh-TW": "npm run sync && docusaurus start --locale zh-TW",
     "build": "npm run sync && docusaurus build",
+    "build:releases": "bash scripts/extract-releases.sh && npm run sync -- --releases && docusaurus build",
     "serve": "docusaurus serve",
     "clear": "docusaurus clear"
   },

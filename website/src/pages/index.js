@@ -4,7 +4,7 @@ import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import CodeBlock from '@theme/CodeBlock';
 import Heading from '@theme/Heading';
 import Layout from '@theme/Layout';
-import lists from '@site/generated/home.json';
+import home from '@site/generated/home.json';
 import styles from './index.module.css';
 
 // The package an application of each kind installs. The cards themselves come from the documentation index. A document
@@ -24,9 +24,13 @@ function packageOf(id) {
   return packages[id];
 }
 
+// The page lists the documents of the latest release. Those of main are checked as well, so that a new guide fails the
+// pull request that adds it, not the deployment after its release.
+home.current.en.applications.forEach(({ id }) => packageOf(id));
+
 export default function Home() {
   const { i18n } = useDocusaurusContext();
-  const { applications, accounts } = lists[i18n.currentLocale];
+  const { applications, accounts } = home.shown[i18n.currentLocale];
   return (
     <Layout
       description={translate({

@@ -62,6 +62,6 @@ The browser tests of `Polhem.OAuth2.Wasm`, in `tests/Polhem.OAuth2.BrowserTests`
 `tests/Polhem.OAuth2.BrowserTests/run-browser-tests.sh` publishes the test application, starts the fake provider and runs
 them in Chromium, Firefox and WebKit; the first run downloads the browsers.
 
-The documentation website is in `website/` and needs Node.js. `npm ci` and `npm run build` there build it from `docs/`, as
-`.github/workflows/docs-check.yml` does on every pull request. Change a document under `docs/`, never the generated copy,
+The documentation website is in `website/` and needs Node.js. `npm ci` and `npm run build:releases` there build it from
+`docs/` and the latest release, as `.github/workflows/docs-check.yml` does on every pull request. Change a document under `docs/`, never the generated copy,
 and list a new guide or provider document in `docs/en/README.md` and `docs/zh-TW/README.md`, or the build fails.

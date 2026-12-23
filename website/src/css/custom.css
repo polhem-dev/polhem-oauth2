@@ -19,3 +19,8 @@
   --ifm-color-primary-lighter: #aecff1;
   --ifm-color-primary-lightest: #d6e7f8;
 }
+
+/* The version label sits right above the "Copy page" control on a narrow page. */
+.theme-doc-version-badge {
+  margin-bottom: 0.5rem;
+}

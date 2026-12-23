@@ -1,6 +1,6 @@
 name: Docs Check
 
-# Builds the documentation website in website/ from docs/. A broken link or anchor, a link to a file of the repository
+# Builds the documentation website in website/ from docs/ and the releases, as docs-website.yml does. A broken link or anchor, a link to a file of the repository
 # that does not exist, or a document that the documentation index does not list fails it; website/scripts/sync-docs.mjs
 # describes the checks that are its own.
 #
@@ -26,7 +26,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
         with:
-          # Each page shows the date of the last commit that changed its source under docs/.
+          # Each page shows the date of the last commit that changed its source under docs/, and the releases on the site
+          # are read from their tags.
           fetch-depth: 0
 
       - name: Setup Node.js
@@ -42,4 +43,4 @@ jobs:
 
       - name: Build the site
         working-directory: website
-        run: npm run build
+        run: npm run build:releases

@@ -11,6 +11,9 @@
   "link.item.label.Samples": {
     "message": "範例"
   },
+  "link.item.label.Unreleased docs": {
+    "message": "尚未發佈的文件"
+  },
   "copyright": {
     "message": "MIT 授權。"
   }
