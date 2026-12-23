@@ -15,7 +15,7 @@
 透過 popup 登入。ASP.NET Core 與 ASP.NET（System.Web）應用程式使用搭配 PKCE 的授權碼流程，
 每次登入各自保存在一個加密的 cookie。
 
-文件網站：<https://polhem-dev.github.io/polhem-oauth2/zh-TW/>
+文件網站：<https://docs.polhem.dev/polhem-oauth2/zh-TW/>
 
 ## 支援的帳號
 

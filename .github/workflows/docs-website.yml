@@ -1,7 +1,7 @@
 name: Docs Website
 
 # Builds the documentation website in website/ from docs/ and publishes it to GitHub Pages
-# (https://polhem-dev.github.io/polhem-oauth2/). Pull requests build the site in docs-check.yml; this workflow only
+# (https://docs.polhem.dev/polhem-oauth2/). Pull requests build the site in docs-check.yml; this workflow only
 # publishes what reached main, the only branch the github-pages environment deploys from.
 #
 # The site shows the documents of the latest release, whose tag is pushed after its commit reached main, so publishing
