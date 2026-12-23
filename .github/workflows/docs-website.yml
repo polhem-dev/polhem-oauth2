@@ -44,7 +44,7 @@ jobs:
           fetch-depth: 0
 
       # The API reference is generated from the XML documentation comments under src/ by docfx
-      # (website/scripts/sync-api.mjs), which reads the projects with the .NET SDK.
+      # (website/scripts/run-docfx.sh), which reads the projects with the .NET SDK.
       - name: Setup .NET
         uses: actions/setup-dotnet@c2fa09f4bde5ebb9d1777cf28262a3eb3db3ced7  # v5.2.0
         with:

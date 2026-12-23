@@ -1,8 +1,7 @@
 // Generates the API reference from the XML documentation comments of the packages under src/, and writes its sidebar.
 //
-// `docfx metadata` (pinned in .config/dotnet-tools.json) reads the projects and writes one markdown page per public type;
-// it compiles them in memory, so nothing has to be built first. This script then turns its output into the pages of the
-// site's `api` docs instance:
+// run-docfx.sh writes one markdown page per public type. This script turns them into the pages of the site's `api` docs
+// instance:
 //   - The pages are grouped by package (generated/api/<Package>/). Each package gets an index page that lists its types
 //     with their summaries, and the root index page lists the packages. docfx's namespace pages are dropped, and links
 //     to them go to the namespace's section of the package index.
@@ -20,7 +19,6 @@
 //
 // The reference is English only; see docusaurus.config.js. Everything this script writes is ignored by git.
 
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +47,12 @@ const byName = (a, b) => a.name.localeCompare(b.name, 'en');
 const ENTITIES = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&amp;': '&' };
 const decodeEntities = (s) => s.replace(/&(?:lt|gt|quot|#39|amp);/g, (entity) => ENTITIES[entity]);
 
+// The tags docfx writes for the elements of an XML documentation comment, and the elements it may leave as they are.
+const HTML_TAGS = new Set(
+  ('a b br c code description div em h1 h2 h3 h4 h5 h6 i img item li list ol p para pre see seealso span strong table ' +
+    'td term th tr ul xref').split(' '),
+);
+
 function inlineCode(text) {
   const code = decodeEntities(text);
   return code.includes('`') ? `\`\` ${code} \`\`` : `\`${code}\``;
@@ -67,22 +71,6 @@ function readPackages(root) {
       return { name, description: decodeEntities(description[1].trim()) };
     })
     .sort(byName);
-}
-
-// Every target framework of a package has the same public API (one PublicAPI.Shipped.txt), so docfx may take any.
-function runDocfx(root, packages, workDir) {
-  fs.rmSync(workDir, { recursive: true, force: true });
-  fs.mkdirSync(workDir, { recursive: true });
-  const files = packages.map(({ name }) => `${name}/${name}.csproj`);
-  const metadata = [{ src: [{ src: path.join(root, 'src'), files }], dest: 'out', outputFormat: 'markdown' }];
-  const configFile = path.join(workDir, 'docfx.json');
-  fs.writeFileSync(configFile, JSON.stringify({ metadata }, null, 2));
-  // `dotnet` comes from PATH, as `node` and `npm` do.
-  execFileSync('dotnet', ['tool', 'run', 'docfx', 'metadata', configFile, '--logLevel', 'error'], {
-    cwd: repoDir,
-    stdio: 'inherit',
-  });
-  return path.join(workDir, 'out');
 }
 
 // Reads docfx's pages: the types by file name, the namespaces by file name, and which type holds each heading anchor.
@@ -121,7 +109,8 @@ class Links {
   // The title of a page has no anchor of its own on the site, so a link to the type itself drops docfx's anchor.
   toType(base, anchor) {
     const type = this.types.get(base);
-    return `../${type.pkg}/${base}.md${anchor && anchor !== type.id ? `#${anchor}` : ''}`;
+    const hash = anchor && anchor !== type.id ? `#${anchor}` : '';
+    return `../${type.pkg}/${base}.md${hash}`;
   }
 
   toNamespace(namespace, fromPkg) {
@@ -140,8 +129,8 @@ class Links {
 
   fromCref(encodedUid, inner) {
     const uid = decodeURIComponent(decodeEntities(encodedUid));
-    const plain = uid.replace(/\(.*$/, '');
-    const parts = plain.replace(/`+\d+/g, '').split('.');
+    const [plain] = uid.split('(');
+    const parts = plain.replace(/`{1,2}\d+/g, '').split('.');
     const target = this.resolve(uid);
     if (target) return `[${inner || parts.slice(target.member ? -2 : -1).join('.')}](${target.href})`;
     const text = inner || parts.at(-1);
@@ -164,7 +153,7 @@ class Links {
   linkPlainTypes(line, fromPkg) {
     if (!/^(?: \S|`\w+` )/.test(line)) return line;
     return line
-      .split(/(\[(?:\\.|[^\]\\])*\]\([^)\s]*\)|`[^`]*`)/)
+      .split(/(\[(?:\\.|[^[\]\\])*\]\([^()\s]*\)|`[^`]*`)/)
       .map((part, i) => (i % 2 === 1 ? part : part.replace(/\b[A-Z]\w+\b/g, (name) => this.typeByName(name, fromPkg))))
       .join('');
   }
@@ -176,33 +165,54 @@ class Links {
   }
 }
 
-const LEFTOVER =
-  /<\/?(?:a|b|br|c|code|description|div|em|h[1-6]|i|img|item|li|list|ol|p|para|pre|see|seealso|span|strong|table|td|term|th|tr|ul|xref)\b[^>]*>/;
+function checkNoHtml(text, base) {
+  for (const [tag, name] of text.matchAll(/<\/?([a-z][a-z0-9]*)\b[^<>]*>/g)) {
+    if (HTML_TAGS.has(name)) throw new Error(`sync-api: ${base} has HTML that is not converted: ${tag}`);
+  }
+}
+
+// Spaces at the end of a paragraph are not a line break, so they go; within a paragraph docfx breaks lines with them.
+function tidyBlankLines(text) {
+  const lines = text.split('\n');
+  return lines
+    .map((line, i) => (lines[i + 1] === '' ? line.trimEnd() : line))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n');
+}
 
 function convertLists(text) {
   const open = [];
   return text.replace(/<(\/?)(ul|ol|li)>/g, (_, close, tag) => {
-    if (tag === 'li') return close ? '' : `\n${'   '.repeat(open.length - 1)}${open.at(-1) === 'ol' ? '1.' : '-'} `;
+    if (tag === 'li') {
+      if (close) return '';
+      const marker = open.at(-1) === 'ol' ? '1.' : '-';
+      return `\n${'   '.repeat(open.length - 1)}${marker} `;
+    }
     if (close) open.pop();
     else open.push(tag);
     return '\n\n';
   });
 }
 
+// A character of the private use area, which no comment holds, marks the place of code that convertPage takes out.
+const KEPT = '\uE000';
+const KEPT_BLOCK = new RegExp(`${KEPT}(\\d+)${KEPT}`, 'g');
+
 function convertPage(type, links) {
   // Code is taken out first and put back last, so that no replacement below changes it.
   const blocks = [];
-  const keep = (block) => `\u0000${blocks.push(block) - 1}\u0000`;
+  const keep = (block) => `${KEPT}${blocks.push(block) - 1}${KEPT}`;
+  const keepFence = (lang, code) => keep(['```' + lang, decodeEntities(code), '```'].join('\n'));
 
   let text = type.text
     .replace(/^```[\s\S]*?^```$/gm, keep)
     .replace(/<pre><code(?: class="lang-(\w+)")?>([\s\S]*?)<\/code><\/pre>/g, (_, lang, code) =>
-      `\n\n${keep(`\`\`\`${lang ?? ''}\n${decodeEntities(code)}\n\`\`\``)}\n\n`,
+      `\n\n${keepFence(lang ?? '', code)}\n\n`,
     )
     .replace(/^#### Inherited Members\n[\s\S]*?(?=^#|$(?![\s\S]))/gm, '')
     .replace(/^# <a id="[^"]+"><\/a> /m, '# ')
     .replace(/^(#{2,6}) <a id="([^"]+)"><\/a> (.*)$/gm, '$1 $3 {#$2}')
-    .replace(/\[((?:\\.|[^\]\\])*)\]\(((?:\\.|[^)\\\s])+)\)/g, (whole, linkText, target) =>
+    .replace(/\[((?:\\.|[^[\]\\])*)\]\(((?:\\.|[^()\\\s])+)\)/g, (whole, linkText, target) =>
       links.rewrite(whole, linkText, target, type.pkg),
     )
     .replace(/^Assembly: (\S+) *$/m, `Package: [${type.pkg}](index.md)  \nAssembly: $1`);
@@ -216,14 +226,9 @@ function convertPage(type, links) {
     .replace(/<\/?p>/g, '\n\n');
   text = convertLists(text);
 
-  const leftover = LEFTOVER.exec(text);
-  if (leftover) throw new Error(`sync-api: ${type.base} has HTML that is not converted: ${leftover[0]}`);
-
-  return `${text
-    .replace(/[ \t]+\n\n/g, '\n\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .replace(/\u0000(\d+)\u0000/g, (_, n) => blocks[Number(n)])
-    .trim()}\n`;
+  checkNoHtml(text, type.base);
+  const page = tidyBlankLines(text).replace(KEPT_BLOCK, (_, n) => blocks[Number(n)]);
+  return `${page.trim()}\n`;
 }
 
 // The summary is the first paragraph under the namespace, package and assembly lines.
@@ -234,7 +239,7 @@ function summaryOf(page) {
 
 function readReference(root, name) {
   const packages = readPackages(root);
-  const pages = readDocfxPages(runDocfx(root, packages, path.join(generatedDir, 'docfx', name)));
+  const pages = readDocfxPages(path.join(generatedDir, 'docfx', name, 'out'));
   const links = new Links(pages);
   const types = [...pages.types.values()].sort(byName);
   for (const type of types) {
@@ -246,6 +251,11 @@ function readReference(root, name) {
   return { packages, types };
 }
 
+function typeItem({ name, base, summary }) {
+  const link = `- [${escapeMd(name)}](${base}.md)`;
+  return summary ? `${link}: ${summary}` : link;
+}
+
 function packageIndex(pkg, types, ref) {
   const lines = [`# ${pkg.name}`, '', pkg.description, ''];
   lines.push(`[NuGet](${NUGET}${pkg.name}) · [Source](${GITHUB_TREE}${ref}/src/${pkg.name})`, '');
@@ -254,8 +264,7 @@ function packageIndex(pkg, types, ref) {
     for (const [kind, plural] of Object.entries(PLURALS)) {
       const ofKind = types.filter((t) => t.namespace === namespace && t.kind === kind);
       if (ofKind.length === 0) continue;
-      lines.push(`### ${plural}`, '');
-      lines.push(...ofKind.map((t) => `- [${escapeMd(t.name)}](${t.base}.md)${t.summary ? `: ${t.summary}` : ''}`), '');
+      lines.push(`### ${plural}`, '', ...ofKind.map(typeItem), '');
     }
   }
   return lines.join('\n');
@@ -295,7 +304,6 @@ function writeReference({ packages, types }, ref) {
   fs.writeFileSync(sidebarFile, JSON.stringify({ api: sidebar }, null, 2));
 }
 
-execFileSync('dotnet', ['tool', 'restore'], { cwd: repoDir, stdio: 'inherit' });
 let reference = readReference(repoDir, 'main');
 let ref = 'main';
 if (options.releases) {

@@ -9,9 +9,9 @@ documentation index, and which mistakes fail the build. A document is changed un
 
 ## API reference
 
-`website/scripts/sync-api.mjs` generates `/api`, one page for each public type, from the XML documentation comments. It
-runs `docfx metadata`, pinned in `.config/dotnet-tools.json`, and turns the output into pages of the site; its header
-lists what it changes. docfx reads the projects with the .NET SDK, so building the site needs the SDK of `global.json` as
+`/api` has one page for each public type, generated from the XML documentation comments. `website/scripts/run-docfx.sh`
+runs `docfx metadata`, pinned in `.config/dotnet-tools.json`, and `website/scripts/sync-api.mjs` turns the output into
+pages of the site; its header lists what it changes. docfx reads the projects with the .NET SDK, so building the site needs the SDK of `global.json` as
 well as Node. It also reads `Polhem.OAuth2.AspNet`, which targets .NET Framework, on Linux and macOS.
 
 - It is the reference of the latest release, like `/docs`, so a corrected comment appears with the next release. The
