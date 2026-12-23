@@ -31,7 +31,7 @@ well as Node. It also reads `Polhem.OAuth2.AspNet`, which targets .NET Framework
 
 The site keeps one release of each major version, the latest, so that the minor releases of 1.x do not pile up. The
 changelog still lists every release. `website/scripts/extract-releases.sh` picks the releases from the tags; nothing of
-them is committed. v1.7.0 is the exception it describes: that tag has no documentation index.
+them is committed.
 
 A correction to a document reaches `/docs` with the next release, because `/docs` shows the documents as they were
 tagged. A release is shown in the current site, so a change to `website/` that its documents do not build with fails the
