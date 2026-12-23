@@ -2,7 +2,7 @@
 # Checks out the releases whose documents the site shows, each into website/generated/releases/<version>/, for
 # `sync-docs.mjs --releases`. `npm run build:releases` runs both.
 #
-# The site keeps one release of each major version, the latest: v1.7.0 while it is the last 1.x, and v1.9.0 next to
+# The site keeps one release of each major version, the latest: v1.7.1 while it is the last 1.x, and v1.9.0 next to
 # v2.3.0 later. A prerelease tag (v2.0.0-rc.1) is not shown. The tags and the history must be there, so a workflow
 # checks out the repository with `fetch-depth: 0`.
 set -euo pipefail
@@ -23,15 +23,8 @@ if [[ -z "$tags" ]]; then
 fi
 
 for tag in $tags; do
-  ref="$tag"
-  # The documentation index, which the sidebar is made from, was added right after v1.7.0 without a change to the
-  # packages, so the documents of that release are the ones of the commit that added the index.
-  # TODO: remove this once a later 1.x release is tagged.
-  if [[ "$tag" == "v1.7.0" ]]; then
-    ref="f99d412222c759819406665b99a9e633f29e528b"
-  fi
   # A clone rather than `git archive`: sync-docs.mjs reads the date of each document from its history.
   git clone --quiet --shared --no-checkout "$repo_dir" "$releases_dir/${tag#v}"
-  git -C "$releases_dir/${tag#v}" -c advice.detachedHead=false checkout --quiet "$ref"
+  git -C "$releases_dir/${tag#v}" -c advice.detachedHead=false checkout --quiet "$tag"
   echo "extract-releases: checked out $tag."
 done
