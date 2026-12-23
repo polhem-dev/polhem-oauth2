@@ -26,6 +26,16 @@ npm run serve          # serves the built site
 `npm start` serves one language at a time and has no search index, so the language menu and the search only work on a
 built site.
 
+## Overridden dependencies
+
+`overrides` in `website/package.json` replaces versions that have known vulnerabilities and that Docusaurus or a plugin
+still asks for. The packages run only while the site is built or previewed. Most of the overrides cross a major version
+that the dependent package does not declare support for, so after changing one, build the site, compare a page and the
+search with the published site, and check that `npm start` still reloads after an edit.
+
+Remove an override when `npm ls <package>` shows a patched version without it. `domutils` is not overridden: its patched
+version, 4, makes the build fail, because packages that Docusaurus uses still need version 2 or 3.
+
 ## Workflows
 
 | Workflow | When | What |
