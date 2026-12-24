@@ -22,8 +22,10 @@ namespace Polhem.OAuth2.Wasm
         private const string ModulePath = "../_content/Polhem.OAuth2.Wasm/popup.js";
 
         private static Task<JSObject>? s_module;
+        private static int s_imports;
 
         private readonly JSObject _popup;
+        private JSObject? _module;
         private JSObject? _session;
         private bool _closed;
 
@@ -46,22 +48,21 @@ namespace Polhem.OAuth2.Wasm
         /// <inheritdoc/>
         public async Task<string?> NavigateAsync(Uri authorizationUri, Uri redirectUri)
         {
-            await LoadModuleAsync().ConfigureAwait(false);
+            _module = await LoadModuleAsync().ConfigureAwait(false);
             if (_closed)
-            {
-                // Close was called while the module loaded, when it could not close the popup yet.
-                ClosePopup(_popup);
                 return null;
-            }
 
-            _session = Begin(_popup, authorizationUri.AbsoluteUri);
+            using (JSObject begin = GetFunction(_module, "begin"))
+                _session = ApplyForObject(begin, _module, [_popup, authorizationUri.AbsoluteUri]);
 
             // IMPORTANT: The handle of the popup is released before the popup leaves this origin. Releasing it reads a
             // property of the window, which the browser refuses with a SecurityError once the window shows the provider's
             // page, and the sign-in would never complete. From here on only the module holds the popup.
             _popup.Dispose();
-            Navigate(_session, redirectUri.AbsoluteUri);
-            return await Wait(_session).ConfigureAwait(false);
+            using (JSObject navigate = GetFunction(_module, "navigate"))
+                Apply(navigate, _module, [_session, redirectUri.AbsoluteUri]);
+            using JSObject wait = GetFunction(_module, "wait");
+            return await ApplyForStringAsync(wait, _module, [_session]).ConfigureAwait(false);
         }
 
         /// <inheritdoc/>
@@ -70,10 +71,17 @@ namespace Polhem.OAuth2.Wasm
             if (_closed)
                 return;
             _closed = true;
-            if (_session is not null)
-                Abort(_session);
-            else if (s_module is { IsCompletedSuccessfully: true })
-                ClosePopup(_popup);
+            if (_module is not null && _session is not null)
+            {
+                using JSObject abort = GetFunction(_module, "abort");
+                Apply(abort, _module, [_session]);
+            }
+            else
+            {
+                // The popup's own method, not the module's, because the module may have failed to load.
+                using JSObject close = GetFunction(_popup, "close");
+                Apply(close, _popup, []);
+            }
         }
 
         /// <inheritdoc/>
@@ -86,26 +94,34 @@ namespace Polhem.OAuth2.Wasm
 
         private static Task<JSObject> LoadModuleAsync()
         {
-            return s_module ??= JSHost.ImportAsync(ModuleName, ModulePath);
+            // The runtime keeps the outcome of an import under the name of the module, a failure included, so an import
+            // that failed is tried again under a new name. `JSImport` takes only a constant module name, which is why the
+            // functions of the module are called through `Reflect.apply`.
+            if (s_module is null or { IsFaulted: true } or { IsCanceled: true })
+                s_module = JSHost.ImportAsync($"{ModuleName}#{++s_imports}", ModulePath);
+            return s_module;
+        }
+
+        private static JSObject GetFunction(JSObject target, string name)
+        {
+            return target.GetPropertyAsJSObject(name)
+                ?? throw new InvalidOperationException($"The JavaScript function {name} was not found.");
         }
 
         [JSImport("globalThis.open")]
         private static partial JSObject? OpenWindow(string url, string target, string features);
 
-        [JSImport("begin", ModuleName)]
-        private static partial JSObject Begin(JSObject popup, string authorizationUrl);
+        [JSImport("globalThis.Reflect.apply")]
+        private static partial void Apply(
+            JSObject function, JSObject target, [JSMarshalAs<JSType.Array<JSType.Any>>] object?[] arguments);
 
-        [JSImport("navigate", ModuleName)]
-        private static partial void Navigate(JSObject session, string redirectUrl);
+        [JSImport("globalThis.Reflect.apply")]
+        private static partial JSObject ApplyForObject(
+            JSObject function, JSObject target, [JSMarshalAs<JSType.Array<JSType.Any>>] object?[] arguments);
 
-        [JSImport("wait", ModuleName)]
+        [JSImport("globalThis.Reflect.apply")]
         [return: JSMarshalAs<JSType.Promise<JSType.String>>]
-        private static partial Task<string?> Wait(JSObject session);
-
-        [JSImport("abort", ModuleName)]
-        private static partial void Abort(JSObject session);
-
-        [JSImport("close", ModuleName)]
-        private static partial void ClosePopup(JSObject popup);
+        private static partial Task<string?> ApplyForStringAsync(
+            JSObject function, JSObject target, [JSMarshalAs<JSType.Array<JSType.Any>>] object?[] arguments);
     }
 }

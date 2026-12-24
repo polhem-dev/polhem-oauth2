@@ -92,9 +92,3 @@ export function wait(session) {
 export function abort(session) {
     session.abort();
 }
-
-export function close(popup) {
-    if (!popup.closed) {
-        popup.close();
-    }
-}

@@ -81,6 +81,21 @@ public sealed class BrowserSignInTests : IClassFixture<BrowserFixture>
 
     [BrowserTheory]
     [MemberData(nameof(Engines))]
+    public async Task SignIn_PopupScriptFailsToLoad_ClosesPopupAndNextSignInSucceeds(string engine)
+    {
+        await using var session = await OpenAsync(engine);
+        await session.Context.RouteAsync("**/popup.js", route => route.AbortAsync(), new() { Times = 1 });
+
+        var popup = await session.Page.RunAndWaitForPopupAsync(() => session.Page.ClickAsync("#sign-in"));
+        await ExpectResultAsync(session.Page, "failed JSException");
+        Assert.True(await WaitUntilClosedAsync(popup), "The popup is still open.");
+
+        await session.Page.ClickAsync("#sign-in");
+        await ExpectResultAsync(session.Page, s_signedIn);
+    }
+
+    [BrowserTheory]
+    [MemberData(nameof(Engines))]
     public async Task AuthorizeImplicit_ReadsTokenFromFragment(string engine)
     {
         await using var session = await OpenAsync(engine);
