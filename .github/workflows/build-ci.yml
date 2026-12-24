@@ -49,7 +49,9 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest, macos-latest]
     # A documentation change runs on Ubuntu whatever the job is named after, and so does a failed detection.
-    runs-on: ${{ needs.detect.outputs.build == 'true' && matrix.os || 'ubuntu-latest' }}
+    # The macOS job runs on an Intel machine: GitHub is often short of arm64 ones and cancels a job that waits 15 minutes for
+    # one. The job keeps the name `build (macos-latest)`, which branch protection requires.
+    runs-on: ${{ needs.detect.outputs.build == 'true' && (matrix.os == 'macos-latest' && 'macos-26-intel' || matrix.os) || 'ubuntu-latest' }}
     env:
       RUN_BUILD: ${{ needs.detect.outputs.build == 'true' || matrix.os == 'ubuntu-latest' }}
     # A hung test or restore ends the run instead of holding the runner for the default six hours.
