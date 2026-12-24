@@ -53,6 +53,8 @@ AuthorizationResult result = await client.SignInAsync();
   result with `PopupBlockedException`.
 - Closing the popup becomes a failed result with `OperationCanceledException`, and an error from the provider, such as
   `access_denied`, one with `OAuth2Exception`.
+- When the browser cannot load the package's `popup.js`, for example while it is offline, `SignInAsync` throws
+  `JSException` instead of returning a failed result. Catch it, and let the user try again.
 - Set no client secret: everything a page downloads is public. The client always uses PKCE.
 - `AuthorizeAsync` returns the tokens without reading the user, for an application that only calls an API, and
   `RefreshTokenAsync` renews them where the provider issues a refresh token to the browser.

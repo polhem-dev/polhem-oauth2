@@ -1,3 +1,4 @@
+@using System.Runtime.InteropServices.JavaScript
 @using Polhem.OAuth2
 @using Polhem.OAuth2.FakeProvider
 @using Polhem.OAuth2.Wasm
@@ -59,7 +60,18 @@
     private async Task ShowAsync(Task<AuthorizationResult> signIn)
     {
         _result = string.Empty;
-        AuthorizationResult result = await signIn;
+        AuthorizationResult result;
+        try
+        {
+            result = await signIn;
+        }
+        catch (JSException ex)
+        {
+            // The client passes on the failure to load the popup's script.
+            _result = Describe(ex);
+            return;
+        }
+
         if (result.IsSuccess)
         {
             _refreshToken = result.Token.RefreshToken;

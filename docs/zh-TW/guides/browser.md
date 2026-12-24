@@ -49,6 +49,8 @@ AuthorizationResult result = await client.SignInAsync();
   第一個 `await` 之前開啟它。被瀏覽器擋下的 popup 會成為帶 `PopupBlockedException` 的失敗結果。
 - 使用者關閉 popup，會成為帶 `OperationCanceledException` 的失敗結果；provider 回傳錯誤（例如 `access_denied`）則是帶
   `OAuth2Exception` 的失敗結果。
+- 瀏覽器載入不了套件的 `popup.js` 時（例如離線），`SignInAsync` 會擲出 `JSException`，不是回傳失敗的結果。請接住它，讓使用者
+  再試一次。
 - 不要設定 client secret：網頁下載的一切都是公開的。client 一律使用 PKCE。
 - 只呼叫 API 的應用程式用 `AuthorizeAsync`，它只回 token、不讀使用者；provider 會發 refresh token 給瀏覽器時，用
   `RefreshTokenAsync` 更新。

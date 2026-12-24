@@ -6,7 +6,8 @@ tests cover the steps around the browser, in `PopupSignInTests`.
 The browser tests in `tests/Polhem.OAuth2.BrowserTests` run in CI, in the `browser-tests` job of `build-ci.yml`, in
 Chromium, Firefox and WebKit through Playwright. They sign in to `tests/Polhem.OAuth2.FakeProvider` from another origin
 and cover: signing in and refreshing, a provider that declines, closing the popup on the provider's page, a popup that
-`window.open` refuses, the implicit grant, and no errors in the console. Run them locally with
+`window.open` refuses, signing in again after `popup.js` failed to load, the implicit grant, and no errors in the
+console. Run them locally with
 `tests/Polhem.OAuth2.BrowserTests/run-browser-tests.sh`.
 
 This check covers what they cannot: a real provider, the browsers that users run, and the browser's own popup blocker,
