@@ -19,7 +19,7 @@ namespace LoopbackRedirectProbe
                 return 2;
             }
 
-            OAuth2Options options;
+            OAuth2OptionsBase options;
             LoopbackOAuth2Client client;
             try
             {
@@ -86,7 +86,7 @@ namespace LoopbackRedirectProbe
         }
 
         // Reads the desktop client of the provider from the settings file and applies the overrides of the command line.
-        private static OAuth2Options LoadOptions(ProbeArguments arguments)
+        private static OAuth2OptionsBase LoadOptions(ProbeArguments arguments)
         {
             var options = OAuthConfig.Load(arguments.SettingsPath).GetClient(arguments.Provider, OAuthClientType.Desktop);
             if (arguments.RedirectUri is not null)

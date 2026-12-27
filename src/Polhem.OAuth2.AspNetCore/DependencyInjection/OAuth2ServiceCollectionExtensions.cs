@@ -36,7 +36,7 @@ namespace Microsoft.Extensions.DependencyInjection
         /// with the provider name of a client registered before but another issuer.
         /// </exception>
         public static IServiceCollection AddOAuth2Client(
-            this IServiceCollection services, string clientName, OAuth2Options options, HttpClient? httpClient = null)
+            this IServiceCollection services, string clientName, OAuth2OptionsBase options, HttpClient? httpClient = null)
         {
             ArgumentNullException.ThrowIfNull(services);
             if (string.IsNullOrWhiteSpace(clientName))
@@ -73,7 +73,7 @@ namespace Microsoft.Extensions.DependencyInjection
         /// with the provider name of a client registered before but another issuer.
         /// </exception>
         public static IServiceCollection AddOAuth2ClientWithHttpClientFactory(
-            this IServiceCollection services, string clientName, OAuth2Options options, Func<IServiceProvider, HttpClient> httpClientFactory)
+            this IServiceCollection services, string clientName, OAuth2OptionsBase options, Func<IServiceProvider, HttpClient> httpClientFactory)
         {
             ArgumentNullException.ThrowIfNull(services);
             ArgumentNullException.ThrowIfNull(httpClientFactory);

@@ -45,8 +45,8 @@ namespace Polhem.OAuth2.UnitTests
         [InlineData(false, "", "", "", "", "PrivateKey")]
         [InlineData(true, " ", TeamId, "", "", nameof(AppleOAuth2Options.KeyId))]
         [InlineData(true, KeyId, "", "", "", nameof(AppleOAuth2Options.TeamId))]
-        [InlineData(true, KeyId, TeamId, "", "https://appleid.apple.com/userinfo", nameof(OAuth2Options.UserInfoEndpoint))]
-        [InlineData(false, "", "", "signed", "https://appleid.apple.com/userinfo", nameof(OAuth2Options.UserInfoEndpoint))]
+        [InlineData(true, KeyId, TeamId, "", "https://appleid.apple.com/userinfo", nameof(OAuth2OptionsBase.UserInfoEndpoint))]
+        [InlineData(false, "", "", "signed", "https://appleid.apple.com/userinfo", nameof(OAuth2OptionsBase.UserInfoEndpoint))]
         public void Client_InvalidSettings_ThrowsArgumentException(
             bool withKey, string keyId, string teamId, string clientSecret, string userInfoEndpoint, string expectedProperty)
         {
@@ -111,7 +111,7 @@ namespace Polhem.OAuth2.UnitTests
 
             var exception = Assert.Throws<ArgumentException>(() => new OAuth2Client(options));
 
-            Assert.Contains(nameof(OAuth2Options.ClientAuthentication), exception.Message, StringComparison.Ordinal);
+            Assert.Contains(nameof(OAuth2OptionsBase.ClientAuthentication), exception.Message, StringComparison.Ordinal);
         }
 
         [Theory]

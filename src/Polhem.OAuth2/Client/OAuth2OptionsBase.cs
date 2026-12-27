@@ -7,13 +7,13 @@ namespace Polhem.OAuth2
     /// <remarks>
     /// Only this package derives from the class, so the options of an application always select one of its providers.
     /// </remarks>
-    public abstract class OAuth2Options
+    public abstract class OAuth2OptionsBase
     {
         // Schemes an application redirect URI cannot use. Uri reports the scheme in lower case.
         private static readonly HashSet<string> s_nonAppSchemes =
             new([Uri.UriSchemeHttp, "javascript", "data", Uri.UriSchemeFile], StringComparer.Ordinal);
 
-        private protected OAuth2Options()
+        private protected OAuth2OptionsBase()
         {
         }
 
@@ -126,9 +126,9 @@ namespace Polhem.OAuth2
         /// Creates a copy that later changes to these options do not affect.
         /// </summary>
         /// <returns>The copy.</returns>
-        internal OAuth2Options Clone()
+        internal OAuth2OptionsBase Clone()
         {
-            var copy = (OAuth2Options)MemberwiseClone();
+            var copy = (OAuth2OptionsBase)MemberwiseClone();
             if (Scopes is not null)
                 copy.Scopes = (string[])Scopes.Clone();
             if (AuthorizationParameters is not null)

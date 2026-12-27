@@ -26,7 +26,7 @@ namespace Polhem.OAuth2.UnitTests
         [DisplayName("The provider name of every dedicated provider is refused, so the list of refused names is complete")]
         public void Constructor_NameOfEachDedicatedProvider_ThrowsArgumentException()
         {
-            var dedicated = new List<OAuth2Options>
+            var dedicated = new List<OAuth2OptionsBase>
             {
                 new AppleOAuth2Options { ClientId = "client-id", RedirectUri = "https://app.example.com/auth/callback", ClientSecret = "signed" }
             };
@@ -34,8 +34,8 @@ namespace Polhem.OAuth2.UnitTests
                 dedicated.Add(TestOptions.Create(name, "https://app.example.com/auth/callback"));
             // Every options type of the library other than the generic one is a dedicated provider, so a new one fails here
             // until it is added above.
-            var optionTypes = typeof(OAuth2Options).Assembly.GetTypes()
-                .Where(type => type.IsSubclassOf(typeof(OAuth2Options)) && !type.IsAbstract && type != typeof(OidcOAuth2Options))
+            var optionTypes = typeof(OAuth2OptionsBase).Assembly.GetTypes()
+                .Where(type => type.IsSubclassOf(typeof(OAuth2OptionsBase)) && !type.IsAbstract && type != typeof(OidcOAuth2Options))
                 .OrderBy(type => type.FullName, StringComparer.Ordinal);
             Assert.Equal(optionTypes, dedicated.Select(options => options.GetType()).OrderBy(type => type.FullName, StringComparer.Ordinal));
 
@@ -102,8 +102,8 @@ namespace Polhem.OAuth2.UnitTests
         [Theory]
         [DisplayName("The client rejects a missing issuer or openid scope without a user information endpoint, an invalid issuer, or an empty provider name")]
         [InlineData("", "openid", "Keycloak", nameof(OidcOAuth2Options.Issuer))]
-        [InlineData(Issuer, "profile", "Keycloak", nameof(OAuth2Options.Scopes))]
-        [InlineData(Issuer, "OpenID", "Keycloak", nameof(OAuth2Options.Scopes))]
+        [InlineData(Issuer, "profile", "Keycloak", nameof(OAuth2OptionsBase.Scopes))]
+        [InlineData(Issuer, "OpenID", "Keycloak", nameof(OAuth2OptionsBase.Scopes))]
         [InlineData("http://idp.example.com", "openid", "Keycloak", nameof(OidcOAuth2Options.Issuer))]
         [InlineData("https://idp.example.com?tenant=1", "openid", "Keycloak", nameof(OidcOAuth2Options.Issuer))]
         [InlineData("https://idp.example.com#x", "openid", "Keycloak", nameof(OidcOAuth2Options.Issuer))]

@@ -39,7 +39,7 @@ namespace Polhem.OAuth2.UnitTests
             options.ClientAuthentication = (ClientAuthenticationMethod)2;
 
             var exception = Assert.Throws<ArgumentException>(() => new OAuth2Client(options));
-            Assert.Contains(nameof(OAuth2Options.ClientAuthentication), exception.Message, StringComparison.Ordinal);
+            Assert.Contains(nameof(OAuth2OptionsBase.ClientAuthentication), exception.Message, StringComparison.Ordinal);
         }
 
         [Fact]

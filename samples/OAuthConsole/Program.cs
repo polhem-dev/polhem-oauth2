@@ -44,7 +44,7 @@ return throughBackEnd
 
 static async Task<int> SignInDirectlyAsync(OAuthConfig config, string providerName, CancellationToken cancellationToken)
 {
-    OAuth2Options options;
+    OAuth2OptionsBase options;
     LoopbackOAuth2Client client;
     try
     {

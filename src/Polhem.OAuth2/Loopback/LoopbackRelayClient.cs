@@ -144,7 +144,7 @@ namespace Polhem.OAuth2
                     // compares, and a request that a web page sends to the loopback address cannot end the sign-in.
                     var appRedirectUri = new Uri(listener.RedirectUri.AbsoluteUri + "?state=" + state);
                     Uri signInUrl = createSignInUrl(appRedirectUri, Pkce.GenerateCodeChallenge(codeVerifier));
-                    if (signInUrl is null || !OAuth2Options.IsWebUri(signInUrl))
+                    if (signInUrl is null || !OAuth2OptionsBase.IsWebUri(signInUrl))
                         throw new InvalidOperationException("The sign-in URL of the back end must be an absolute http or https URL.");
 
                     timeout.CancelAfter(timeoutValue);

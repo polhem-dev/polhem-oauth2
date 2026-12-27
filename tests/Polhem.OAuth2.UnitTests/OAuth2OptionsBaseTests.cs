@@ -2,7 +2,7 @@ using System.ComponentModel;
 
 namespace Polhem.OAuth2.UnitTests
 {
-    public class OAuth2OptionsTests
+    public class OAuth2OptionsBaseTests
     {
         [Theory]
         [DisplayName("Auth0 accepts a domain with or without the https scheme and a trailing slash")]
@@ -144,7 +144,7 @@ namespace Polhem.OAuth2.UnitTests
         [InlineData("fb1234567890://authorize")]
         public void IsAppRedirectUri_AppRedirectUri_ReturnsTrue(string redirectUri)
         {
-            Assert.True(OAuth2Options.IsAppRedirectUri(redirectUri));
+            Assert.True(OAuth2OptionsBase.IsAppRedirectUri(redirectUri));
         }
 
         [Theory]
@@ -163,7 +163,7 @@ namespace Polhem.OAuth2.UnitTests
         [InlineData("com.example.app:/oauth2redirect#fragment")]
         public void IsAppRedirectUri_OtherValue_ReturnsFalse(string? redirectUri)
         {
-            Assert.False(OAuth2Options.IsAppRedirectUri(redirectUri));
+            Assert.False(OAuth2OptionsBase.IsAppRedirectUri(redirectUri));
         }
 
         [Fact]

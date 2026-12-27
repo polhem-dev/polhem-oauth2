@@ -13,7 +13,7 @@ namespace Polhem.OAuth2.AspNetCore
         /// <param name="name">The name that identifies the client.</param>
         /// <param name="options">The OAuth2 options that the client was created from.</param>
         /// <param name="client">The client.</param>
-        public OAuth2ClientRegistration(string name, OAuth2Options options, OAuth2Client client)
+        public OAuth2ClientRegistration(string name, OAuth2OptionsBase options, OAuth2Client client)
         {
             Name = name;
             Client = client;
@@ -27,7 +27,7 @@ namespace Polhem.OAuth2.AspNetCore
         /// <param name="name">The name that identifies the client.</param>
         /// <param name="options">The OAuth2 options, which are copied and checked here.</param>
         /// <param name="httpClientFactory">Returns the HTTP client for a request to the provider.</param>
-        public OAuth2ClientRegistration(string name, OAuth2Options options, Func<IServiceProvider, HttpClient> httpClientFactory)
+        public OAuth2ClientRegistration(string name, OAuth2OptionsBase options, Func<IServiceProvider, HttpClient> httpClientFactory)
         {
             Name = name;
             Client = OAuth2Client.Create(options, () => httpClientFactory(

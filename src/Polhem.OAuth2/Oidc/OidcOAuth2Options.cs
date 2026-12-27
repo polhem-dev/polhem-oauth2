@@ -7,7 +7,7 @@ namespace Polhem.OAuth2
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The user information comes from <see cref="OAuth2Options.UserInfoEndpoint"/>. When it is empty, the user comes from the
+    /// The user information comes from <see cref="OAuth2OptionsBase.UserInfoEndpoint"/>. When it is empty, the user comes from the
     /// ID token that the token endpoint returns instead, which needs <see cref="Issuer"/> and the <c>openid</c> scope.
     /// </para>
     /// <para>
@@ -15,7 +15,7 @@ namespace Polhem.OAuth2
     /// .NET MAUI client depends on the rules of that provider.
     /// </para>
     /// </remarks>
-    public sealed class OidcOAuth2Options : OAuth2Options
+    public sealed class OidcOAuth2Options : OAuth2OptionsBase
     {
         private const string OpenIdScope = "openid";
 
@@ -48,7 +48,7 @@ namespace Polhem.OAuth2
         /// <summary>
         /// Gets or sets the issuer identifier of the provider, such as <c>https://idp.example.com/realms/demo</c>: an absolute
         /// https URI without user information, a query or a fragment, written exactly as the <c>iss</c> claim of its ID tokens.
-        /// It is optional while <see cref="OAuth2Options.UserInfoEndpoint"/> is set, and required when it is empty.
+        /// It is optional while <see cref="OAuth2OptionsBase.UserInfoEndpoint"/> is set, and required when it is empty.
         /// </summary>
         /// <remarks>
         /// When it is set, the <c>iss</c> claim of the ID token must equal it, compared ordinally, or the sign-in fails.
@@ -62,8 +62,8 @@ namespace Polhem.OAuth2
         /// <summary>
         /// Creates options from the discovery document of a provider, <c>/.well-known/openid-configuration</c> under the
         /// authority: the authorization, token and user information endpoints, <see cref="Issuer"/>, and
-        /// <see cref="OAuth2Options.ClientAuthentication"/>. Set <see cref="ProviderName"/>, <see cref="OAuth2Options.ClientId"/>,
-        /// <see cref="OAuth2Options.RedirectUri"/> and the other settings of the application on the result.
+        /// <see cref="OAuth2OptionsBase.ClientAuthentication"/>. Set <see cref="ProviderName"/>, <see cref="OAuth2OptionsBase.ClientId"/>,
+        /// <see cref="OAuth2OptionsBase.RedirectUri"/> and the other settings of the application on the result.
         /// </summary>
         /// <param name="authority">
         /// The issuer identifier of the provider, such as <c>https://idp.example.com/realms/demo</c>: an absolute https URI
@@ -86,7 +86,7 @@ namespace Polhem.OAuth2
         /// <para>
         /// The document must name an authorization endpoint and a token endpoint, and every endpoint must be an absolute https
         /// URI without a fragment. When it lists <c>code_challenge_methods_supported</c>, the list must contain <c>S256</c>.
-        /// <see cref="OAuth2Options.ClientAuthentication"/> is <see cref="ClientAuthenticationMethod.ClientSecretPost"/> when
+        /// <see cref="OAuth2OptionsBase.ClientAuthentication"/> is <see cref="ClientAuthenticationMethod.ClientSecretPost"/> when
         /// <c>token_endpoint_auth_methods_supported</c> lists <c>client_secret_post</c>, and
         /// <see cref="ClientAuthenticationMethod.ClientSecretBasic"/> otherwise, the default of the specification.
         /// </para>

@@ -12,9 +12,9 @@ namespace Polhem.OAuth2.UnitTests
         /// <param name="redirectUri">The redirect URI.</param>
         /// <param name="clientSecret">The client secret, or an empty string for none.</param>
         /// <returns>The options.</returns>
-        public static OAuth2Options Create(string providerName, string redirectUri, string clientSecret = "")
+        public static OAuth2OptionsBase Create(string providerName, string redirectUri, string clientSecret = "")
         {
-            OAuth2Options options = providerName switch
+            OAuth2OptionsBase options = providerName switch
             {
                 "Google" => new GoogleOAuth2Options(),
                 "Facebook" => new FacebookOAuth2Options(),

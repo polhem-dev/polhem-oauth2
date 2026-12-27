@@ -48,7 +48,7 @@ namespace Polhem.OAuth2.AspNet
         /// A client is already registered under <paramref name="clientName"/>, or the options are <see cref="OidcOAuth2Options"/>
         /// with the provider name of a client registered before but another issuer.
         /// </exception>
-        public static void RegisterClient(string clientName, OAuth2Options options, HttpClient? httpClient = null)
+        public static void RegisterClient(string clientName, OAuth2OptionsBase options, HttpClient? httpClient = null)
         {
             if (string.IsNullOrWhiteSpace(clientName))
                 throw new ArgumentException("The client name cannot be null, empty or white space.", nameof(clientName));

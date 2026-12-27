@@ -21,7 +21,7 @@ namespace Polhem.OAuth2
         /// <param name="httpClientFactory">Returns the HTTP client for a request to the provider, or null to use a shared instance.</param>
         /// <exception cref="ArgumentNullException"><paramref name="options"/> is null.</exception>
         /// <exception cref="ArgumentException">An endpoint of <paramref name="options"/> is not an absolute https URI without a fragment.</exception>
-        protected OAuth2Provider(OAuth2Options options, Func<HttpClient>? httpClientFactory)
+        protected OAuth2Provider(OAuth2OptionsBase options, Func<HttpClient>? httpClientFactory)
         {
             ArgumentNullException.ThrowIfNull(options);
             if (options.GetEndpointError() is { } error)
@@ -45,7 +45,7 @@ namespace Polhem.OAuth2
         /// <summary>
         /// Gets the OAuth2 options.
         /// </summary>
-        public OAuth2Options Options { get; }
+        public OAuth2OptionsBase Options { get; }
 
         /// <summary>
         /// Gets a value indicating whether the client secret is sent to the token endpoint even from a public client.
@@ -85,7 +85,7 @@ namespace Polhem.OAuth2
         /// <returns>The provider.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="options"/> is null.</exception>
         /// <exception cref="ArgumentException">An endpoint of <paramref name="options"/> is not an absolute https URI without a fragment.</exception>
-        public static OAuth2Provider Create(OAuth2Options options, HttpClient? httpClient)
+        public static OAuth2Provider Create(OAuth2OptionsBase options, HttpClient? httpClient)
         {
             return Create(options, HttpClientFactoryFor(httpClient));
         }
@@ -98,7 +98,7 @@ namespace Polhem.OAuth2
         /// <returns>The provider.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="options"/> is null.</exception>
         /// <exception cref="ArgumentException">An endpoint of <paramref name="options"/> is not an absolute https URI without a fragment.</exception>
-        public static OAuth2Provider Create(OAuth2Options options, Func<HttpClient>? httpClientFactory)
+        public static OAuth2Provider Create(OAuth2OptionsBase options, Func<HttpClient>? httpClientFactory)
         {
             ArgumentNullException.ThrowIfNull(options);
 
@@ -153,7 +153,7 @@ namespace Polhem.OAuth2
         }
 
         /// <summary>
-        /// Checks that <see cref="OAuth2Options.AuthorizationParameters"/> names no parameter that the library or the provider
+        /// Checks that <see cref="OAuth2OptionsBase.AuthorizationParameters"/> names no parameter that the library or the provider
         /// sets: those of <see cref="GetAuthorizationParameters"/> with PKCE, and the request object parameters of OpenID
         /// Connect Core 1.0, section 6, which would let a request object replace them. The client secret and the PKCE code
         /// verifier are refused as well, because the authorization URL passes through the browser. Names are compared
@@ -168,7 +168,7 @@ namespace Polhem.OAuth2
                 "request", "request_uri", "response_mode", "client_secret", "code_verifier"
             };
             return Options.AuthorizationParameters.Keys.FirstOrDefault(reserved.Contains) is { } name
-                ? $"{nameof(OAuth2Options.AuthorizationParameters)} cannot set '{name}', which the library sets itself."
+                ? $"{nameof(OAuth2OptionsBase.AuthorizationParameters)} cannot set '{name}', which the library sets itself."
                 : null;
         }
 
@@ -318,7 +318,7 @@ namespace Polhem.OAuth2
         }
 
         /// <summary>
-        /// Gets the client secret to send to the token endpoint. The default is <see cref="OAuth2Options.ClientSecret"/>.
+        /// Gets the client secret to send to the token endpoint. The default is <see cref="OAuth2OptionsBase.ClientSecret"/>.
         /// </summary>
         /// <returns>The client secret, or an empty string when none is sent.</returns>
         protected virtual string GetClientSecret()
@@ -344,7 +344,7 @@ namespace Polhem.OAuth2
         }
 
         /// <summary>
-        /// Gets the URL of the user information endpoint. The default is <see cref="OAuth2Options.UserInfoEndpoint"/>.
+        /// Gets the URL of the user information endpoint. The default is <see cref="OAuth2OptionsBase.UserInfoEndpoint"/>.
         /// </summary>
         /// <returns>The user information URL.</returns>
         protected virtual string GetUserInfoUrl()

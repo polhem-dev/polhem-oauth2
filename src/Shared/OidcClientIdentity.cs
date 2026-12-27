@@ -40,7 +40,7 @@ namespace Polhem.OAuth2
         /// <param name="clientName">The name the client is registered under.</param>
         /// <param name="options">The options of the client.</param>
         /// <returns>The identity, or null when the options are not <see cref="OidcOAuth2Options"/>.</returns>
-        public static OidcClientIdentity? From(string clientName, OAuth2Options options)
+        public static OidcClientIdentity? From(string clientName, OAuth2OptionsBase options)
         {
             if (options is not OidcOAuth2Options oidc)
                 return null;

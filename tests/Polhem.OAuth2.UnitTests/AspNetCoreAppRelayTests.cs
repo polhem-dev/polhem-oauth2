@@ -48,7 +48,7 @@ namespace Polhem.OAuth2.UnitTests
         }
 
         [Theory]
-        [DisplayName("AddOAuth2AppRelay accepts the application redirect URIs that OAuth2Options.IsAppRedirectUri accepts")]
+        [DisplayName("AddOAuth2AppRelay accepts the application redirect URIs that OAuth2OptionsBase.IsAppRedirectUri accepts")]
         [InlineData("https://app.example.com/signin")]
         [InlineData("com.example.app:/signin?source=app")]
         [InlineData("msauth://com.example.app/2jmj7l5rSw0yVb%2FvlWAYkK%2FYBwk%3D")]
@@ -56,7 +56,7 @@ namespace Polhem.OAuth2.UnitTests
         [InlineData("fb1234567890://authorize")]
         public void AddOAuth2AppRelay_AppRedirectUri_IsAccepted(string appRedirectUri)
         {
-            Assert.True(OAuth2Options.IsAppRedirectUri(appRedirectUri));
+            Assert.True(OAuth2OptionsBase.IsAppRedirectUri(appRedirectUri));
 
             new ServiceCollection().AddOAuth2AppRelay(options => options.AppRedirectUris.Add(appRedirectUri));
         }

@@ -17,7 +17,7 @@ namespace Polhem.OAuth2
         /// <param name="httpClientFactory">Returns the HTTP client for a request to the provider, or null to use a shared instance.</param>
         /// <exception cref="ArgumentNullException"><paramref name="options"/> is null.</exception>
         /// <exception cref="ArgumentException">An endpoint of <paramref name="options"/> is not an absolute https URI without a fragment.</exception>
-        protected OpenIdConnectProvider(OAuth2Options options, Func<HttpClient>? httpClientFactory)
+        protected OpenIdConnectProvider(OAuth2OptionsBase options, Func<HttpClient>? httpClientFactory)
             : base(options, httpClientFactory)
         {
         }

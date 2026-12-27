@@ -35,23 +35,23 @@ namespace Polhem.OAuth2.UnitTests
 
         [Theory]
         [DisplayName("Create rejects an endpoint that is not an absolute https URI, or that has a fragment")]
-        [InlineData(nameof(OAuth2Options.AuthorizationEndpoint), "http://accounts.google.com/o/oauth2/v2/auth")]
-        [InlineData(nameof(OAuth2Options.TokenEndpoint), "http://oauth2.googleapis.com/token")]
-        [InlineData(nameof(OAuth2Options.UserInfoEndpoint), "/userinfo")]
-        [InlineData(nameof(OAuth2Options.TokenEndpoint), "")]
-        [InlineData(nameof(OAuth2Options.AuthorizationEndpoint), "https://accounts.google.com/o/oauth2/v2/auth#fragment")]
-        [InlineData(nameof(OAuth2Options.AuthorizationEndpoint), "https://accounts.google.com/o/oauth2/v2/auth?prompt=consent#fragment")]
-        [InlineData(nameof(OAuth2Options.TokenEndpoint), "https://oauth2.googleapis.com/token#")]
-        [InlineData(nameof(OAuth2Options.UserInfoEndpoint), "https://openidconnect.googleapis.com/v1/userinfo#fragment")]
+        [InlineData(nameof(OAuth2OptionsBase.AuthorizationEndpoint), "http://accounts.google.com/o/oauth2/v2/auth")]
+        [InlineData(nameof(OAuth2OptionsBase.TokenEndpoint), "http://oauth2.googleapis.com/token")]
+        [InlineData(nameof(OAuth2OptionsBase.UserInfoEndpoint), "/userinfo")]
+        [InlineData(nameof(OAuth2OptionsBase.TokenEndpoint), "")]
+        [InlineData(nameof(OAuth2OptionsBase.AuthorizationEndpoint), "https://accounts.google.com/o/oauth2/v2/auth#fragment")]
+        [InlineData(nameof(OAuth2OptionsBase.AuthorizationEndpoint), "https://accounts.google.com/o/oauth2/v2/auth?prompt=consent#fragment")]
+        [InlineData(nameof(OAuth2OptionsBase.TokenEndpoint), "https://oauth2.googleapis.com/token#")]
+        [InlineData(nameof(OAuth2OptionsBase.UserInfoEndpoint), "https://openidconnect.googleapis.com/v1/userinfo#fragment")]
         public void Create_InsecureEndpoint_ThrowsArgumentException(string endpointName, string endpoint)
         {
             var options = new GoogleOAuth2Options();
             switch (endpointName)
             {
-                case nameof(OAuth2Options.AuthorizationEndpoint):
+                case nameof(OAuth2OptionsBase.AuthorizationEndpoint):
                     options.AuthorizationEndpoint = endpoint;
                     break;
-                case nameof(OAuth2Options.TokenEndpoint):
+                case nameof(OAuth2OptionsBase.TokenEndpoint):
                     options.TokenEndpoint = endpoint;
                     break;
                 default:
@@ -784,7 +784,7 @@ namespace Polhem.OAuth2.UnitTests
             Assert.StartsWith("Contoso Billing Service v2 [prod] Polhem.OAuth2/", Assert.Single(handler.Requests).Header("User-Agent"), StringComparison.Ordinal);
         }
 
-        private static OAuth2Options CreateOptions(string providerName, string clientSecret = "")
+        private static OAuth2OptionsBase CreateOptions(string providerName, string clientSecret = "")
         {
             return TestOptions.Create(providerName, RedirectUri, clientSecret);
         }
@@ -797,7 +797,7 @@ namespace Polhem.OAuth2.UnitTests
         // A provider whose client secret cannot be produced, as when the platform cannot sign the one of Apple.
         private sealed class UnsignableSecretProvider : OAuth2Provider
         {
-            public UnsignableSecretProvider(OAuth2Options options)
+            public UnsignableSecretProvider(OAuth2OptionsBase options)
                 : base(options, httpClientFactory: null)
             {
             }

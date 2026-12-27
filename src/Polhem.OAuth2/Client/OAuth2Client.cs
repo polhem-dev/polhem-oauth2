@@ -41,19 +41,19 @@ namespace Polhem.OAuth2
         /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. For
         /// <see cref="AppleOAuth2Options"/>, also: neither the private key with its key ID and team ID nor a client secret is
         /// set, the private key is not valid, or a user information endpoint is set.
-        /// Also: <see cref="OAuth2Options.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
+        /// Also: <see cref="OAuth2OptionsBase.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
         /// parameter that the library or the provider sets.
         /// </exception>
-        public OAuth2Client(OAuth2Options options, HttpClient? httpClient = null) : this(options, httpClient, publicClient: false)
+        public OAuth2Client(OAuth2OptionsBase options, HttpClient? httpClient = null) : this(options, httpClient, publicClient: false)
         {
         }
 
-        internal OAuth2Client(OAuth2Options options, HttpClient? httpClient, bool publicClient, bool appRedirectUri = false)
+        internal OAuth2Client(OAuth2OptionsBase options, HttpClient? httpClient, bool publicClient, bool appRedirectUri = false)
             : this(options, OAuth2Provider.HttpClientFactoryFor(httpClient), publicClient, appRedirectUri)
         {
         }
 
-        private OAuth2Client(OAuth2Options options, Func<HttpClient>? httpClientFactory, bool publicClient, bool appRedirectUri)
+        private OAuth2Client(OAuth2OptionsBase options, Func<HttpClient>? httpClientFactory, bool publicClient, bool appRedirectUri)
         {
             ArgumentNullException.ThrowIfNull(options);
 
@@ -106,10 +106,10 @@ namespace Polhem.OAuth2
         /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. For
         /// <see cref="AppleOAuth2Options"/>, also: neither the private key with its key ID and team ID nor a client secret is
         /// set, the private key is not valid, or a user information endpoint is set.
-        /// Also: <see cref="OAuth2Options.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
+        /// Also: <see cref="OAuth2OptionsBase.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
         /// parameter that the library or the provider sets.
         /// </exception>
-        public static OAuth2Client Create(OAuth2Options options, Func<HttpClient> httpClientFactory)
+        public static OAuth2Client Create(OAuth2OptionsBase options, Func<HttpClient> httpClientFactory)
         {
             ArgumentNullException.ThrowIfNull(httpClientFactory);
 

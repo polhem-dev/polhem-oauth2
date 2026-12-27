@@ -6,13 +6,13 @@ namespace Polhem.OAuth2
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <see cref="OAuth2Options.RedirectUri"/> must be an <c>http</c> URI whose host is <c>localhost</c> or a loopback address,
+    /// <see cref="OAuth2OptionsBase.RedirectUri"/> must be an <c>http</c> URI whose host is <c>localhost</c> or a loopback address,
     /// such as <c>http://127.0.0.1:53682/callback</c>, and it must be registered with the provider. Port 0 picks a free port
     /// for each sign-in, which only works with providers that accept any loopback port.
     /// </para>
     /// <para>
     /// A client secret distributed with a desktop application can be extracted from it, so it cannot be kept confidential.
-    /// For that reason the client always uses PKCE, whatever <see cref="OAuth2Options.UsePkce"/> is set to, and sends a
+    /// For that reason the client always uses PKCE, whatever <see cref="OAuth2OptionsBase.UsePkce"/> is set to, and sends a
     /// client secret that is set only to a provider that requires one from a public client, which at present is Google and LINE.
     /// </para>
     /// <para>The options are copied when the client is created, so later changes to them have no effect.</para>
@@ -37,10 +37,10 @@ namespace Polhem.OAuth2
         /// empty, or an endpoint is not an absolute https URI without a fragment. For <see cref="OidcOAuth2Options"/>, also: the provider name is empty, the
         /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. The options
         /// are <see cref="AppleOAuth2Options"/>, which only a web client can sign in with.
-        /// Also: <see cref="OAuth2Options.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
+        /// Also: <see cref="OAuth2OptionsBase.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
         /// parameter that the library or the provider sets.
         /// </exception>
-        public LoopbackOAuth2Client(OAuth2Options options, HttpClient? httpClient = null)
+        public LoopbackOAuth2Client(OAuth2OptionsBase options, HttpClient? httpClient = null)
         {
             ArgumentNullException.ThrowIfNull(options);
 

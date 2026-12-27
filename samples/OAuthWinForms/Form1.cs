@@ -38,7 +38,7 @@ namespace OAuthWinForms
             }
         }
 
-        private void Register(string name, OAuth2Options options)
+        private void Register(string name, OAuth2OptionsBase options)
         {
             try
             {

@@ -11,13 +11,13 @@ namespace Polhem.OAuth2
     /// returns the URI the provider redirected to. With .NET MAUI it returns <c>WebAuthenticatorResult.CallbackUri</c>.
     /// </para>
     /// <para>
-    /// <see cref="OAuth2Options.RedirectUri"/> must be an absolute https URI or a custom scheme URI, such as
+    /// <see cref="OAuth2OptionsBase.RedirectUri"/> must be an absolute https URI or a custom scheme URI, such as
     /// <c>com.example.app:/oauth2redirect</c>, without a fragment, and it must be registered with the provider. Which forms a
     /// provider accepts depends on the provider and the platform (ADR-006).
     /// </para>
     /// <para>
     /// A client secret distributed with an application can be extracted from it, so it cannot be kept confidential. For that
-    /// reason the client always uses PKCE, whatever <see cref="OAuth2Options.UsePkce"/> is set to, and sends a client secret
+    /// reason the client always uses PKCE, whatever <see cref="OAuth2OptionsBase.UsePkce"/> is set to, and sends a client secret
     /// that is set only to a provider that requires one from a public client, as <see cref="LoopbackOAuth2Client"/> does.
     /// </para>
     /// <para>
@@ -49,11 +49,11 @@ namespace Polhem.OAuth2
         /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. The options
         /// are <see cref="AppleOAuth2Options"/>, which only a web client can sign in with, or <see cref="GitHubOAuth2Options"/>,
         /// which an application signs in with through its own back end.
-        /// Also: <see cref="OAuth2Options.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
+        /// Also: <see cref="OAuth2OptionsBase.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
         /// parameter that the library or the provider sets.
         /// </exception>
         public AppOAuth2Client(
-            OAuth2Options options, Func<Uri, Uri, CancellationToken, Task<Uri>> authenticate, HttpClient? httpClient = null)
+            OAuth2OptionsBase options, Func<Uri, Uri, CancellationToken, Task<Uri>> authenticate, HttpClient? httpClient = null)
         {
             ArgumentNullException.ThrowIfNull(options);
             ArgumentNullException.ThrowIfNull(authenticate);

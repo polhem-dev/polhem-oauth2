@@ -3,7 +3,7 @@ namespace Polhem.OAuth2
     /// <summary>
     /// OAuth2 options for Okta. Setting <see cref="Domain"/> and <see cref="AuthorizationServerId"/> fills in the endpoints.
     /// </summary>
-    public sealed class OktaOAuth2Options : OAuth2Options
+    public sealed class OktaOAuth2Options : OAuth2OptionsBase
     {
         private string _domain = string.Empty;
         private string _authorizationServerId = "default";

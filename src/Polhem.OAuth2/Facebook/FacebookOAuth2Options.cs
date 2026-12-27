@@ -3,7 +3,7 @@ namespace Polhem.OAuth2
     /// <summary>
     /// OAuth2 options preset with the Facebook endpoints and scopes.
     /// </summary>
-    public sealed class FacebookOAuth2Options : OAuth2Options
+    public sealed class FacebookOAuth2Options : OAuth2OptionsBase
     {
         // Meta retires each Graph API version on a published date, listed at
         // https://developers.facebook.com/docs/graph-api/changelog/versions. All three endpoints use the same version.

@@ -3,7 +3,7 @@ namespace Polhem.OAuth2
     /// <summary>
     /// OAuth2 options preset with the Google endpoints and scopes.
     /// </summary>
-    public sealed class GoogleOAuth2Options : OAuth2Options
+    public sealed class GoogleOAuth2Options : OAuth2OptionsBase
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="GoogleOAuth2Options"/> class.

@@ -7,7 +7,7 @@ namespace OAuthSamples
     /// </summary>
     public sealed class OAuthClientEntry
     {
-        internal OAuthClientEntry(string providerName, OAuth2Options options)
+        internal OAuthClientEntry(string providerName, OAuth2OptionsBase options)
         {
             ProviderName = providerName;
             Options = options;
@@ -22,6 +22,6 @@ namespace OAuthSamples
         /// <summary>
         /// Gets the options that the provider's shared fields and the client type section produced together.
         /// </summary>
-        public OAuth2Options Options { get; }
+        public OAuth2OptionsBase Options { get; }
     }
 }

@@ -445,7 +445,7 @@ namespace Polhem.OAuth2.UnitTests
             Assert.IsType<TaskCanceledException>(result.Exception);
         }
 
-        private static OAuth2Options CreateOptions(string providerName, string clientSecret = "", string redirectUri = RedirectUri)
+        private static OAuth2OptionsBase CreateOptions(string providerName, string clientSecret = "", string redirectUri = RedirectUri)
         {
             return TestOptions.Create(providerName, redirectUri, clientSecret);
         }

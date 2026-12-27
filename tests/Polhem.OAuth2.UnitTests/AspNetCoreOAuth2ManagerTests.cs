@@ -557,9 +557,9 @@ namespace Polhem.OAuth2.UnitTests
             return services.BuildServiceProvider().GetRequiredService<OAuth2Manager>();
         }
 
-        private static OAuth2Options CreateOptions(string clientName)
+        private static OAuth2OptionsBase CreateOptions(string clientName)
         {
-            OAuth2Options options = clientName switch
+            OAuth2OptionsBase options = clientName switch
             {
                 "Line" => new LineOAuth2Options(),
                 "Apple" => new AppleOAuth2Options { ClientSecret = "signed" },

@@ -3,7 +3,7 @@ namespace Polhem.OAuth2
     /// <summary>
     /// OAuth2 options preset with the Microsoft Entra ID endpoints and scopes.
     /// </summary>
-    public sealed class AzureOAuth2Options : OAuth2Options
+    public sealed class AzureOAuth2Options : OAuth2OptionsBase
     {
         private const string DefaultTenant = "common";
 
