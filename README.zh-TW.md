@@ -33,6 +33,7 @@
 | [GitHub](docs/zh-TW/providers/github.md) | OAuth2 | 直連或經由後端中轉 | 只能經由後端中轉 | 只能經由後端 | 可以 |
 | [Apple](docs/zh-TW/providers/apple.md) | OAuth2 + OIDC | 只能經由後端中轉 | 只能經由後端中轉 | 只能經由後端 | 可以 |
 | [其他任何 OIDC provider](docs/zh-TW/providers/openid-connect.md)，例如 Keycloak 或 GitLab | OAuth2 + OIDC | provider 接受公開 client 時可直連，或經由後端中轉 | 直連或經由後端中轉 | provider 允許時可直連 | 可以 |
+| [其他任何 OAuth2 provider](docs/zh-TW/providers/other-oauth2.md)，例如 Bitbucket Cloud | OAuth2 | provider 允許時可直連，或經由後端中轉 | provider 允許時可直連，或經由後端中轉 | provider 允許時可直連 | 可以 |
 
 「經由後端中轉」是指應用程式經由自己的 ASP.NET Core 後端登入；有後端的應用程式一律這樣登入，見[有後端的應用程式](docs/zh-TW/guides/separate-back-end.md)。
 每個帳號的文件說明要在 provider 後台登記什麼，以及實測過的結果。

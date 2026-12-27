@@ -12,6 +12,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 > from 2.0.0. Reference the packages with a range that stays within one minor version, for example `[1.4,1.5)`, rather
 > than `1.*`. The policy and its reasons are in [ADR-010](docs/adr/adr-010-breaking-changes-in-1-x-minors.md).
 
+## [Unreleased]
+
+Details and migration steps: [docs/en/changelogs/1.8.0.md](docs/en/changelogs/1.8.0.md)
+
+- `OAuth2Options` signs in with any OAuth2 provider that has no OpenID Connect, such as Bitbucket Cloud, with a function that maps its user (ADR-013).
+- **Breaking:** The abstract base of every options type is renamed from `OAuth2Options` to `OAuth2OptionsBase`; recompile, and upgrade the core and web packages together.
+
 ## [1.7.1] - 2026-12-23
 
 Details: [docs/en/changelogs/1.7.1.md](docs/en/changelogs/1.7.1.md)

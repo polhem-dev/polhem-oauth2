@@ -18,3 +18,4 @@
 | [ADR-010](adr-010-breaking-changes-in-1-x-minors.zh-TW.md) | 1.x 的 minor 版本可以含破壞性變更，嚴格的語意化版本從 2.0 開始 |
 | [ADR-011](adr-011-back-end-signs-in.zh-TW.md) | 應用程式有後端時由後端登入，桌面應用程式也一樣 |
 | [ADR-012](adr-012-browser-sign-in.zh-TW.md) | 在瀏覽器裡執行的 .NET 透過 popup 登入；Google 換 code 需要 secret，改走 token flow |
+| [ADR-013](adr-013-any-oauth2-provider.zh-TW.md) | 以一個 options 型別加上對應函式登入任何 OAuth2 provider，不開放繼承 |

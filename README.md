@@ -33,6 +33,7 @@ OIDC ID token, which the library checks or reads the user from; "OAuth2" means t
 | [GitHub](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/github.md) | OAuth2 | Directly or through the back end | Through the back end only | Only with a back end | Yes |
 | [Apple](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/apple.md) | OAuth2 + OIDC | Through the back end only | Through the back end only | Only with a back end | Yes |
 | [Any other OIDC provider](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/openid-connect.md), such as Keycloak or GitLab | OAuth2 + OIDC | Directly when the provider accepts a public client, or through the back end | Directly or through the back end | Directly when the provider allows it | Yes |
+| [Any other OAuth2 provider](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/providers/other-oauth2.md), such as Bitbucket Cloud | OAuth2 | Directly when the provider allows it, or through the back end | Directly when the provider allows it, or through the back end | Directly when the provider allows it | Yes |
 
 "Through the back end" means that the application signs in through its own ASP.NET Core back end, which an application
 with a back end always does: see

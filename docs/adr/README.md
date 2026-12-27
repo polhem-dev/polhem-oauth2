@@ -18,3 +18,4 @@ Each record explains a design decision in Polhem.OAuth2 and the reasons behind i
 | [ADR-010](adr-010-breaking-changes-in-1-x-minors.md) | Allow breaking changes in 1.x minor versions, and start strict semantic versioning at 2.0 |
 | [ADR-011](adr-011-back-end-signs-in.md) | When an application has a back end, the back end signs in, desktop applications included |
 | [ADR-012](adr-012-browser-sign-in.md) | Sign in from .NET running in the browser through a popup, with Google's token flow where the code exchange needs a secret |
+| [ADR-013](adr-013-any-oauth2-provider.md) | Sign in with any OAuth2 provider through one options type and a mapping function, without opening the providers to inheritance |
