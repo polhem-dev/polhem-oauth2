@@ -44,7 +44,8 @@ builder.Services.AddOAuth2Client("Bitbucket", bitbucket);
 | `RequiresClientSecret` | 否，預設 `false` | 表示 provider 即使搭配 PKCE，也拒絕不帶 client secret 的 token 請求 |
 
 - 有專用 options 的 provider 名稱（例如 `Google`、`GitHub`）不論大小寫都會被拒絕。網頁套件也會拒絕同名、但 token 端點不同的
-  第二個 client，以及與 `OidcOAuth2Options` 的 client 同名的情況。
+  第二個 client，以及與 `OidcOAuth2Options` 的 client 同名的情況。同名的
+  client 還必須對應同一批帳號的同一種 ID，這點函式庫無法檢查。
 - `Scopes` 預設是空的，此時授權請求不帶 `scope` 參數。Bitbucket Cloud 的權限來自 OAuth consumer 的設定，所以範例沒有設定
   scope；請在 consumer 開啟讀取帳號的權限。
 - state、PKCE、`https` 端點與 token 類型的檢查和其他 provider 相同，這個型別沒有任何 option 能關掉檢查。`UsePkce` 與其他共用的
@@ -56,10 +57,12 @@ builder.Services.AddOAuth2Client("Bitbucket", bitbucket);
   空白時，登入會失敗並回報 `OAuth2Exception`。
 - 選填欄位用 `TryGetProperty` 讀取。`GetProperty` 找不到欄位時擲出 `KeyNotFoundException`，它不會成為失敗結果，而是視為對應程式的
   錯誤直接往外拋。
-- `GetString` 只能讀 JSON 字串與 null。數字 ID 請用 `GetRawText()`，或用 `GetInt64()` 再以 invariant culture 轉成字串。
+- `GetString` 只能讀 JSON 字串與 null。數字 ID 請用 `GetInt64().ToString(CultureInfo.InvariantCulture)`。不要用
+  `GetRawText()` 讀 ID：它會把 JSON 的 null 變成文字 `null`，不算空的，收到這種回應的人會共用同一個帳號。
 - 多個登入可能同時呼叫 `MapUser` 與 `PrepareUserInfoRequest`，不要在裡面修改共用狀態。
-- `PrepareUserInfoRequest` 不可以換掉請求的 URI，因為 access token 會送到沒檢查過的位址；換掉時登入會擲出
-  `InvalidOperationException`。固定的 query 請寫在 `UserInfoEndpoint`。
+- `PrepareUserInfoRequest` 不可以換掉請求的 URI，也不可以設定 `Host` 標頭，因為 access token 會送到沒檢查過的伺服器；這樣做時登入會擲出
+  `InvalidOperationException`。固定的 query 請寫在 `UserInfoEndpoint`。不要傳入 `async` lambda：它在第一個
+  `await` 之後的修改不會被檢查，也可能來不及生效。
 
 ## 桌面與主控台應用程式
 

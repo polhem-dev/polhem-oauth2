@@ -387,7 +387,7 @@ namespace Polhem.OAuth2.UnitTests
             OAuth2Manager.RegisterClient(NewClientName(), CreateOAuth2Options(providerName));
 
             string second = NewClientName();
-            var otherEndpoint = CreateOAuth2Options(providerName);
+            var otherEndpoint = CreateOAuth2Options(providerName + " ");
             otherEndpoint.TokenEndpoint = "https://other.example.com/token";
             var exception = Assert.Throws<InvalidOperationException>(() => OAuth2Manager.RegisterClient(second, otherEndpoint));
             Assert.Contains(first, exception.Message, StringComparison.Ordinal);

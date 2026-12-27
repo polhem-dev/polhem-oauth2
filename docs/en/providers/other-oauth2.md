@@ -46,6 +46,7 @@ builder.Services.AddOAuth2Client("Bitbucket", bitbucket);
 
 - The name of a provider with options of its own, such as `Google` or `GitHub`, is refused in any case. The web packages also
   refuse a second client with the same name and another token endpoint, or the same name as an `OidcOAuth2Options` client.
+  Clients that share a name must also map the same ID of the same accounts, which the library cannot check.
 - `Scopes` is empty by default, and the authorization request then has no `scope` parameter. Bitbucket Cloud takes the
   permissions from the settings of the OAuth consumer, so the example sets none; give the consumer the permission to read the
   account.
@@ -59,11 +60,13 @@ builder.Services.AddOAuth2Client("Bitbucket", bitbucket);
   change hands. A sign-in whose `UserId` is null, empty or white space fails with an `OAuth2Exception`.
 - Read an optional field with `TryGetProperty`. `GetProperty` throws `KeyNotFoundException` for a missing field, which is not a
   failed result but propagates to the caller, as an error of the mapping.
-- `GetString` reads only JSON strings and null. For a numeric ID, use `GetRawText()`, or `GetInt64()` with the invariant
-  culture.
+- `GetString` reads only JSON strings and null. For a numeric ID, use `GetInt64().ToString(CultureInfo.InvariantCulture)`. Do not
+  use `GetRawText()` for an ID: it turns a JSON null into the text `null`, which is not empty, and everyone with that response
+  would share one account.
 - Several sign-ins can call `MapUser` and `PrepareUserInfoRequest` at the same time, so do not change shared state in them.
-- `PrepareUserInfoRequest` must not replace the request URI, because the access token would go to an address that was not
-  checked; the sign-in then throws an `InvalidOperationException`. Put a fixed query in `UserInfoEndpoint`.
+- `PrepareUserInfoRequest` must not replace the request URI or set the `Host` header, because the access token would go to a server
+  that was not checked; the sign-in then throws an `InvalidOperationException`. Put a fixed query in `UserInfoEndpoint`.
+  Do not pass an `async` lambda: what it changes after its first `await` is not checked, and may come too late.
 
 ## Desktop and console applications
 

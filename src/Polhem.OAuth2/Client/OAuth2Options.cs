@@ -39,7 +39,8 @@ namespace Polhem.OAuth2
         /// providers can be the same value for different people. Give each provider of an application a name of its own, and
         /// keep the name once users have signed in with it. The name of a provider that the library supports with options of
         /// its own, such as <c>Google</c>, is refused whatever its case, and the web packages refuse two clients with the same
-        /// name and different token endpoints, or the same name as a client of <see cref="OidcOAuth2Options"/>.
+        /// name and different token endpoints, or the same name as a client of <see cref="OidcOAuth2Options"/>. Clients that share
+        /// a name must also map the same ID of the same accounts, which the web packages cannot check.
         /// </remarks>
         public string ProviderName { get; set; } = string.Empty;
 
@@ -52,6 +53,8 @@ namespace Polhem.OAuth2
         /// The sign-in fails with an <see cref="OAuth2Exception"/> when the function returns null or a user whose
         /// <see cref="UserInfo.UserId"/> is null, empty or white space, because an empty ID would give different people the
         /// same account. Map an ID that identifies the account for good, not a user name or an email address that can change.
+        /// Do not map it with <see cref="JsonElement.GetRawText"/>, which returns the text <c>null</c> for a JSON null, so the ID
+        /// would not be empty. For a numeric ID use <see cref="JsonElement.GetInt64"/>, which throws for a null.
         /// </para>
         /// <para>
         /// An <see cref="OAuth2Exception"/> or a <see cref="JsonException"/> that the function throws becomes a failed result.
@@ -74,12 +77,13 @@ namespace Polhem.OAuth2
         /// <remarks>
         /// <para>
         /// The access token is already set on the request. The action must not replace
-        /// <see cref="HttpRequestMessage.RequestUri"/>, or an <see cref="InvalidOperationException"/> propagates to the caller
-        /// and nothing is sent, because the access token would go to an address that was not checked. Put a fixed query in
+        /// <see cref="HttpRequestMessage.RequestUri"/> or set the <c>Host</c> header, or an <see cref="InvalidOperationException"/> propagates to the caller
+        /// and nothing is sent, because the access token would go to a server that was not checked. Put a fixed query in
         /// <see cref="OAuth2OptionsBase.UserInfoEndpoint"/> instead.
         /// </para>
         /// <para>
-        /// The action must finish its changes before it returns. Several sign-ins can call it at the same time, each with a
+        /// The action must finish its changes before it returns, so it must not be an <c>async</c> lambda: what one changes after
+        /// its first <c>await</c> is not checked, and may come too late. Several sign-ins can call it at the same time, each with a
         /// request of its own.
         /// </para>
         /// </remarks>

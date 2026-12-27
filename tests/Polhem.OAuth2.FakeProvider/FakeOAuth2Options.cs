@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Polhem.OAuth2.FakeProvider
 {
     /// <summary>
@@ -26,7 +28,7 @@ namespace Polhem.OAuth2.FakeProvider
                 UserInfoEndpoint = prefix + "/account",
                 PrepareUserInfoRequest = request => request.Method = HttpMethod.Post,
                 MapUser = user => new UserInfo(
-                    user.GetProperty("account_id").GetRawText(),
+                    user.GetProperty("account_id").GetInt64().ToString(CultureInfo.InvariantCulture),
                     user.TryGetProperty("display_name", out var name) ? name.GetString() : null,
                     user.TryGetProperty("contact", out var contact) && contact.TryGetProperty("address", out var address) ? address.GetString() : null,
                     user.GetRawText())

@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -34,6 +35,7 @@ namespace Polhem.OAuth2.UnitTests
         [InlineData("Google")]
         [InlineData("github")]
         [InlineData("line")]
+        [InlineData(" Google ")]
         public void Constructor_InvalidProviderName_ThrowsArgumentException(string? providerName)
         {
             var options = TestOptions.CreateOAuth2(RedirectUri);
@@ -270,6 +272,19 @@ namespace Polhem.OAuth2.UnitTests
         }
 
         [Fact]
+        [DisplayName("PrepareUserInfoRequest cannot set the Host header, which decides whose certificate is accepted")]
+        public async Task PrepareUserInfoRequest_SetsHost_ThrowsWithoutSending()
+        {
+            var options = TestOptions.CreateOAuth2(RedirectUri);
+            options.PrepareUserInfoRequest = request => request.Headers.Host = "attacker.example.com";
+            var handler = new StubHttpMessageHandler().Respond(HttpStatusCode.OK, TokenJson);
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => CompleteAsync(new OAuth2Client(options, handler.CreateClient())));
+
+            Assert.Single(handler.Requests);
+        }
+
+        [Fact]
         [DisplayName("An ID token in the response is returned without being read, whatever it holds")]
         public async Task CompleteAuthorizationAsync_IdToken_IsPassedOnUnchecked()
         {
@@ -310,7 +325,7 @@ namespace Polhem.OAuth2.UnitTests
                 request.Headers.Add("X-GitHub-Api-Version", GitHubOAuth2Provider.ApiVersion);
             };
             options.MapUser = user => new UserInfo(
-                user.GetProperty("id").GetRawText(),
+                user.GetProperty("id").GetInt64().ToString(CultureInfo.InvariantCulture),
                 ReadOptional(user, "name") ?? ReadOptional(user, "login"),
                 ReadOptional(user, "email"),
                 user.GetRawText());

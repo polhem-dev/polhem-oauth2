@@ -530,7 +530,7 @@ namespace Polhem.OAuth2.UnitTests
             services.AddOAuth2Client("oidc", CreateOidcOptions("Keycloak", "https://idp.example.com"));
 
             var otherEndpoint = TestOptions.CreateOAuth2(RedirectUri);
-            otherEndpoint.ProviderName = "EXAMPLE";
+            otherEndpoint.ProviderName = "EXAMPLE ";
             otherEndpoint.TokenEndpoint = "https://other.example.com/token";
             var exception = Assert.Throws<InvalidOperationException>(() => services.AddOAuth2Client("second", otherEndpoint));
             Assert.Contains("'first'", exception.Message, StringComparison.Ordinal);

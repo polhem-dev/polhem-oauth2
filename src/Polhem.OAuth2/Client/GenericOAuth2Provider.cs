@@ -43,7 +43,7 @@ namespace Polhem.OAuth2
         }
 
         /// <inheritdoc/>
-        /// <exception cref="InvalidOperationException">The action of the options replaced the request URI.</exception>
+        /// <exception cref="InvalidOperationException">The action of the options replaced the request URI or set the Host header.</exception>
         protected override void PrepareUserInfoRequest(HttpRequestMessage request)
         {
             if (_options.PrepareUserInfoRequest is not { } prepare)
@@ -51,11 +51,12 @@ namespace Polhem.OAuth2
 
             var endpoint = request.RequestUri;
             prepare(request);
+            // The Host header also decides which name the certificate of the server must have.
             // The reference is compared, because Uri equality ignores some differences, such as the user information.
-            if (!ReferenceEquals(request.RequestUri, endpoint))
+            if (!ReferenceEquals(request.RequestUri, endpoint) || request.Headers.Host is not null)
             {
                 throw new InvalidOperationException(
-                    $"{nameof(OAuth2Options.PrepareUserInfoRequest)} of {ProviderName} must not change the request URI, because the access token would go to an address that was not checked. "
+                    $"{nameof(OAuth2Options.PrepareUserInfoRequest)} of {ProviderName} must not change the request URI or the Host header, because the access token would go to a server that was not checked. "
                     + $"Set {nameof(OAuth2OptionsBase.UserInfoEndpoint)} instead.");
             }
         }

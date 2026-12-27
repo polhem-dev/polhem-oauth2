@@ -51,12 +51,13 @@ OAuth2OptionsBase (abstract, constructor private protected)
    sign-in with an `OAuth2Exception`. Otherwise different people would share one account.
 2. **Errors of the mapping propagate.** An `OAuth2Exception` or a `JsonException` of the mapping becomes a failed result, as
    ADR-003 describes. Any other exception, such as `KeyNotFoundException`, is an error of the application.
-3. **The request URI stays.** When `PrepareUserInfoRequest` replaces it, an `InvalidOperationException` is thrown and nothing is
-   sent, because the access token would go to an address that was not checked.
+3. **The request URI stays.** When `PrepareUserInfoRequest` replaces it, or sets the `Host` header, an `InvalidOperationException` is thrown and nothing is
+   sent, because the access token would go to a server that was not checked. An `async` lambda escapes this
+   check after its first `await`; the documentation says not to use one.
 4. **`RequiresClientSecret`** makes `LoopbackOAuth2Client` send the client secret, as it does for GitHub and LINE (ADR-004), and
    makes `AppOAuth2Client` refuse the options, because a mobile or browser application cannot keep a secret.
 5. **One name, one provider.** The names of the built-in providers are refused, and the web packages refuse two clients with one
-   provider name and different providers. The token endpoint stands for an OAuth2 provider. A client of `OAuth2Options` and
+   provider name and different providers. Case and surrounding white space do not count. The token endpoint stands for an OAuth2 provider. A client of `OAuth2Options` and
    one of `OidcOAuth2Options` never share a name, even for the same provider, because the mapped ID need not be the `sub` claim.
 6. **An ID token is only passed on.** It is not checked and does not identify the user. A provider that has one belongs to
    `OidcOAuth2Options`.
@@ -85,7 +86,7 @@ OAuth2OptionsBase (abstract, constructor private protected)
   address and the LINE email address, which comes from the ID token.
 - The fake provider of the tests has a plain OAuth2 mode: it refuses a request with a `scope` parameter, returns no ID token, and
   answers only a POST for the user, with field names of its own. On 2026-12-27 a direct and a relayed sign-in to it succeeded on
-  an iOS 27.0 simulator and an Android 15 emulator, and a popup sign-in in Chromium, Firefox and WebKit. The Windows and
-  Mac Catalyst device tests were not run.
+  an iOS 27.0 simulator and an Android 15 emulator, and a popup sign-in in Chromium, Firefox and WebKit. On Mac Catalyst the
+  unit tests passed, but no sign-in was run. The Windows device tests were not run.
 - No sign-in to a real OAuth2 provider has been recorded yet. The endpoints and the fields of Bitbucket Cloud in the
   documentation come from Atlassian's documentation and API description.

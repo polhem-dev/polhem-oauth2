@@ -58,8 +58,8 @@ namespace Polhem.OAuth2
         /// <returns>The error, or null when the two clients do not conflict.</returns>
         public string? GetConflictError(ProviderIdentity other)
         {
-            // The names are compared ignoring case, as a database that stores them may do.
-            if (!string.Equals(ProviderName, other.ProviderName, StringComparison.OrdinalIgnoreCase) || IsSameProvider(other))
+            // The names are compared ignoring case and the white space around them, as a database that stores them may do.
+            if (!string.Equals(ProviderName.Trim(), other.ProviderName.Trim(), StringComparison.OrdinalIgnoreCase) || IsSameProvider(other))
                 return null;
             return $"The OAuth2 clients '{other.ClientName}' and '{ClientName}' sign in with different providers under the "
                 + $"same provider name '{ProviderName}'. A user is identified by the provider name together with the user ID, so give "

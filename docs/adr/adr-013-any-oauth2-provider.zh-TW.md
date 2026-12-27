@@ -45,12 +45,12 @@ OAuth2OptionsBase（抽象，建構子為 private protected）
    否則不同的人會共用同一個帳號。
 2. **對應函式的錯誤往外拋。** 對應函式擲出的 `OAuth2Exception` 或 `JsonException` 依 ADR-003 成為失敗結果；其他例外（例如
    `KeyNotFoundException`）是應用程式的錯誤。
-3. **請求的 URI 不變。** `PrepareUserInfoRequest` 換掉它時會擲出 `InvalidOperationException`，而且不送出請求，因為 access token
-   會送到沒檢查過的位址。
+3. **請求的 URI 不變。** `PrepareUserInfoRequest` 換掉它或設定 `Host` 標頭時會擲出 `InvalidOperationException`，而且不送出請求，因為 access token
+   會送到沒檢查過的伺服器。`async` lambda 在第一個 `await` 之後會避開這項檢查，文件說明不要使用。
 4. **`RequiresClientSecret`** 讓 `LoopbackOAuth2Client` 送出 client secret，和 GitHub、LINE 的做法相同（ADR-004）；`AppOAuth2Client`
    則拒絕這組 options，因為行動應用程式與瀏覽器應用程式都無法保密 secret。
 5. **一個名稱只對應一家 provider。** 內建 provider 的名稱會被拒絕；兩個 client 的 provider 名稱相同、provider 卻不同時，網頁套件也會
-   拒絕。OAuth2 provider 以 token 端點代表。`OAuth2Options` 與 `OidcOAuth2Options` 的 client 一律不能同名，即使是同一家 provider，
+   拒絕。名稱的大小寫與前後空白不計。OAuth2 provider 以 token 端點代表。`OAuth2Options` 與 `OidcOAuth2Options` 的 client 一律不能同名，即使是同一家 provider，
    因為對應出來的 ID 不一定是 `sub` claim。
 6. **ID token 只轉交。** 不檢查，也不用來識別使用者。有 ID token 的 provider 應該使用 `OidcOAuth2Options`。
 7. **沒有設定就不送 scope。** `Scopes` 預設是空的，此時請求不帶 `scope` 參數。`AuthorizationParameters` 拒絕 `scope` 這個名稱，
@@ -75,5 +75,5 @@ OAuth2OptionsBase（抽象，建構子為 private protected）
   GitHub 查詢未公開 email 的第二次請求，以及取自 ID token 的 LINE email。
 - 測試用的 fake provider 有純 OAuth2 模式：拒絕帶有 `scope` 參數的請求、不回傳 ID token，使用者資訊只接受 POST，並使用自己的欄位名稱。
   2026-12-27 在 iOS 27.0 模擬器與 Android 15 模擬器上，直連與經由後端中轉的登入都成功；在 Chromium、Firefox 與 WebKit 上，popup
-  登入也成功。Windows 與 Mac Catalyst 的裝置測試沒有執行。
+  登入也成功。Mac Catalyst 上單元測試通過，但沒有執行登入；Windows 的裝置測試沒有執行。
 - 還沒有實際登入真實 OAuth2 provider 的紀錄。文件裡 Bitbucket Cloud 的端點與欄位取自 Atlassian 的文件與 API 描述。
