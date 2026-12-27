@@ -10,12 +10,13 @@ Polhem.OAuth2、Polhem.OAuth2.AspNet、Polhem.OAuth2.AspNetCore 與 Polhem.OAuth
 > 從 2.0.0 起，版號依循[語意化版本](https://semver.org/lang/zh-TW/)。參照這些套件時，請使用限制在一個 minor 版本內的範圍，
 > 例如 `[1.4,1.5)`，而不是 `1.*`。這項政策與它的理由見 [ADR-010](docs/adr/adr-010-breaking-changes-in-1-x-minors.zh-TW.md)。
 
-## [Unreleased]
+## [1.8.0] - 2026-12-27
 
 詳細內容與遷移步驟：[docs/zh-TW/changelogs/1.8.0.md](docs/zh-TW/changelogs/1.8.0.md)
 
 - `OAuth2Options` 可登入任何沒有 OpenID Connect 的 OAuth2 provider，例如 Bitbucket Cloud，並以一個函式對應它的使用者（ADR-013）。
 - **破壞性：** 所有 options 型別的抽象基底由 `OAuth2Options` 改名為 `OAuth2OptionsBase`；請重新編譯，並一起升級核心與網頁套件。
+- Polhem.OAuth2.Wasm：瀏覽器載入不了套件的 `popup.js` 之後，不必重新整理頁面就能再次登入，失敗那次的 popup 也會關閉。
 
 ## [1.7.1] - 2026-12-23
 
