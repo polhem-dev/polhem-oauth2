@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reflection;
 using Polhem.OAuth2.FakeProvider;
 
@@ -33,10 +34,27 @@ internal static class FakeProvider
         return options;
     }
 
+    /// <summary>
+    /// Creates the options of the plain OAuth2 mode, which has no OpenID Connect.
+    /// </summary>
+    public static OAuth2Options CreateOAuth2Options(string clientId, string redirectUri)
+    {
+        var origin = Origin ?? throw new InvalidOperationException("The fake provider is not configured.");
+        return FakeOAuth2Options.Create(origin.GetLeftPart(UriPartial.Authority), clientId, redirectUri);
+    }
+
     public static Uri GetUri(string pathAndQuery)
     {
         var origin = Origin ?? throw new InvalidOperationException("The fake provider is not configured.");
         return new Uri(origin, pathAndQuery);
+    }
+
+    public static bool IsKnownOAuth2Account(UserInfo? user)
+    {
+        return user is not null
+            && user.UserId == FakeProviderValues.OAuth2AccountId.ToString(CultureInfo.InvariantCulture)
+            && user.UserName == FakeProviderValues.UserName
+            && user.Email == FakeProviderValues.Email;
     }
 
     public static bool IsKnownUser(UserInfo? user)

@@ -74,6 +74,26 @@ namespace Polhem.OAuth2.FakeProvider
         /// </summary>
         public const string OidcPath = "/oidc";
 
+        /// <summary>
+        /// The client name of the relay's web client for the plain OAuth2 mode, which <c>OAuth2Options</c> signs in with.
+        /// </summary>
+        public const string OAuth2RelayClientName = "FakeOAuth2";
+
+        /// <summary>
+        /// The provider name of the plain OAuth2 mode.
+        /// </summary>
+        public const string OAuth2ProviderName = "Fake OAuth2";
+
+        /// <summary>
+        /// The path under which the fake provider is an OAuth2 provider without OpenID Connect.
+        /// </summary>
+        public const string OAuth2Path = "/oauth2";
+
+        /// <summary>
+        /// The numeric account ID under <c>/oauth2</c>.
+        /// </summary>
+        public const long OAuth2AccountId = 7654321;
+
         public const string UserId = "fake-user-1";
         public const string UserName = "Fake User";
         public const string Email = "fake.user@example.com";

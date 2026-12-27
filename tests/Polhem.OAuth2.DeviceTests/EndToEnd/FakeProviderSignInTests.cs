@@ -96,6 +96,30 @@ public class FakeProviderSignInTests
         Assert.Equal(FakeProviderValues.Email, user.RootElement.GetProperty("email").GetString());
     }
 
+    [AppSignInFact]
+    [DisplayName("A direct sign-in to an OAuth2 provider without OpenID Connect returns the user that the options map")]
+    public async Task AppSignIn_FakeOAuth2_ReturnsMappedUser()
+    {
+        var options = FakeProvider.CreateOAuth2Options(FakeProviderValues.ClientId, FakeProviderValues.AppRedirectUri);
+
+        var result = await new AppOAuth2Client(options, AuthenticateAsync).SignInAsync().WithTimeout();
+
+        Assert.True(result.IsSuccess, result.Exception?.ToString());
+        Assert.Equal(FakeProviderValues.OAuth2ProviderName, result.ProviderName);
+        Assert.True(FakeProvider.IsKnownOAuth2Account(result.UserInfo));
+    }
+
+    [AppSignInFact]
+    [DisplayName("A relayed sign-in to an OAuth2 provider without OpenID Connect returns the user that the options map")]
+    public async Task RelaySignIn_FakeOAuth2_RedeemsMappedUser()
+    {
+        using var user = await RelaySignInAsync(FakeProviderValues.OAuth2RelayClientName);
+
+        Assert.Equal(FakeProviderValues.OAuth2AccountId.ToString(CultureInfo.InvariantCulture), user.RootElement.GetProperty("userId").GetString());
+        Assert.Equal(FakeProviderValues.UserName, user.RootElement.GetProperty("userName").GetString());
+        Assert.Equal(FakeProviderValues.Email, user.RootElement.GetProperty("email").GetString());
+    }
+
     private static async Task<JsonDocument> RelaySignInAsync(string clientName)
     {
         string verifier = Base64Url.Encode(RandomNumberGenerator.GetBytes(32));
@@ -146,6 +170,18 @@ public class FakeProviderSignInTests
 
         Assert.True(result.IsSuccess, result.Exception?.ToString());
         Assert.True(FakeProvider.IsKnownUser(result.UserInfo));
+    }
+
+    [LoopbackSignInFact]
+    [DisplayName("A loopback sign-in to an OAuth2 provider without OpenID Connect returns the user that the options map")]
+    public async Task LoopbackSignIn_FakeOAuth2_ReturnsMappedUser()
+    {
+        var options = FakeProvider.CreateOAuth2Options(FakeProviderValues.ClientId, "http://127.0.0.1:0/callback");
+
+        var result = await new LoopbackOAuth2Client(options).SignInAsync().WithTimeout();
+
+        Assert.True(result.IsSuccess, result.Exception?.ToString());
+        Assert.True(FakeProvider.IsKnownOAuth2Account(result.UserInfo));
     }
 
     [LoopbackSignInFact]

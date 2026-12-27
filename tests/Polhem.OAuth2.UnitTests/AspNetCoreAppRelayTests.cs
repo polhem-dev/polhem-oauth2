@@ -281,6 +281,24 @@ namespace Polhem.OAuth2.UnitTests
         }
 
         [Fact]
+        [DisplayName("A relayed sign-in returns the user that the back end put in the result, such as one with an email address it read itself")]
+        public async Task CreateAppRedirectUrlAsync_ReplacedUser_RedeemsReplacedUser()
+        {
+            var (manager, _) = CreateManager(SuccessfulProvider());
+            var (verifier, challenge) = CreateChallenge();
+            var start = StartRelayedSignIn(manager, AppRedirectUri, challenge);
+            var context = AspNetCoreTestContext.Create("?code=abc&state=" + start.State, start.Cookie);
+            var result = await manager.CompleteAuthorizationAsync(context);
+            var user = new UserInfo(result.UserInfo!.UserId, result.UserInfo.UserName, "read-later@example.com", result.UserInfo.RawJson);
+
+            string? url = await manager.CreateAppRedirectUrlAsync(context, AuthorizationResult.Success(result.ProviderName!, result.Token!, user));
+
+            var redeemed = await manager.RedeemAppCodeAsync("Google", LoopbackTestHttp.GetQueryValue(url!, "code")!, verifier);
+            Assert.Equal("user-1", redeemed?.UserId);
+            Assert.Equal("read-later@example.com", redeemed?.Email);
+        }
+
+        [Fact]
         [DisplayName("TryRedirectToAppAuthorization rejects a null HTTP context")]
         public void TryRedirectToAppAuthorization_NullContext_ThrowsArgumentNullException()
         {

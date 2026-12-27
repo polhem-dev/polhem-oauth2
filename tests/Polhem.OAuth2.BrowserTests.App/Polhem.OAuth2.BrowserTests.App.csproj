@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <Compile Include="..\Polhem.OAuth2.FakeProvider\FakeProviderValues.cs" Link="FakeProviderValues.cs" />
+    <Compile Include="..\Polhem.OAuth2.FakeProvider\FakeOAuth2Options.cs" Link="FakeOAuth2Options.cs" />
   </ItemGroup>
 
 </Project>
