@@ -1,8 +1,9 @@
 namespace Polhem.OAuth2
 {
     /// <summary>
-    /// The base class for OAuth2 options: the client credentials, the redirect URI and the provider endpoints. Each supported
-    /// provider has its own derived type.
+    /// The base class for OAuth2 options: the client credentials, the redirect URI and the provider endpoints. Common providers
+    /// have a derived type each, <see cref="OidcOAuth2Options"/> is for any other OpenID Connect provider, and
+    /// <see cref="OAuth2Options"/> for any other OAuth2 provider.
     /// </summary>
     /// <remarks>
     /// Only this package derives from the class, so the options of an application always select one of its providers.
@@ -51,7 +52,8 @@ namespace Polhem.OAuth2
         public string RedirectUri { get; set; } = string.Empty;
 
         /// <summary>
-        /// Gets or sets the scopes to request.
+        /// Gets or sets the scopes to request. They are joined with spaces, as RFC 6749, section 3.3, defines. For a provider that
+        /// separates scopes with another character, write the whole list as one element, such as <c>read,profile</c>.
         /// </summary>
         public string[] Scopes { get; set; } = new[] { "openid", "email", "profile" };
 

@@ -19,10 +19,6 @@ namespace Polhem.OAuth2
     {
         private const string OpenIdScope = "openid";
 
-        // The provider names of the dedicated providers. Constructor_NameOfEachDedicatedProvider_ThrowsArgumentException in
-        // OidcOAuth2ProviderTests creates options of every other options type of the library and checks that its name is refused.
-        private static readonly string[] s_dedicatedProviderNames = { "Google", "Facebook", "LINE", "Azure", "Auth0", "Okta", "GitHub", "Apple" };
-
         /// <summary>
         /// Initializes a new instance of the <see cref="OidcOAuth2Options"/> class.
         /// </summary>
@@ -41,7 +37,7 @@ namespace Polhem.OAuth2
         /// providers can be the same value for different people. Give each OpenID Connect provider of an application a name
         /// of its own, and keep the name once users have signed in with it. The name of a provider that the library supports
         /// with options of its own, such as <c>Google</c>, is refused whatever its case, and the web packages refuse two clients
-        /// with the same name and different issuers.
+        /// with the same name and different issuers, or the same name as a client of <see cref="OAuth2Options"/>.
         /// </remarks>
         public string ProviderName { get; set; } = string.Empty;
 
@@ -132,17 +128,6 @@ namespace Polhem.OAuth2
                 if (Scopes is null || !Scopes.Any(scope => scope is not null && scope.Split(' ').Contains(OpenIdScope, StringComparer.Ordinal)))
                     return $"{nameof(Scopes)} must contain '{OpenIdScope}' when {nameof(UserInfoEndpoint)} is empty, because the user is read from the ID token.";
             }
-            return null;
-        }
-
-        // Checked when the provider is created rather than with the endpoints, so that FromDiscoveryAsync can check the
-        // endpoints of options that the caller names afterwards.
-        internal string? GetProviderNameError()
-        {
-            if (string.IsNullOrWhiteSpace(ProviderName))
-                return $"{nameof(ProviderName)} is required. Give each OpenID Connect provider a name of its own, such as Keycloak, because a user is identified by the provider name together with the user ID.";
-            if (s_dedicatedProviderNames.Contains(ProviderName, StringComparer.OrdinalIgnoreCase))
-                return $"{nameof(ProviderName)} cannot be '{ProviderName}', the name of a provider that the library supports with options of its own. A user is identified by the provider name together with the user ID, so give this provider a name of its own.";
             return null;
         }
 

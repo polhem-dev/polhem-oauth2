@@ -128,6 +128,38 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Equal("from-fragment", Assert.Single(handler.Requests).FormValue("code"));
         }
 
+        [Fact]
+        [DisplayName("SignInAsync signs in with the options of any OAuth2 provider and keeps a client secret that is set to itself")]
+        public async Task SignInAsync_OAuth2Options_ReturnsMappedUserWithoutSendingSecret()
+        {
+            var handler = new StubHttpMessageHandler()
+                .Respond(HttpStatusCode.OK, """{"access_token":"access"}""")
+                .Respond(HttpStatusCode.OK, """{"account_id":"a-1","display_name":"Ada"}""");
+            var browser = new FakeAuthenticator("?code=abc&state={state}");
+            var client = new AppOAuth2Client(TestOptions.CreateOAuth2(RedirectUri, "secret"), browser.AuthenticateAsync, handler.CreateClient());
+
+            var result = await client.SignInAsync();
+
+            Assert.True(result.IsSuccess, result.Exception?.ToString());
+            Assert.Equal("Example", result.ProviderName);
+            Assert.Equal("a-1", result.UserInfo.UserId);
+            Assert.Null(handler.Requests[0].FormValue("client_secret"));
+            Assert.Null(handler.Requests[0].Authorization);
+            Assert.NotNull(handler.Requests[0].FormValue("code_verifier"));
+        }
+
+        [Fact]
+        [DisplayName("The constructor refuses OAuth2 options that require the client secret and points to the back-end relay")]
+        public void Constructor_OAuth2OptionsRequireClientSecret_ThrowsArgumentException()
+        {
+            var options = TestOptions.CreateOAuth2(RedirectUri, "secret");
+            options.RequiresClientSecret = true;
+
+            var exception = Assert.Throws<ArgumentException>(() => new AppOAuth2Client(options, (_, _, _) => Task.FromResult(new Uri(RedirectUri))));
+
+            Assert.Contains("back-end relay", exception.Message, StringComparison.Ordinal);
+        }
+
         [Theory]
         [DisplayName("SignInAsync fails with OAuth2Exception for another state, a provider error or a missing code")]
         [InlineData("?code=abc&state=forged")]

@@ -46,7 +46,9 @@ namespace Polhem.OAuth2
         /// <exception cref="ArgumentException">
         /// The redirect URI is not an absolute https URI or custom scheme URI without a fragment, the client ID is empty, a
         /// scope is empty, or an endpoint is not an absolute https URI without a fragment. For <see cref="OidcOAuth2Options"/>, also: the provider name is empty, the
-        /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. The options
+        /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. For
+        /// <see cref="OAuth2Options"/>, also: the provider name or the user mapping is missing, or
+        /// <see cref="OAuth2Options.RequiresClientSecret"/> is true. The options
         /// are <see cref="AppleOAuth2Options"/>, which only a web client can sign in with, or <see cref="GitHubOAuth2Options"/>,
         /// which an application signs in with through its own back end.
         /// Also: <see cref="OAuth2OptionsBase.AuthorizationParameters"/> is null, has an empty name or a null value, or names a

@@ -13,7 +13,8 @@ namespace Polhem.OAuth2
     /// <para>
     /// A client secret distributed with a desktop application can be extracted from it, so it cannot be kept confidential.
     /// For that reason the client always uses PKCE, whatever <see cref="OAuth2OptionsBase.UsePkce"/> is set to, and sends a
-    /// client secret that is set only to a provider that requires one from a public client, which at present is Google and LINE.
+    /// client secret that is set only to a provider that requires one from a public client: Google, LINE,
+    /// GitHub, and <see cref="OAuth2Options"/> with <see cref="OAuth2Options.RequiresClientSecret"/>.
     /// </para>
     /// <para>The options are copied when the client is created, so later changes to them have no effect.</para>
     /// </remarks>
@@ -35,7 +36,8 @@ namespace Polhem.OAuth2
         /// <exception cref="ArgumentException">
         /// The redirect URI is not an absolute http URI on localhost or a loopback address, the client ID is empty, a scope is
         /// empty, or an endpoint is not an absolute https URI without a fragment. For <see cref="OidcOAuth2Options"/>, also: the provider name is empty, the
-        /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. The options
+        /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. For
+        /// <see cref="OAuth2Options"/>, also: the provider name or the user mapping is missing. The options
         /// are <see cref="AppleOAuth2Options"/>, which only a web client can sign in with.
         /// Also: <see cref="OAuth2OptionsBase.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
         /// parameter that the library or the provider sets.

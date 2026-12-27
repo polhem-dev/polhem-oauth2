@@ -26,7 +26,8 @@ namespace Polhem.OAuth2
         }
 
         /// <summary>
-        /// Gets the user identifier issued by the provider, or null if the response does not include one.
+        /// Gets the user identifier issued by the provider, or null if the response does not include one. A sign-in with
+        /// <see cref="OAuth2Options"/> fails instead of returning a user without one.
         /// </summary>
         public string? UserId { get; }
 

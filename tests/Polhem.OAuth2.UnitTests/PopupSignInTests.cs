@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Net;
 using Polhem.OAuth2.Wasm;
 
 namespace Polhem.OAuth2.UnitTests
@@ -111,6 +112,28 @@ namespace Polhem.OAuth2.UnitTests
 
             Assert.False(result.IsSuccess);
             Assert.IsType<PopupBlockedException>(result.Exception);
+        }
+
+        [Fact]
+        [DisplayName("The options of any OAuth2 provider sign in through the popup")]
+        public async Task SignInAsync_OAuth2Options_ReturnsMappedUser()
+        {
+            var handler = new StubHttpMessageHandler()
+                .Respond(HttpStatusCode.OK, """{"access_token":"access"}""")
+                .Respond(HttpStatusCode.OK, """{"account_id":"a-1","display_name":"Ada"}""");
+            var window = new FakePopupWindow();
+            var client = new AppOAuth2Client(
+                TestOptions.CreateOAuth2(s_redirect.AbsoluteUri),
+                (authorization, redirect, token) => PopupSignIn.AuthenticateAsync(() => window, authorization, redirect, token),
+                handler.CreateClient());
+
+            var signIn = client.SignInAsync();
+            string state = LoopbackTestHttp.GetQueryValue(window.NavigatedTo!.AbsoluteUri, "state")!;
+            window.Complete($"{s_redirect}?code=xyz&state={state}");
+            var result = await signIn;
+
+            Assert.True(result.IsSuccess, result.Exception?.ToString());
+            Assert.Equal("a-1", result.UserInfo.UserId);
         }
 
         [Fact]
