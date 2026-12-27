@@ -2,6 +2,9 @@
   "name": "polhem-oauth2-website",
   "private": true,
   "description": "The Polhem.OAuth2 documentation website. The documents come from docs/ at the repository root and the API reference from the XML documentation comments under src/; scripts/sync-docs.mjs and scripts/sync-api.mjs write them in before every start and build.",
+  "workspaces": [
+    "domutils-compat"
+  ],
   "scripts": {
     "sync": "node scripts/sync-docs.mjs && bash scripts/run-docfx.sh && node scripts/sync-api.mjs",
     "start": "npm run sync && docusaurus start",
@@ -27,7 +30,19 @@
     "node": "^20.19.0 || >=22.12.0"
   },
   "overrides": {
+    "cheerio": {
+      "domutils": "^4.1.2"
+    },
+    "cheerio-select": {
+      "domutils": "^4.1.2"
+    },
+    "css-select": {
+      "domutils": "^4.1.2"
+    },
     "css-what": "^8.1.0",
+    "htmlparser2": {
+      "domutils": "^4.1.2"
+    },
     "parse5": "^8.1.1",
     "serialize-javascript": "^7.1.3",
     "tinypool": "^2.1.2",
