@@ -15,7 +15,8 @@ library was not tested.
 
 ## Options
 
-This example is for a web application and Bitbucket Cloud:
+This example is for a web application and Bitbucket Cloud. Its endpoints and fields come from Atlassian's documentation; a sign-in
+to Bitbucket Cloud was not tested. `OAuth2Options` itself was tested with the OAuth2 API of GitLab.com:
 
 ```csharp
 var bitbucket = new OAuth2Options

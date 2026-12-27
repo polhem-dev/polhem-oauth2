@@ -88,5 +88,9 @@ OAuth2OptionsBase (abstract, constructor private protected)
   answers only a POST for the user, with field names of its own. On 2026-12-27 a direct and a relayed sign-in to it succeeded on
   an iOS 27.0 simulator and an Android 15 emulator, and a popup sign-in in Chromium, Firefox and WebKit. On Mac Catalyst the
   unit tests passed, but no sign-in was run. The Windows device tests were not run.
-- No sign-in to a real OAuth2 provider has been recorded yet. The endpoints and the fields of Bitbucket Cloud in the
-  documentation come from Atlassian's documentation and API description.
+- On 2026-12-27 one GitLab.com application, not confidential and with one account, signed in through the loopback client with
+  `OidcOAuth2Options` and with `OAuth2Options`. GitLab.com supports both, so the results can be compared. `OAuth2Options` asked for the
+  scope `read_user` only, got no ID token, and mapped the numeric `id` of `/api/v4/user`. Both sign-ins used PKCE and no client
+  secret, on a random port, and both refreshed. The user ID, the name and the email address were the same.
+- No provider without OpenID Connect was signed in to. The endpoints and the fields of Bitbucket Cloud in the documentation come
+  from Atlassian's documentation and API description.

@@ -76,4 +76,8 @@ OAuth2OptionsBase（抽象，建構子為 private protected）
 - 測試用的 fake provider 有純 OAuth2 模式：拒絕帶有 `scope` 參數的請求、不回傳 ID token，使用者資訊只接受 POST，並使用自己的欄位名稱。
   2026-12-27 在 iOS 27.0 模擬器與 Android 15 模擬器上，直連與經由後端中轉的登入都成功；在 Chromium、Firefox 與 WebKit 上，popup
   登入也成功。Mac Catalyst 上單元測試通過，但沒有執行登入；Windows 的裝置測試沒有執行。
-- 還沒有實際登入真實 OAuth2 provider 的紀錄。文件裡 Bitbucket Cloud 的端點與欄位取自 Atlassian 的文件與 API 描述。
+- 2026-12-27 以同一個 GitLab.com application（非 confidential）與同一個帳號，透過 loopback client 分別用 `OidcOAuth2Options` 與
+  `OAuth2Options` 登入。GitLab.com 兩者都支援，所以結果可以互相比對。`OAuth2Options` 只要求 `read_user` scope，沒有收到 ID token，
+  並對應 `/api/v4/user` 的數字欄位 `id`。兩次登入都使用 PKCE、不帶 client secret、使用隨機 port，也都能更新 token。使用者 ID、名稱與
+  email 都相同。
+- 沒有實際登入過不支援 OpenID Connect 的 provider。文件裡 Bitbucket Cloud 的端點與欄位取自 Atlassian 的文件與 API 描述。

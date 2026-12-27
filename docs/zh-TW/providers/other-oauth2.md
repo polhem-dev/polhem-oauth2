@@ -14,7 +14,8 @@
 
 ## Options
 
-以下以網頁應用程式與 Bitbucket Cloud 為例：
+以下以網頁應用程式與 Bitbucket Cloud 為例。端點與欄位取自 Atlassian 的文件，沒有實際登入過 Bitbucket Cloud；`OAuth2Options` 本身
+則以 GitLab.com 的 OAuth2 API 實測過：
 
 ```csharp
 var bitbucket = new OAuth2Options
