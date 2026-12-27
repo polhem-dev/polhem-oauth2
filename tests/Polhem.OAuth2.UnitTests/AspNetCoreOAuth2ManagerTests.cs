@@ -520,6 +520,54 @@ namespace Polhem.OAuth2.UnitTests
                 () => services.AddOAuth2ClientWithHttpClientFactory("third", CreateOidcOptions("Keycloak", "https://other.example.com"), _ => new HttpClient()));
         }
 
+        [Fact]
+        [DisplayName("AddOAuth2Client rejects OAuth2 options that share a provider name with another token endpoint or with OpenID Connect options")]
+        public void AddOAuth2Client_OAuth2NameOfAnotherProvider_ThrowsInvalidOperationException()
+        {
+            var services = new ServiceCollection();
+            services.AddOAuth2Client("first", TestOptions.CreateOAuth2(RedirectUri));
+            services.AddOAuth2Client("same token endpoint", TestOptions.CreateOAuth2(RedirectUri));
+            services.AddOAuth2Client("oidc", CreateOidcOptions("Keycloak", "https://idp.example.com"));
+
+            var otherEndpoint = TestOptions.CreateOAuth2(RedirectUri);
+            otherEndpoint.ProviderName = "EXAMPLE";
+            otherEndpoint.TokenEndpoint = "https://other.example.com/token";
+            var exception = Assert.Throws<InvalidOperationException>(() => services.AddOAuth2Client("second", otherEndpoint));
+            Assert.Contains("'first'", exception.Message, StringComparison.Ordinal);
+            Assert.Throws<InvalidOperationException>(
+                () => services.AddOAuth2ClientWithHttpClientFactory("third", otherEndpoint, _ => new HttpClient()));
+
+            // Another kind of options conflicts even for the same token endpoint, in either order.
+            var sameNameAsOidc = TestOptions.CreateOAuth2(RedirectUri);
+            sameNameAsOidc.ProviderName = "Keycloak";
+            sameNameAsOidc.TokenEndpoint = "https://idp.example.com/token";
+            Assert.Throws<InvalidOperationException>(() => services.AddOAuth2Client("fourth", sameNameAsOidc));
+            var oidc = CreateOidcOptions("Example", "https://oauth2.example.com");
+            oidc.Issuer = string.Empty;
+            Assert.Throws<InvalidOperationException>(() => services.AddOAuth2Client("fifth", oidc));
+        }
+
+        [Fact]
+        [DisplayName("A web sign-in with the options of any OAuth2 provider returns the mapped user and sends the client secret")]
+        public async Task CompleteAuthorizationAsync_OAuth2Options_ReturnsMappedUser()
+        {
+            var handler = new StubHttpMessageHandler()
+                .Respond(HttpStatusCode.OK, """{"access_token":"access"}""")
+                .Respond(HttpStatusCode.OK, """{"account_id":"a-1","display_name":"Ada"}""");
+            var services = new ServiceCollection();
+            services.AddOAuth2Client("Example", TestOptions.CreateOAuth2(RedirectUri, "secret"), handler.CreateClient());
+            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            var manager = services.BuildServiceProvider().GetRequiredService<OAuth2Manager>();
+            var signIn = StartSignIn(manager, "Example");
+
+            var result = await manager.CompleteAuthorizationAsync(AspNetCoreTestContext.Create($"?code=abc&state={signIn.State}", signIn.Cookie));
+
+            Assert.True(result.IsSuccess, result.Exception?.ToString());
+            Assert.Equal("Example", result.ProviderName);
+            Assert.Equal("a-1", result.UserInfo.UserId);
+            Assert.Equal("secret", handler.Requests[0].FormValue("client_secret"));
+        }
+
         private static OidcOAuth2Options CreateOidcOptions(string providerName, string issuer)
         {
             return new OidcOAuth2Options

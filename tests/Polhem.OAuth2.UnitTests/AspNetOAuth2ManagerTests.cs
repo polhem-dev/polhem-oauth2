@@ -376,6 +376,54 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Null(OAuth2Manager.GetClient(second));
         }
 
+        [Fact]
+        [DisplayName("RegisterClient rejects OAuth2 options that share a provider name with another token endpoint or with OpenID Connect options")]
+        public void RegisterClient_OAuth2NameOfAnotherProvider_ThrowsInvalidOperationException()
+        {
+            // The registry is static, so the provider names are unique to this test.
+            string providerName = "Example " + NewClientName();
+            string first = NewClientName();
+            OAuth2Manager.RegisterClient(first, CreateOAuth2Options(providerName));
+            OAuth2Manager.RegisterClient(NewClientName(), CreateOAuth2Options(providerName));
+
+            string second = NewClientName();
+            var otherEndpoint = CreateOAuth2Options(providerName);
+            otherEndpoint.TokenEndpoint = "https://other.example.com/token";
+            var exception = Assert.Throws<InvalidOperationException>(() => OAuth2Manager.RegisterClient(second, otherEndpoint));
+            Assert.Contains(first, exception.Message, StringComparison.Ordinal);
+            Assert.Null(OAuth2Manager.GetClient(second));
+
+            // Another kind of options conflicts even for the same token endpoint.
+            var oidc = CreateOidcOptions(providerName, "https://oauth2.example.com");
+            oidc.Issuer = string.Empty;
+            Assert.Throws<InvalidOperationException>(() => OAuth2Manager.RegisterClient(second, oidc));
+        }
+
+        [Fact]
+        [DisplayName("A web sign-in with the options of any OAuth2 provider returns the mapped user and sends the client secret")]
+        public async Task CompleteAuthorizationAsync_OAuth2Options_ReturnsMappedUser()
+        {
+            var handler = new StubHttpMessageHandler()
+                .Respond(HttpStatusCode.OK, """{"access_token":"access"}""")
+                .Respond(HttpStatusCode.OK, """{"account_id":"a-1","display_name":"Ada"}""");
+            string clientName = NewClientName();
+            OAuth2Manager.RegisterClient(clientName, CreateOAuth2Options("Example " + clientName), handler.CreateClient());
+            var signIn = StartSignIn(clientName);
+
+            var result = await OAuth2Manager.CompleteAuthorizationAsync(new FakeHttpContext($"code=abc&state={signIn.State}", signIn.Cookie));
+
+            Assert.True(result.IsSuccess, result.Exception?.ToString());
+            Assert.Equal("a-1", result.UserInfo.UserId);
+            Assert.Equal("secret", handler.Requests[0].FormValue("client_secret"));
+        }
+
+        private static OAuth2Options CreateOAuth2Options(string providerName)
+        {
+            var options = TestOptions.CreateOAuth2(RedirectUri, "secret");
+            options.ProviderName = providerName;
+            return options;
+        }
+
         private static OidcOAuth2Options CreateOidcOptions(string providerName, string issuer)
         {
             return new OidcOAuth2Options
