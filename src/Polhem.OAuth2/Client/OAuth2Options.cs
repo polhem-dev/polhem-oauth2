@@ -1,251 +1,119 @@
+using System.Text.Json;
+
 namespace Polhem.OAuth2
 {
     /// <summary>
-    /// The base class for OAuth2 options: the client credentials, the redirect URI and the provider endpoints. Each supported
-    /// provider has its own derived type.
+    /// OAuth2 options for any provider that supports the authorization code flow of OAuth 2.0 but not OpenID Connect, such as
+    /// Bitbucket Cloud. Name the provider with <see cref="ProviderName"/>, set its three endpoints, and map its user
+    /// information with <see cref="MapUser"/>.
     /// </summary>
     /// <remarks>
-    /// Only this package derives from the class, so the options of an application always select one of its providers.
+    /// <para>
+    /// Use <see cref="OidcOAuth2Options"/> for a provider that supports OpenID Connect, which needs no mapping and checks the
+    /// ID token. These options do not check an ID token: one that the token endpoint returns is only passed on as
+    /// <see cref="TokenResponse.IdToken"/>.
+    /// </para>
+    /// <para>
+    /// The state, PKCE, the https endpoints and the token type are checked as for every other provider. Whether a provider
+    /// accepts the redirect URI of a loopback, .NET MAUI or browser client, and a client without a secret, depends on the
+    /// rules of that provider.
+    /// </para>
     /// </remarks>
-    public abstract class OAuth2Options
+    public sealed class OAuth2Options : OAuth2OptionsBase
     {
-        // Schemes an application redirect URI cannot use. Uri reports the scheme in lower case.
-        private static readonly HashSet<string> s_nonAppSchemes =
-            new([Uri.UriSchemeHttp, "javascript", "data", Uri.UriSchemeFile], StringComparer.Ordinal);
-
-        private protected OAuth2Options()
+        /// <summary>
+        /// Initializes a new instance of the <see cref="OAuth2Options"/> class. It requests no scope until
+        /// <see cref="OAuth2OptionsBase.Scopes"/> is set, and the authorization request then has no <c>scope</c> parameter.
+        /// </summary>
+        public OAuth2Options()
         {
+            Scopes = Array.Empty<string>();
         }
 
         /// <summary>
-        /// Gets or sets the client ID that identifies the application to the provider. It is required.
-        /// </summary>
-        public string ClientId { get; set; } = string.Empty;
-
-        /// <summary>
-        /// Gets or sets the client secret that authenticates the application to the provider.
-        /// </summary>
-        /// <remarks>Keep this value out of source control and logs.</remarks>
-        public string ClientSecret { get; set; } = string.Empty;
-
-        /// <summary>
-        /// Gets or sets how the client secret is sent to the token endpoint. The default is
-        /// <see cref="ClientAuthenticationMethod.ClientSecretPost"/>.
+        /// Gets or sets the provider name, such as <c>Bitbucket</c>, which <see cref="OAuth2Client.ProviderName"/> and
+        /// <see cref="AuthorizationResult.ProviderName"/> report and error messages use. It is required, and has no default.
         /// </summary>
         /// <remarks>
-        /// It applies whenever the client secret is sent: by <see cref="OAuth2Client"/>, and by a public client for a provider
-        /// that requires the secret from one. Set <see cref="ClientAuthenticationMethod.ClientSecretBasic"/> for an application
-        /// that the provider registered for <c>client_secret_basic</c>, which Okta assigns to a web application by default.
+        /// A user is identified by <see cref="UserInfo.UserId"/> together with the provider name, and the user IDs of two
+        /// providers can be the same value for different people. Give each provider of an application a name of its own, and
+        /// keep the name once users have signed in with it. The name of a provider that the library supports with options of
+        /// its own, such as <c>Google</c>, is refused whatever its case, and the web packages refuse two clients with the same
+        /// name and different token endpoints, or the same name as a client of <see cref="OidcOAuth2Options"/>. Clients that share
+        /// a name must also map the same ID of the same accounts, which the web packages cannot check.
         /// </remarks>
-        public ClientAuthenticationMethod ClientAuthentication { get; set; } = ClientAuthenticationMethod.ClientSecretPost;
+        public string ProviderName { get; set; } = string.Empty;
 
         /// <summary>
-        /// Gets or sets the URI the provider sends the user back to after sign-in. It is required, and must match a redirect URI
-        /// registered with the provider.
-        /// </summary>
-        /// <remarks>
-        /// <see cref="OAuth2Client"/> requires an absolute http or https URI, and <see cref="LoopbackOAuth2Client"/> an http URI
-        /// on a loopback address. <see cref="AppOAuth2Client"/> requires an absolute https URI or a custom scheme URI, such as
-        /// <c>com.example.app:/oauth2redirect</c>, without a fragment.
-        /// </remarks>
-        public string RedirectUri { get; set; } = string.Empty;
-
-        /// <summary>
-        /// Gets or sets the scopes to request.
-        /// </summary>
-        public string[] Scopes { get; set; } = new[] { "openid", "email", "profile" };
-
-        /// <summary>
-        /// Gets or sets the authorization endpoint. It must be an absolute https URI without a fragment.
-        /// </summary>
-        /// <remarks>
-        /// A query is kept, and the parameters of the authorization request are added after it (RFC 6749, section 3.1). Do not
-        /// put a parameter there that the client sends itself, such as <c>scope</c> or <c>state</c>, because a parameter must
-        /// not appear twice.
-        /// </remarks>
-        public string AuthorizationEndpoint { get; set; } = string.Empty;
-
-        /// <summary>
-        /// Gets or sets the token endpoint, where the authorization code is exchanged for tokens. It must be an absolute https URI
-        /// without a fragment. A query is kept.
-        /// </summary>
-        public string TokenEndpoint { get; set; } = string.Empty;
-
-        /// <summary>
-        /// Gets or sets the user information endpoint, which returns details such as the user's name and email address.
-        /// It must be an absolute https URI without a fragment. A query is kept.
-        /// </summary>
-        /// <remarks>
-        /// <see cref="OidcOAuth2Options"/> accepts an empty value and then reads the user from the ID token.
-        /// </remarks>
-        public string UserInfoEndpoint { get; set; } = string.Empty;
-
-        /// <summary>
-        /// Gets or sets a value indicating whether the flow uses PKCE. The default is <see langword="true"/>.
-        /// </summary>
-        /// <remarks>
-        /// <see cref="LoopbackOAuth2Client"/> and <see cref="AppOAuth2Client"/> always use PKCE, whatever this property is set to.
-        /// RFC 9700, section 2.1.1, asks every client to use PKCE, confidential ones as well, and this library sends no
-        /// <c>nonce</c> in its place. Turn it off only for a provider that refuses the parameters.
-        /// </remarks>
-        public bool UsePkce { get; set; } = true;
-
-        /// <summary>
-        /// Gets or sets parameters to add to the authorization request, after the parameters the provider sends, such as
-        /// <c>access_type=offline</c>, which Google needs to return a refresh token.
+        /// Gets or sets the function that maps the JSON object of the user information endpoint to a <see cref="UserInfo"/>.
+        /// It is required.
         /// </summary>
         /// <remarks>
         /// <para>
-        /// The client refuses, when it is created, a name that the library or the provider sets itself, such as <c>state</c>,
-        /// <c>redirect_uri</c> or <c>code_challenge</c>, compared without regard to case. It also refuses <c>response_mode</c>;
-        /// <c>request</c> and <c>request_uri</c>, which would let a request object replace those values; <c>client_secret</c>
-        /// and <c>code_verifier</c>, which must not travel through the browser; and a name with leading or trailing white space.
-        /// The constructors of
-        /// <see cref="OAuth2Client"/>, <see cref="LoopbackOAuth2Client"/> and <see cref="AppOAuth2Client"/> throw
-        /// <see cref="ArgumentException"/> for it.
+        /// The sign-in fails with an <see cref="OAuth2Exception"/> when the function returns null or a user whose
+        /// <see cref="UserInfo.UserId"/> is null, empty or white space, because an empty ID would give different people the
+        /// same account. Map an ID that identifies the account for good, not a user name or an email address that can change.
+        /// Do not map it with <see cref="JsonElement.GetRawText"/>, which returns the text <c>null</c> for a JSON null, so the ID
+        /// would not be empty. For a numeric ID use <see cref="JsonElement.GetInt64"/>, which throws for a null.
         /// </para>
-        /// <para>The parameters are copied with the options when the client is created.</para>
+        /// <para>
+        /// An <see cref="OAuth2Exception"/> or a <see cref="JsonException"/> that the function throws becomes a failed result.
+        /// An error of the mapping itself propagates to the caller, such as the <see cref="KeyNotFoundException"/> of
+        /// <see cref="JsonElement.GetProperty(string)"/> for a missing field, or the <see cref="InvalidOperationException"/>
+        /// of <see cref="JsonElement.GetString"/> for a number. Read an optional field with
+        /// <see cref="JsonElement.TryGetProperty(string, out JsonElement)"/>.
+        /// </para>
+        /// <para>
+        /// The element is valid only while the function runs. Several sign-ins can call the function at the same time, so it
+        /// must not change shared state without synchronization.
+        /// </para>
         /// </remarks>
-        public IDictionary<string, string> AuthorizationParameters { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
+        public Func<JsonElement, UserInfo>? MapUser { get; set; }
 
         /// <summary>
-        /// Gets a value indicating whether <see cref="UserInfoEndpoint"/> must be set. A provider that can read the user from
-        /// the ID token instead returns false.
+        /// Gets or sets an action that changes the user information request before it is sent, for example to add a header or
+        /// to use POST, or null to send a GET request with the access token as a bearer token.
         /// </summary>
-        internal virtual bool RequiresUserInfoEndpoint => true;
-
-        /// <summary>
-        /// Creates the provider for these options. Each options type creates its own provider, so adding a provider needs no
-        /// change to a list of types elsewhere.
-        /// </summary>
-        /// <param name="httpClientFactory">Returns the HTTP client for a request to the provider, or null to use a shared instance.</param>
-        /// <returns>The provider.</returns>
-        internal abstract OAuth2Provider CreateProvider(Func<HttpClient>? httpClientFactory);
-
-        /// <summary>
-        /// Creates a copy that later changes to these options do not affect.
-        /// </summary>
-        /// <returns>The copy.</returns>
-        internal OAuth2Options Clone()
-        {
-            var copy = (OAuth2Options)MemberwiseClone();
-            if (Scopes is not null)
-                copy.Scopes = (string[])Scopes.Clone();
-            if (AuthorizationParameters is not null)
-                copy.AuthorizationParameters = new Dictionary<string, string>(AuthorizationParameters, StringComparer.Ordinal);
-            return copy;
-        }
-
-        /// <summary>
-        /// Checks the settings that every client needs.
-        /// </summary>
-        /// <param name="appRedirectUri">
-        /// Whether the redirect URI is checked with the rules of <see cref="AppOAuth2Client"/> instead of those of a web client.
-        /// </param>
-        /// <returns>A message that describes the first invalid setting, or null if the settings are valid.</returns>
-        internal string? GetValidationError(bool appRedirectUri = false)
-        {
-            if (string.IsNullOrWhiteSpace(ClientId))
-                return $"{nameof(ClientId)} is required.";
-            if (appRedirectUri && !IsAppRedirectUri(RedirectUri))
-                return $"{nameof(RedirectUri)} must be an absolute https URI or a custom scheme URI, without a fragment.";
-            if (!appRedirectUri && !IsWebUri(RedirectUri))
-                return $"{nameof(RedirectUri)} must be an absolute http or https URI.";
-            if (Scopes is null || Scopes.Any(string.IsNullOrWhiteSpace))
-                return $"{nameof(Scopes)} cannot be null or contain an empty scope.";
-            if (ClientAuthentication is not (ClientAuthenticationMethod.ClientSecretPost or ClientAuthenticationMethod.ClientSecretBasic))
-                return $"{nameof(ClientAuthentication)} is not a supported method.";
-            if (AuthorizationParameters is null
-                || AuthorizationParameters.Any(parameter => string.IsNullOrWhiteSpace(parameter.Key)
-                    || parameter.Key.Trim().Length != parameter.Key.Length
-                    || parameter.Value is null))
-                return $"{nameof(AuthorizationParameters)} cannot be null, or contain an empty name, a name with leading or trailing white space, or a null value.";
-            return GetEndpointError();
-        }
-
-        /// <summary>
-        /// Checks that every endpoint is an absolute https URI without a fragment, and then the settings that the provider
-        /// adds. The client secret, authorization codes and tokens travel to these endpoints, so none of them may be sent
-        /// unencrypted, and RFC 6749, section 3.1, allows an endpoint a query but no fragment, which would swallow the
-        /// parameters added after it. An empty <see cref="UserInfoEndpoint"/> passes when <see cref="RequiresUserInfoEndpoint"/>
-        /// is false.
-        /// </summary>
-        /// <returns>A message that names the first property that is not valid, or null if every one is valid.</returns>
-        internal string? GetEndpointError()
-        {
-            if (!IsEndpointUri(AuthorizationEndpoint))
-                return GetEndpointError(nameof(AuthorizationEndpoint));
-            if (!IsEndpointUri(TokenEndpoint))
-                return GetEndpointError(nameof(TokenEndpoint));
-            if (!(string.IsNullOrEmpty(UserInfoEndpoint) && !RequiresUserInfoEndpoint) && !IsEndpointUri(UserInfoEndpoint))
-                return GetEndpointError(nameof(UserInfoEndpoint));
-            return GetProviderSettingsError();
-
-            static string GetEndpointError(string endpoint) => $"{endpoint} must be an absolute https URI without a fragment.";
-        }
-
-        /// <summary>
-        /// Checks the settings that a derived type adds. The default checks nothing.
-        /// </summary>
-        /// <returns>A message that describes the first invalid setting, or null if the settings are valid.</returns>
-        private protected virtual string? GetProviderSettingsError()
-        {
-            return null;
-        }
-
-        /// <summary>
-        /// Checks whether a value is an absolute https URI without a fragment, the rule for every endpoint.
-        /// </summary>
-        /// <param name="endpoint">The value to check, or null.</param>
-        /// <returns>True if the value is an absolute https URI without a fragment; otherwise, false.</returns>
-        private protected static bool IsEndpointUri(string? endpoint)
-        {
-            return endpoint is not null
-                && Uri.TryCreate(endpoint, UriKind.Absolute, out var uri)
-                && string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal)
-                && endpoint.IndexOf('#') < 0;
-        }
-
-        /// <summary>
-        /// Checks whether a redirect URI can return a sign-in to an application, such as a .NET MAUI application: an absolute
-        /// URI with the https scheme or a custom scheme, such as <c>com.example.app:/oauth2redirect</c>, without a fragment.
-        /// </summary>
-        /// <param name="redirectUri">The redirect URI, or null.</param>
-        /// <returns>
-        /// True if an application can use the redirect URI; false if it is null or relative, has a fragment, which a provider
-        /// could not append its parameters after, or uses the http scheme, a scheme that runs or embeds content, or the file scheme.
-        /// </returns>
         /// <remarks>
-        /// <see cref="AppOAuth2Client"/> applies this rule to <see cref="RedirectUri"/>, and the back-end relay of
-        /// Polhem.OAuth2.AspNetCore applies it to the application redirect URIs it may return to (ADR-006). Whether a provider
-        /// accepts a redirect URI that passes depends on the provider and the platform.
+        /// <para>
+        /// The access token is already set on the request. The action must not replace
+        /// <see cref="HttpRequestMessage.RequestUri"/> or set the <c>Host</c> header, or an <see cref="InvalidOperationException"/> propagates to the caller
+        /// and nothing is sent, because the access token would go to a server that was not checked. Put a fixed query in
+        /// <see cref="OAuth2OptionsBase.UserInfoEndpoint"/> instead.
+        /// </para>
+        /// <para>
+        /// The action must finish its changes before it returns, so it must not be an <c>async</c> lambda: what one changes after
+        /// its first <c>await</c> is not checked, and may come too late. Several sign-ins can call it at the same time, each with a
+        /// request of its own.
+        /// </para>
         /// </remarks>
-        public static bool IsAppRedirectUri(string? redirectUri)
-        {
-            if (redirectUri is null || redirectUri.Contains('#') || !Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri))
-                return false;
-            // A custom scheme needs no period: Facebook requires fb<app id>, and Entra ID on Android requires msauth.
-            // On Unix a path such as /callback parses as an absolute file URI, which the file scheme rejects.
-            return !s_nonAppSchemes.Contains(uri.Scheme);
-        }
+        public Action<HttpRequestMessage>? PrepareUserInfoRequest { get; set; }
 
         /// <summary>
-        /// Checks whether a URI is an absolute http or https URI: the rule for the redirect URI of a web client, and for a URL
-        /// that <see cref="SystemBrowser"/> may hand to the operating system shell.
+        /// Gets or sets a value indicating whether the provider refuses a token request without the client secret, even from a
+        /// public client that uses PKCE. The default is <see langword="false"/>.
         /// </summary>
-        /// <param name="uri">The URI to check.</param>
-        /// <returns><see langword="true"/> for an absolute http or https URI; otherwise, <see langword="false"/>.</returns>
-        internal static bool IsWebUri(Uri uri)
+        /// <remarks>
+        /// When it is true, <see cref="LoopbackOAuth2Client"/> sends the client secret, which anyone can extract from a desktop
+        /// application, and <see cref="AppOAuth2Client"/> refuses the options, because a mobile or browser application
+        /// signs in through its own back end instead. <see cref="OAuth2Client"/> sends the client secret whenever it is set,
+        /// whatever this property is set to.
+        /// </remarks>
+        public bool RequiresClientSecret { get; set; }
+
+        internal override OAuth2Provider CreateProvider(Func<HttpClient>? httpClientFactory)
         {
-            return uri.IsAbsoluteUri
-                && (string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal)
-                    || string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.Ordinal));
+            return new GenericOAuth2Provider(this, httpClientFactory);
         }
 
-        // On Unix a path such as /callback parses as an absolute file URI, so the scheme is checked as well.
-        private static bool IsWebUri(string value)
+        /// <inheritdoc/>
+        private protected override string? GetProviderSettingsError()
         {
-            return Uri.TryCreate(value, UriKind.Absolute, out var uri) && IsWebUri(uri);
+            if (ProviderNames.GetError(ProviderName) is { } error)
+                return error;
+            return MapUser is null
+                ? $"{nameof(MapUser)} is required, because the user information of an OAuth2 provider has no standard fields."
+                : null;
         }
     }
 }

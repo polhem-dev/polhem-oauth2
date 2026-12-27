@@ -6,9 +6,9 @@ namespace Polhem.OAuth2
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <see cref="OAuth2Options.ClientId"/> is the Services ID. The client secret is a JSON Web Token signed with the private
+    /// <see cref="OAuth2OptionsBase.ClientId"/> is the Services ID. The client secret is a JSON Web Token signed with the private
     /// key of a Sign in with Apple key. Set <see cref="PrivateKey"/>, <see cref="KeyId"/> and <see cref="TeamId"/> to have
-    /// the library sign it and replace it before it expires, or set <see cref="OAuth2Options.ClientSecret"/> to a token that
+    /// the library sign it and replace it before it expires, or set <see cref="OAuth2OptionsBase.ClientSecret"/> to a token that
     /// you signed yourself and replace before it expires. <see cref="PrivateKey"/> takes precedence when both are set.
     /// </para>
     /// <para>
@@ -27,7 +27,7 @@ namespace Polhem.OAuth2
     /// from <see cref="AuthorizationCallback.UserJson"/>, which Apple sends the first time a user authorizes the application.
     /// </para>
     /// </remarks>
-    public sealed class AppleOAuth2Options : OAuth2Options
+    public sealed class AppleOAuth2Options : OAuth2OptionsBase
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="AppleOAuth2Options"/> class.
@@ -55,7 +55,7 @@ namespace Polhem.OAuth2
         /// <summary>
         /// Gets or sets the private key of the Sign in with Apple key: the text of the <c>.p8</c> file that Apple issued, from
         /// its <c>BEGIN PRIVATE KEY</c> line to its <c>END PRIVATE KEY</c> line. When it is set, the library signs the client
-        /// secret with it and ignores <see cref="OAuth2Options.ClientSecret"/>.
+        /// secret with it and ignores <see cref="OAuth2OptionsBase.ClientSecret"/>.
         /// </summary>
         /// <remarks>
         /// Keep the key out of source control and logs, as a client secret. Anyone who has it can sign client secrets for

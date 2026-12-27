@@ -17,6 +17,9 @@ namespace Polhem.OAuth2.FakeProvider
     /// without a <c>User-Agent</c> header; and <c>/user</c> has no email address, which <c>/user/emails</c> lists instead.
     /// Under <c>/oidc</c> it is an OpenID Connect provider with a discovery document and no user information endpoint, whose
     /// token endpoint returns the user in an ID token.
+    /// Under <c>/oauth2</c> it is an OAuth2 provider without OpenID Connect: the authorization endpoint refuses a <c>scope</c>
+    /// parameter, even an empty one, the token endpoint returns no ID token, and the user information endpoint answers only
+    /// POST, with a numeric ID and field names of its own.
     /// Under <c>/apple</c> it answers the way Sign in with Apple does: the authorization endpoint requires
     /// <c>response_mode=form_post</c> for the <c>name</c> and <c>email</c> scopes and returns with a page that posts the code,
     /// the state and the <c>user</c> parameter to the redirect URI, and the token endpoint requires the client secret and
@@ -75,6 +78,10 @@ namespace Polhem.OAuth2.FakeProvider
 
             endpoints.MapGet(FakeProviderValues.OidcPath + "/.well-known/openid-configuration", GetDiscoveryDocument);
             endpoints.MapPost(FakeProviderValues.OidcPath + "/token", ExchangeOidcAsync);
+
+            endpoints.MapGet(FakeProviderValues.OAuth2Path + "/authorize", AuthorizeOAuth2);
+            endpoints.MapPost(FakeProviderValues.OAuth2Path + "/token", ExchangeAsync).RequireCors(BrowserCorsPolicy);
+            endpoints.MapPost(FakeProviderValues.OAuth2Path + "/account", GetOAuth2Account).RequireCors(BrowserCorsPolicy);
 
             endpoints.MapGet(FakeProviderValues.ApplePath + "/auth/authorize", AuthorizeApple);
             endpoints.MapPost(FakeProviderValues.ApplePath + "/auth/token", ExchangeAppleAsync);
@@ -294,6 +301,26 @@ namespace Polhem.OAuth2.FakeProvider
                 ["sub"] = FakeProviderValues.UserId,
                 ["name"] = FakeProviderValues.UserName,
                 [EmailField] = FakeProviderValues.Email
+            });
+        }
+
+        private IResult AuthorizeOAuth2(HttpRequest request)
+        {
+            return request.Query.ContainsKey("scope")
+                ? Results.BadRequest("The scopes are set on the client, so the request cannot have a scope parameter.")
+                : Authorize(request);
+        }
+
+        private static IResult GetOAuth2Account(HttpRequest request)
+        {
+            if (request.Headers.Authorization != "Bearer " + AccessToken)
+                return Results.Unauthorized();
+
+            return Results.Json(new Dictionary<string, object>
+            {
+                ["account_id"] = FakeProviderValues.OAuth2AccountId,
+                ["display_name"] = FakeProviderValues.UserName,
+                ["contact"] = new Dictionary<string, string> { ["address"] = FakeProviderValues.Email }
             });
         }
 

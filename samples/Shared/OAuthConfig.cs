@@ -150,7 +150,7 @@ namespace OAuthSamples
         /// <param name="clientType">The client type.</param>
         /// <returns>The options of that client.</returns>
         /// <exception cref="InvalidDataException">The provider is not supported, or the settings file has no such client.</exception>
-        public OAuth2Options GetClient(string providerName, OAuthClientType clientType)
+        public OAuth2OptionsBase GetClient(string providerName, OAuthClientType clientType)
         {
             Provider provider = FindProvider(providerName)
                 ?? throw new InvalidDataException(
@@ -265,7 +265,7 @@ namespace OAuthSamples
             if (provider.ReadsPrivateKeyFile)
                 ReadPrivateKeyFile(merged, $"{ProvidersName}.{provider.Name}.{clientType}");
 
-            var options = (OAuth2Options?)JsonSerializer.Deserialize(merged.ToJsonString(), provider.OptionsType, s_readOptions);
+            var options = (OAuth2OptionsBase?)JsonSerializer.Deserialize(merged.ToJsonString(), provider.OptionsType, s_readOptions);
             if (options is null)
                 throw new InvalidDataException($"'{_filePath}' could not read '{ProvidersName}.{provider.Name}.{clientType}'.");
 

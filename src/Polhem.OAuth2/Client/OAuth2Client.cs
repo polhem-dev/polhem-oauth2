@@ -39,21 +39,22 @@ namespace Polhem.OAuth2
         /// The client ID is empty, the redirect URI is not an absolute http or https URI, a scope is empty, or an endpoint is
         /// not an absolute https URI without a fragment. For <see cref="OidcOAuth2Options"/>, also: the provider name is empty, the
         /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. For
+        /// <see cref="OAuth2Options"/>, also: the provider name or the user mapping is missing. For
         /// <see cref="AppleOAuth2Options"/>, also: neither the private key with its key ID and team ID nor a client secret is
         /// set, the private key is not valid, or a user information endpoint is set.
-        /// Also: <see cref="OAuth2Options.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
+        /// Also: <see cref="OAuth2OptionsBase.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
         /// parameter that the library or the provider sets.
         /// </exception>
-        public OAuth2Client(OAuth2Options options, HttpClient? httpClient = null) : this(options, httpClient, publicClient: false)
+        public OAuth2Client(OAuth2OptionsBase options, HttpClient? httpClient = null) : this(options, httpClient, publicClient: false)
         {
         }
 
-        internal OAuth2Client(OAuth2Options options, HttpClient? httpClient, bool publicClient, bool appRedirectUri = false)
+        internal OAuth2Client(OAuth2OptionsBase options, HttpClient? httpClient, bool publicClient, bool appRedirectUri = false)
             : this(options, OAuth2Provider.HttpClientFactoryFor(httpClient), publicClient, appRedirectUri)
         {
         }
 
-        private OAuth2Client(OAuth2Options options, Func<HttpClient>? httpClientFactory, bool publicClient, bool appRedirectUri)
+        private OAuth2Client(OAuth2OptionsBase options, Func<HttpClient>? httpClientFactory, bool publicClient, bool appRedirectUri)
         {
             ArgumentNullException.ThrowIfNull(options);
 
@@ -104,12 +105,13 @@ namespace Polhem.OAuth2
         /// The client ID is empty, the redirect URI is not an absolute http or https URI, a scope is empty, or an endpoint is
         /// not an absolute https URI without a fragment. For <see cref="OidcOAuth2Options"/>, also: the provider name is empty, the
         /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. For
+        /// <see cref="OAuth2Options"/>, also: the provider name or the user mapping is missing. For
         /// <see cref="AppleOAuth2Options"/>, also: neither the private key with its key ID and team ID nor a client secret is
         /// set, the private key is not valid, or a user information endpoint is set.
-        /// Also: <see cref="OAuth2Options.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
+        /// Also: <see cref="OAuth2OptionsBase.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
         /// parameter that the library or the provider sets.
         /// </exception>
-        public static OAuth2Client Create(OAuth2Options options, Func<HttpClient> httpClientFactory)
+        public static OAuth2Client Create(OAuth2OptionsBase options, Func<HttpClient> httpClientFactory)
         {
             ArgumentNullException.ThrowIfNull(httpClientFactory);
 
@@ -223,7 +225,7 @@ namespace Polhem.OAuth2
         /// the state does not match, the provider returned an error, the authorization code or the PKCE code verifier is
         /// missing, the token endpoint returned an error or a token type other than Bearer, or the ID token of an OpenID
         /// Connect provider cannot be read, is issued to another client or by another issuer, or names another subject
-        /// than the user information; an
+        /// than the user information, or <see cref="OAuth2Options.MapUser"/> returned no user or one without an ID; an
         /// <see cref="HttpRequestException"/>; a
         /// <see cref="TaskCanceledException"/> when a request times out; and a <see cref="JsonException"/> for a response
         /// that is not valid JSON. Any other exception propagates.

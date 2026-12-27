@@ -47,7 +47,7 @@ namespace Polhem.OAuth2.AspNetCore
                     if (!loopback.HasPort)
                         anyPortLoopbackUris.Add(loopback.AnyPortForm);
                 }
-                else if (!OAuth2Options.IsAppRedirectUri(uri))
+                else if (!OAuth2OptionsBase.IsAppRedirectUri(uri))
                 {
                     throw new ArgumentException(
                         $"'{uri}' is not an absolute https URI or custom scheme URI without a fragment, or an http URI of 127.0.0.1 or [::1] with a path and no query.", paramName);

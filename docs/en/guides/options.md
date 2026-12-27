@@ -2,7 +2,8 @@
 
 **English** | [繁體中文](../../zh-TW/guides/options.md)
 
-Each provider has its own options type, and any other OpenID Connect provider uses `OidcOAuth2Options`:
+Each built-in provider has its own options type. Any other OpenID Connect provider uses `OidcOAuth2Options`, and any other
+OAuth2 provider `OAuth2Options`:
 
 | Options type | Account |
 |--------------|---------|
@@ -15,8 +16,12 @@ Each provider has its own options type, and any other OpenID Connect provider us
 | `GitHubOAuth2Options` | [GitHub](../providers/github.md) |
 | `AppleOAuth2Options` | [Sign in with Apple](../providers/apple.md) |
 | `OidcOAuth2Options` | [Any other OpenID Connect provider](../providers/openid-connect.md) |
+| `OAuth2Options` | [Any other OAuth2 provider](../providers/other-oauth2.md) |
 
 The settings that only one provider has, such as `Domain` of Auth0 and Okta, are described in that provider's document.
+
+Every options type derives from `OAuth2OptionsBase`, which holds the settings below. Use it as the type of a variable or a
+parameter that takes the options of any provider.
 
 - `ClientId` and `RedirectUri` are required. A client copies and checks the options when it is created, so later changes
   to them have no effect, and invalid options throw `ArgumentException` right away.

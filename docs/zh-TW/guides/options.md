@@ -2,7 +2,8 @@
 
 [English](../../en/guides/options.md) | **繁體中文**
 
-每個 provider 各有自己的 options 型別，其他 OpenID Connect provider 使用 `OidcOAuth2Options`：
+每個內建 provider 各有自己的 options 型別；其他 OpenID Connect provider 使用 `OidcOAuth2Options`，其他 OAuth2 provider 使用
+`OAuth2Options`：
 
 | Options 型別 | 帳號 |
 |--------------|------|
@@ -15,8 +16,11 @@
 | `GitHubOAuth2Options` | [GitHub](../providers/github.md) |
 | `AppleOAuth2Options` | [Sign in with Apple](../providers/apple.md) |
 | `OidcOAuth2Options` | [其他任何 OpenID Connect provider](../providers/openid-connect.md) |
+| `OAuth2Options` | [其他任何 OAuth2 provider](../providers/other-oauth2.md) |
 
 只有單一 provider 才有的設定，例如 Auth0 與 Okta 的 `Domain`，寫在該 provider 的文件裡。
+
+每個 options 型別都衍生自 `OAuth2OptionsBase`，下列設定都在這個型別上。變數或參數要接受任何 provider 的 options 時，請用它當型別。
 
 - `ClientId` 與 `RedirectUri` 為必填。client 建立時會複製並檢查 options，之後再修改原物件不會有影響；options 不合法時當場擲出 `ArgumentException`。
 - 所有端點都必須是絕對的 `https` URI，而且不能有 fragment。端點自帶的 query 會被保留，所以可以在端點上加 provider 的參數，

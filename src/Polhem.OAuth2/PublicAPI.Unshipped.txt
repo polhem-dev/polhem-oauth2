@@ -1,1 +1,61 @@
 #nullable enable
+*REMOVED*Polhem.OAuth2.AppOAuth2Client.AppOAuth2Client(Polhem.OAuth2.OAuth2Options! options, System.Func<System.Uri!, System.Uri!, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Uri!>!>! authenticate, System.Net.Http.HttpClient? httpClient = null) -> void
+*REMOVED*Polhem.OAuth2.LoopbackOAuth2Client.LoopbackOAuth2Client(Polhem.OAuth2.OAuth2Options! options, System.Net.Http.HttpClient? httpClient = null) -> void
+*REMOVED*Polhem.OAuth2.OAuth2Client.OAuth2Client(Polhem.OAuth2.OAuth2Options! options, System.Net.Http.HttpClient? httpClient = null) -> void
+*REMOVED*Polhem.OAuth2.OAuth2Options.AuthorizationEndpoint.get -> string!
+*REMOVED*Polhem.OAuth2.OAuth2Options.AuthorizationEndpoint.set -> void
+*REMOVED*Polhem.OAuth2.OAuth2Options.AuthorizationParameters.get -> System.Collections.Generic.IDictionary<string!, string!>!
+*REMOVED*Polhem.OAuth2.OAuth2Options.AuthorizationParameters.set -> void
+*REMOVED*Polhem.OAuth2.OAuth2Options.ClientAuthentication.get -> Polhem.OAuth2.ClientAuthenticationMethod
+*REMOVED*Polhem.OAuth2.OAuth2Options.ClientAuthentication.set -> void
+*REMOVED*Polhem.OAuth2.OAuth2Options.ClientId.get -> string!
+*REMOVED*Polhem.OAuth2.OAuth2Options.ClientId.set -> void
+*REMOVED*Polhem.OAuth2.OAuth2Options.ClientSecret.get -> string!
+*REMOVED*Polhem.OAuth2.OAuth2Options.ClientSecret.set -> void
+*REMOVED*Polhem.OAuth2.OAuth2Options.RedirectUri.get -> string!
+*REMOVED*Polhem.OAuth2.OAuth2Options.RedirectUri.set -> void
+*REMOVED*Polhem.OAuth2.OAuth2Options.Scopes.get -> string![]!
+*REMOVED*Polhem.OAuth2.OAuth2Options.Scopes.set -> void
+*REMOVED*Polhem.OAuth2.OAuth2Options.TokenEndpoint.get -> string!
+*REMOVED*Polhem.OAuth2.OAuth2Options.TokenEndpoint.set -> void
+*REMOVED*Polhem.OAuth2.OAuth2Options.UsePkce.get -> bool
+*REMOVED*Polhem.OAuth2.OAuth2Options.UsePkce.set -> void
+*REMOVED*Polhem.OAuth2.OAuth2Options.UserInfoEndpoint.get -> string!
+*REMOVED*Polhem.OAuth2.OAuth2Options.UserInfoEndpoint.set -> void
+*REMOVED*static Polhem.OAuth2.OAuth2Client.Create(Polhem.OAuth2.OAuth2Options! options, System.Func<System.Net.Http.HttpClient!>! httpClientFactory) -> Polhem.OAuth2.OAuth2Client!
+*REMOVED*static Polhem.OAuth2.OAuth2Options.IsAppRedirectUri(string? redirectUri) -> bool
+Polhem.OAuth2.AppOAuth2Client.AppOAuth2Client(Polhem.OAuth2.OAuth2OptionsBase! options, System.Func<System.Uri!, System.Uri!, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Uri!>!>! authenticate, System.Net.Http.HttpClient? httpClient = null) -> void
+Polhem.OAuth2.LoopbackOAuth2Client.LoopbackOAuth2Client(Polhem.OAuth2.OAuth2OptionsBase! options, System.Net.Http.HttpClient? httpClient = null) -> void
+Polhem.OAuth2.OAuth2Client.OAuth2Client(Polhem.OAuth2.OAuth2OptionsBase! options, System.Net.Http.HttpClient? httpClient = null) -> void
+Polhem.OAuth2.OAuth2OptionsBase
+Polhem.OAuth2.OAuth2OptionsBase.AuthorizationEndpoint.get -> string!
+Polhem.OAuth2.OAuth2OptionsBase.AuthorizationEndpoint.set -> void
+Polhem.OAuth2.OAuth2OptionsBase.AuthorizationParameters.get -> System.Collections.Generic.IDictionary<string!, string!>!
+Polhem.OAuth2.OAuth2OptionsBase.AuthorizationParameters.set -> void
+Polhem.OAuth2.OAuth2OptionsBase.ClientAuthentication.get -> Polhem.OAuth2.ClientAuthenticationMethod
+Polhem.OAuth2.OAuth2OptionsBase.ClientAuthentication.set -> void
+Polhem.OAuth2.OAuth2OptionsBase.ClientId.get -> string!
+Polhem.OAuth2.OAuth2OptionsBase.ClientId.set -> void
+Polhem.OAuth2.OAuth2OptionsBase.ClientSecret.get -> string!
+Polhem.OAuth2.OAuth2OptionsBase.ClientSecret.set -> void
+Polhem.OAuth2.OAuth2OptionsBase.RedirectUri.get -> string!
+Polhem.OAuth2.OAuth2OptionsBase.RedirectUri.set -> void
+Polhem.OAuth2.OAuth2OptionsBase.Scopes.get -> string![]!
+Polhem.OAuth2.OAuth2OptionsBase.Scopes.set -> void
+Polhem.OAuth2.OAuth2OptionsBase.TokenEndpoint.get -> string!
+Polhem.OAuth2.OAuth2OptionsBase.TokenEndpoint.set -> void
+Polhem.OAuth2.OAuth2OptionsBase.UsePkce.get -> bool
+Polhem.OAuth2.OAuth2OptionsBase.UsePkce.set -> void
+Polhem.OAuth2.OAuth2OptionsBase.UserInfoEndpoint.get -> string!
+Polhem.OAuth2.OAuth2OptionsBase.UserInfoEndpoint.set -> void
+static Polhem.OAuth2.OAuth2Client.Create(Polhem.OAuth2.OAuth2OptionsBase! options, System.Func<System.Net.Http.HttpClient!>! httpClientFactory) -> Polhem.OAuth2.OAuth2Client!
+static Polhem.OAuth2.OAuth2OptionsBase.IsAppRedirectUri(string? redirectUri) -> bool
+Polhem.OAuth2.OAuth2Options.OAuth2Options() -> void
+Polhem.OAuth2.OAuth2Options.ProviderName.get -> string!
+Polhem.OAuth2.OAuth2Options.ProviderName.set -> void
+Polhem.OAuth2.OAuth2Options.MapUser.get -> System.Func<System.Text.Json.JsonElement, Polhem.OAuth2.UserInfo!>?
+Polhem.OAuth2.OAuth2Options.MapUser.set -> void
+Polhem.OAuth2.OAuth2Options.PrepareUserInfoRequest.get -> System.Action<System.Net.Http.HttpRequestMessage!>?
+Polhem.OAuth2.OAuth2Options.PrepareUserInfoRequest.set -> void
+Polhem.OAuth2.OAuth2Options.RequiresClientSecret.get -> bool
+Polhem.OAuth2.OAuth2Options.RequiresClientSecret.set -> void

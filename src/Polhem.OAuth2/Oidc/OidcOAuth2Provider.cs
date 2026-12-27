@@ -17,7 +17,9 @@ namespace Polhem.OAuth2
         /// <exception cref="ArgumentException">An endpoint or the issuer of <paramref name="options"/> is not valid, or the provider name is empty.</exception>
         public OidcOAuth2Provider(OidcOAuth2Options options, Func<HttpClient>? httpClientFactory) : base(options, httpClientFactory)
         {
-            if (options.GetProviderNameError() is { } error)
+            // Checked here rather than with the endpoints, so that FromDiscoveryAsync can check the endpoints of options that the
+            // caller names afterwards.
+            if (ProviderNames.GetError(options.ProviderName) is { } error)
                 throw new ArgumentException(error, nameof(options));
             _options = options;
             IdTokenIssuers = string.IsNullOrEmpty(options.Issuer) ? Array.Empty<string>() : new[] { options.Issuer };

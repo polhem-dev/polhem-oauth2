@@ -48,7 +48,7 @@ namespace Polhem.OAuth2.UnitTests
         }
 
         [Theory]
-        [DisplayName("AddOAuth2AppRelay accepts the application redirect URIs that OAuth2Options.IsAppRedirectUri accepts")]
+        [DisplayName("AddOAuth2AppRelay accepts the application redirect URIs that OAuth2OptionsBase.IsAppRedirectUri accepts")]
         [InlineData("https://app.example.com/signin")]
         [InlineData("com.example.app:/signin?source=app")]
         [InlineData("msauth://com.example.app/2jmj7l5rSw0yVb%2FvlWAYkK%2FYBwk%3D")]
@@ -56,7 +56,7 @@ namespace Polhem.OAuth2.UnitTests
         [InlineData("fb1234567890://authorize")]
         public void AddOAuth2AppRelay_AppRedirectUri_IsAccepted(string appRedirectUri)
         {
-            Assert.True(OAuth2Options.IsAppRedirectUri(appRedirectUri));
+            Assert.True(OAuth2OptionsBase.IsAppRedirectUri(appRedirectUri));
 
             new ServiceCollection().AddOAuth2AppRelay(options => options.AppRedirectUris.Add(appRedirectUri));
         }
@@ -278,6 +278,24 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Empty(context.Response.Headers.Location.ToString());
             Assert.Equal("user-1", (await manager.RedeemAppCodeAsync("Google", LoopbackTestHttp.GetQueryValue(url, "code")!, verifier))?.UserId);
             Assert.Null(await manager.CreateAppRedirectUrlAsync(AspNetCoreTestContext.Create(), result));
+        }
+
+        [Fact]
+        [DisplayName("A relayed sign-in returns the user that the back end put in the result, such as one with an email address it read itself")]
+        public async Task CreateAppRedirectUrlAsync_ReplacedUser_RedeemsReplacedUser()
+        {
+            var (manager, _) = CreateManager(SuccessfulProvider());
+            var (verifier, challenge) = CreateChallenge();
+            var start = StartRelayedSignIn(manager, AppRedirectUri, challenge);
+            var context = AspNetCoreTestContext.Create("?code=abc&state=" + start.State, start.Cookie);
+            var result = await manager.CompleteAuthorizationAsync(context);
+            var user = new UserInfo(result.UserInfo!.UserId, result.UserInfo.UserName, "read-later@example.com", result.UserInfo.RawJson);
+
+            string? url = await manager.CreateAppRedirectUrlAsync(context, AuthorizationResult.Success(result.ProviderName!, result.Token!, user));
+
+            var redeemed = await manager.RedeemAppCodeAsync("Google", LoopbackTestHttp.GetQueryValue(url!, "code")!, verifier);
+            Assert.Equal("user-1", redeemed?.UserId);
+            Assert.Equal("read-later@example.com", redeemed?.Email);
         }
 
         [Fact]

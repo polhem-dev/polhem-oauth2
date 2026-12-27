@@ -7,7 +7,7 @@ namespace Polhem.OAuth2
     /// An OAuth App issues access tokens that do not expire and no refresh token. A GitHub App with expiring user tokens
     /// issues a refresh token as well.
     /// </remarks>
-    public sealed class GitHubOAuth2Options : OAuth2Options
+    public sealed class GitHubOAuth2Options : OAuth2OptionsBase
     {
         /// <summary>
         /// Initializes a new instance of the <see cref="GitHubOAuth2Options"/> class.

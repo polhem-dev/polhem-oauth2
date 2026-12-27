@@ -12,9 +12,9 @@ namespace Polhem.OAuth2.UnitTests
         /// <param name="redirectUri">The redirect URI.</param>
         /// <param name="clientSecret">The client secret, or an empty string for none.</param>
         /// <returns>The options.</returns>
-        public static OAuth2Options Create(string providerName, string redirectUri, string clientSecret = "")
+        public static OAuth2OptionsBase Create(string providerName, string redirectUri, string clientSecret = "")
         {
-            OAuth2Options options = providerName switch
+            OAuth2OptionsBase options = providerName switch
             {
                 "Google" => new GoogleOAuth2Options(),
                 "Facebook" => new FacebookOAuth2Options(),
@@ -37,6 +37,32 @@ namespace Polhem.OAuth2.UnitTests
             options.ClientSecret = clientSecret;
             options.RedirectUri = redirectUri;
             return options;
+        }
+
+        /// <summary>
+        /// Creates valid options of an OAuth2 provider with field names of its own, which the tests of every client share.
+        /// </summary>
+        /// <param name="redirectUri">The redirect URI.</param>
+        /// <param name="clientSecret">The client secret, or an empty string for none.</param>
+        /// <returns>The options.</returns>
+        public static OAuth2Options CreateOAuth2(string redirectUri, string clientSecret = "")
+        {
+            return new OAuth2Options
+            {
+                ProviderName = "Example",
+                ClientId = "client-id",
+                ClientSecret = clientSecret,
+                RedirectUri = redirectUri,
+                AuthorizationEndpoint = "https://oauth2.example.com/authorize",
+                TokenEndpoint = "https://oauth2.example.com/token",
+                UserInfoEndpoint = "https://api.example.com/account",
+                Scopes = ["account"],
+                MapUser = user => new UserInfo(
+                    user.GetProperty("account_id").GetString(),
+                    user.TryGetProperty("display_name", out var name) ? name.GetString() : null,
+                    email: null,
+                    user.GetRawText())
+            };
         }
     }
 }

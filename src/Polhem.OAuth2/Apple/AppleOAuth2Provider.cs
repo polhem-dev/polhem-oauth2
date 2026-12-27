@@ -113,7 +113,7 @@ namespace Polhem.OAuth2
         }
 
         /// <inheritdoc/>
-        /// <remarks>A client secret signed by the library takes precedence over <see cref="OAuth2Options.ClientSecret"/>.</remarks>
+        /// <remarks>A client secret signed by the library takes precedence over <see cref="OAuth2OptionsBase.ClientSecret"/>.</remarks>
         protected override string GetClientSecret()
         {
             return _clientSecret?.GetValue() ?? base.GetClientSecret();

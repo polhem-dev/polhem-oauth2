@@ -11,11 +11,14 @@ values to use for that, and what the library has checked about them.
   `Email` null when its `email_verified` claim is false. A provider that does not send the claim, such as Microsoft Entra ID,
   returns the address unmarked, so do not link a sign-in to an existing account by its address alone.
 - The provider name is `AuthorizationResult.ProviderName`: `Google`, `Facebook`, `LINE`, `Azure` (Microsoft Entra ID),
-  `Auth0`, `Okta`, `GitHub`, `Apple`, or the `ProviderName` of `OidcOAuth2Options`. It does not depend on the name a client is
+  `Auth0`, `Okta`, `GitHub`, `Apple`, or the `ProviderName` of `OidcOAuth2Options` or `OAuth2Options`. It does not depend on the name a client is
   registered under.
 - What `UserId` is, and where the email address comes from, differs by provider; each provider's document says so under
   "Tokens and users". For example, the `UserId` of Microsoft Entra ID and of Facebook is different for each application the
   user signs in to.
+- With `OAuth2Options`, both values are what the application's `MapUser` returns. The library refuses an empty `UserId` and
+  checks nothing else about them, and it does not check an ID token. Map an ID that the provider never gives to another
+  account; see [Other OAuth2 providers](../providers/other-oauth2.md#mapping-the-user).
 - The library reads the ID token of its own sign-in, which comes straight from the token endpoint. Sign in with Apple, and
   `OidcOAuth2Options` without a user information endpoint, take the user from it, and LINE the email address. For Google,
   Auth0, Okta, Microsoft Entra ID and `OidcOAuth2Options` with a user information endpoint, the user information must name the

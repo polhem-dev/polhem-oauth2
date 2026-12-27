@@ -39,6 +39,7 @@ Each document says what to register with the provider, which options to set, and
 | [GitHub](providers/github.md) | GitHub accounts, through a GitHub App or an OAuth App |
 | [Sign in with Apple](providers/apple.md) | Apple Accounts |
 | [Other OpenID Connect providers](providers/openid-connect.md) | Any provider that follows OpenID Connect, such as Keycloak or GitLab |
+| [Other OAuth2 providers](providers/other-oauth2.md) | Any provider with OAuth2 but not OpenID Connect, such as Bitbucket Cloud |
 
 ## 3. Shared topics
 

@@ -96,6 +96,17 @@ public sealed class BrowserSignInTests : IClassFixture<BrowserFixture>
 
     [BrowserTheory]
     [MemberData(nameof(Engines))]
+    public async Task SignIn_OAuth2ProviderWithoutOpenIdConnect_ShowsMappedUser(string engine)
+    {
+        await using var session = await OpenAsync(engine);
+
+        await session.Page.ClickAsync("#oauth2");
+        await ExpectResultAsync(session.Page, $"signed in {FakeProviderValues.OAuth2AccountId}|{FakeProviderValues.UserName}|{FakeProviderValues.Email}");
+        session.AssertNoErrors();
+    }
+
+    [BrowserTheory]
+    [MemberData(nameof(Engines))]
     public async Task AuthorizeImplicit_ReadsTokenFromFragment(string engine)
     {
         await using var session = await OpenAsync(engine);

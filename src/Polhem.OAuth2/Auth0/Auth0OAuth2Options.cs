@@ -3,7 +3,7 @@ namespace Polhem.OAuth2
     /// <summary>
     /// OAuth2 options for Auth0. Setting <see cref="Domain"/> fills in the endpoints.
     /// </summary>
-    public sealed class Auth0OAuth2Options : OAuth2Options
+    public sealed class Auth0OAuth2Options : OAuth2OptionsBase
     {
         private string _domain = string.Empty;
 

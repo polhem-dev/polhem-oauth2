@@ -84,11 +84,11 @@ namespace Polhem.OAuth2.UnitTests
 
         [Theory]
         [DisplayName("FromDiscoveryAsync refuses an endpoint that is not an absolute https URI without a fragment, naming the property")]
-        [InlineData("authorization_endpoint", "http://idp.example.com/auth", nameof(OAuth2Options.AuthorizationEndpoint))]
-        [InlineData("token_endpoint", "/token", nameof(OAuth2Options.TokenEndpoint))]
-        [InlineData("token_endpoint", "", nameof(OAuth2Options.TokenEndpoint))]
-        [InlineData("userinfo_endpoint", "https://idp.example.com/userinfo#x", nameof(OAuth2Options.UserInfoEndpoint))]
-        [InlineData("userinfo_endpoint", "javascript:alert(1)", nameof(OAuth2Options.UserInfoEndpoint))]
+        [InlineData("authorization_endpoint", "http://idp.example.com/auth", nameof(OAuth2OptionsBase.AuthorizationEndpoint))]
+        [InlineData("token_endpoint", "/token", nameof(OAuth2OptionsBase.TokenEndpoint))]
+        [InlineData("token_endpoint", "", nameof(OAuth2OptionsBase.TokenEndpoint))]
+        [InlineData("userinfo_endpoint", "https://idp.example.com/userinfo#x", nameof(OAuth2OptionsBase.UserInfoEndpoint))]
+        [InlineData("userinfo_endpoint", "javascript:alert(1)", nameof(OAuth2OptionsBase.UserInfoEndpoint))]
         public async Task FromDiscoveryAsync_InvalidEndpoint_ThrowsOAuth2Exception(string field, string value, string property)
         {
             var handler = new StubHttpMessageHandler().Respond(HttpStatusCode.OK, Document(fields => fields[field] = value));

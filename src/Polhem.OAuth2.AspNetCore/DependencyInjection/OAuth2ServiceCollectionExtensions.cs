@@ -33,10 +33,11 @@ namespace Microsoft.Extensions.DependencyInjection
         /// </exception>
         /// <exception cref="InvalidOperationException">
         /// A client is already registered under <paramref name="clientName"/>, or the options are <see cref="OidcOAuth2Options"/>
-        /// with the provider name of a client registered before but another issuer.
+        /// or <see cref="OAuth2Options"/> with the provider name of a client registered before but another provider: another issuer,
+        /// another token endpoint, or options of the other type.
         /// </exception>
         public static IServiceCollection AddOAuth2Client(
-            this IServiceCollection services, string clientName, OAuth2Options options, HttpClient? httpClient = null)
+            this IServiceCollection services, string clientName, OAuth2OptionsBase options, HttpClient? httpClient = null)
         {
             ArgumentNullException.ThrowIfNull(services);
             if (string.IsNullOrWhiteSpace(clientName))
@@ -70,10 +71,11 @@ namespace Microsoft.Extensions.DependencyInjection
         /// </exception>
         /// <exception cref="InvalidOperationException">
         /// A client is already registered under <paramref name="clientName"/>, or the options are <see cref="OidcOAuth2Options"/>
-        /// with the provider name of a client registered before but another issuer.
+        /// or <see cref="OAuth2Options"/> with the provider name of a client registered before but another provider: another issuer,
+        /// another token endpoint, or options of the other type.
         /// </exception>
         public static IServiceCollection AddOAuth2ClientWithHttpClientFactory(
-            this IServiceCollection services, string clientName, OAuth2Options options, Func<IServiceProvider, HttpClient> httpClientFactory)
+            this IServiceCollection services, string clientName, OAuth2OptionsBase options, Func<IServiceProvider, HttpClient> httpClientFactory)
         {
             ArgumentNullException.ThrowIfNull(services);
             ArgumentNullException.ThrowIfNull(httpClientFactory);
@@ -87,11 +89,11 @@ namespace Microsoft.Extensions.DependencyInjection
 
         private static IServiceCollection AddRegistration(IServiceCollection services, OAuth2ClientRegistration registration)
         {
-            if (registration.OidcIdentity is { } identity)
+            if (registration.Provider is { } identity)
             {
                 foreach (var other in GetRegistrations(services))
                 {
-                    if (other.OidcIdentity is { } otherIdentity && identity.GetConflictError(otherIdentity) is { } error)
+                    if (other.Provider is { } otherIdentity && identity.GetConflictError(otherIdentity) is { } error)
                         throw new InvalidOperationException(error);
                 }
             }

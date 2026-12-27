@@ -88,7 +88,7 @@ signed in to directly:
 | [Google](../providers/google.md#in-the-browser) | An access token, without signing the user in: `AuthorizeImplicitAsync` (below) |
 | [Microsoft Entra ID](../providers/microsoft-entra-id.md#in-the-browser) | Signs in, with the single-page application platform |
 | [Auth0](../providers/auth0.md#in-the-browser), [Okta](../providers/okta.md#in-the-browser) | Single-page applications, by their documentation; not tested |
-| [Other OpenID Connect providers](../providers/openid-connect.md#in-the-browser) | When the provider allows it |
+| [Other OpenID Connect providers](../providers/openid-connect.md#in-the-browser), [other OAuth2 providers](../providers/other-oauth2.md#in-the-browser) | When the provider allows it |
 | Facebook, LINE, GitHub, Apple | Need a back end: their token endpoints require the client secret |
 
 The measurements behind this table are in [ADR-012](../../adr/adr-012-browser-sign-in.md#test-results).

@@ -80,6 +80,9 @@ builder.Services.AddOAuth2Client(FakeProviderValues.OidcRelayClientName, new Oid
     Issuer = origin + FakeProviderValues.OidcPath,
     ClientAuthentication = ClientAuthenticationMethod.ClientSecretPost
 }, httpClient);
+var oauth2 = FakeOAuth2Options.Create(origin, WebClientId, origin + CallbackPath);
+oauth2.ClientSecret = WebClientSecret;
+builder.Services.AddOAuth2Client(FakeProviderValues.OAuth2RelayClientName, oauth2, httpClient);
 builder.Services.AddOAuth2AppRelay(options =>
 {
     options.AppRedirectUris.Add(FakeProviderValues.RelayRedirectUri);

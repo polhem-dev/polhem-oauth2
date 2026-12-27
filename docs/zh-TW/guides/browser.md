@@ -82,7 +82,7 @@ AuthorizationResult result = await client.SignInAsync();
 | [Google](../providers/google.md#瀏覽器) | 取得 access token，不登入使用者：`AuthorizeImplicitAsync`（見下文） |
 | [Microsoft Entra ID](../providers/microsoft-entra-id.md#瀏覽器) | 可登入，使用單頁應用程式平台 |
 | [Auth0](../providers/auth0.md#瀏覽器)、[Okta](../providers/okta.md#瀏覽器) | 依其文件支援單頁應用程式；未實測 |
-| [其他 OpenID Connect provider](../providers/openid-connect.md#瀏覽器) | 視 provider 是否允許 |
+| [其他 OpenID Connect provider](../providers/openid-connect.md#瀏覽器)、[其他 OAuth2 provider](../providers/other-oauth2.md#瀏覽器) | 視 provider 是否允許 |
 | Facebook、LINE、GitHub、Apple | 需要後端：它們的 token 端點都要求 client secret |
 
 這張表依據的實測結果在 [ADR-012](../../adr/adr-012-browser-sign-in.zh-TW.md#實測結果)。

@@ -88,6 +88,31 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Equal(options.RedirectUri, handler.Requests[0].FormValue("redirect_uri"));
         }
 
+        [Theory]
+        [DisplayName("SignInAsync signs in with the options of any OAuth2 provider, and sends the client secret only when they require it")]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task SignInAsync_OAuth2Options_SendsSecretWhenRequired(bool requiresClientSecret)
+        {
+            var options = TestOptions.CreateOAuth2("http://127.0.0.1:0/callback", "secret");
+            options.RequiresClientSecret = requiresClientSecret;
+            options.UsePkce = false;
+            var handler = new StubHttpMessageHandler()
+                .Respond(HttpStatusCode.OK, """{"access_token":"access"}""")
+                .Respond(HttpStatusCode.OK, """{"account_id":"a-1","display_name":"Ada"}""");
+            var browser = new FakeBrowser("{path}?code=abc&state={state}");
+            var client = new LoopbackOAuth2Client(options, handler.CreateClient()) { OpenBrowser = browser.Open };
+
+            var result = await client.SignInAsync().WithTimeout();
+            await browser.Completed.WithTimeout();
+
+            Assert.True(result.IsSuccess, result.Exception?.ToString());
+            Assert.Equal("a-1", result.UserInfo.UserId);
+            Assert.Equal(requiresClientSecret ? "secret" : null, handler.Requests[0].FormValue("client_secret"));
+            // A public client uses PKCE whatever the options say.
+            Assert.NotNull(handler.Requests[0].FormValue("code_verifier"));
+        }
+
         [Fact]
         [DisplayName("SignInAsync turns a redirect without a code into a failed result, without a request to the provider")]
         public async Task SignInAsync_RedirectWithoutCode_ReturnsFailedResult()

@@ -37,6 +37,7 @@ ASP.NET（System.Web）。
 | [GitHub](providers/github.md) | GitHub 帳號，透過 GitHub App 或 OAuth App |
 | [Sign in with Apple](providers/apple.md) | Apple 帳號 |
 | [其他 OpenID Connect provider](providers/openid-connect.md) | 任何遵循 OpenID Connect 的 provider，例如 Keycloak 或 GitLab |
+| [其他 OAuth2 provider](providers/other-oauth2.md) | 任何支援 OAuth2、但不支援 OpenID Connect 的 provider，例如 Bitbucket Cloud |
 
 ## 3. 共通主題
 

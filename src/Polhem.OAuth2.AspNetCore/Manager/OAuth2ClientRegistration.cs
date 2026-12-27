@@ -13,11 +13,11 @@ namespace Polhem.OAuth2.AspNetCore
         /// <param name="name">The name that identifies the client.</param>
         /// <param name="options">The OAuth2 options that the client was created from.</param>
         /// <param name="client">The client.</param>
-        public OAuth2ClientRegistration(string name, OAuth2Options options, OAuth2Client client)
+        public OAuth2ClientRegistration(string name, OAuth2OptionsBase options, OAuth2Client client)
         {
             Name = name;
             Client = client;
-            OidcIdentity = OidcClientIdentity.From(name, options);
+            Provider = ProviderIdentity.From(name, options);
         }
 
         /// <summary>
@@ -27,12 +27,12 @@ namespace Polhem.OAuth2.AspNetCore
         /// <param name="name">The name that identifies the client.</param>
         /// <param name="options">The OAuth2 options, which are copied and checked here.</param>
         /// <param name="httpClientFactory">Returns the HTTP client for a request to the provider.</param>
-        public OAuth2ClientRegistration(string name, OAuth2Options options, Func<IServiceProvider, HttpClient> httpClientFactory)
+        public OAuth2ClientRegistration(string name, OAuth2OptionsBase options, Func<IServiceProvider, HttpClient> httpClientFactory)
         {
             Name = name;
             Client = OAuth2Client.Create(options, () => httpClientFactory(
                 _services ?? throw new InvalidOperationException("The OAuth2 client was used before the service provider was built.")));
-            OidcIdentity = OidcClientIdentity.From(name, options);
+            Provider = ProviderIdentity.From(name, options);
         }
 
         /// <summary>
@@ -46,9 +46,9 @@ namespace Polhem.OAuth2.AspNetCore
         public OAuth2Client Client { get; }
 
         /// <summary>
-        /// Gets the provider name and the issuer of a client of <see cref="OidcOAuth2Options"/>, or null for any other client.
+        /// Gets the provider of a client of <see cref="OidcOAuth2Options"/> or <see cref="OAuth2Options"/>, or null for any other client.
         /// </summary>
-        public OidcClientIdentity? OidcIdentity { get; }
+        public ProviderIdentity? Provider { get; }
 
         /// <summary>
         /// Gives the client the service provider that its HTTP clients come from. The first call wins.

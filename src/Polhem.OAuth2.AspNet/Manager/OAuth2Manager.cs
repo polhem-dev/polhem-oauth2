@@ -28,7 +28,7 @@ namespace Polhem.OAuth2.AspNet
     public static class OAuth2Manager
     {
         private static readonly ConcurrentDictionary<string, OAuth2Client> s_clients = new ConcurrentDictionary<string, OAuth2Client>(StringComparer.Ordinal);
-        private static readonly List<OidcClientIdentity> s_oidcIdentities = [];
+        private static readonly List<ProviderIdentity> s_providers = [];
         private static readonly object s_registrationLock = new object();
 
         /// <summary>
@@ -46,24 +46,25 @@ namespace Polhem.OAuth2.AspNet
         /// <exception cref="ArgumentNullException"><paramref name="options"/> is null.</exception>
         /// <exception cref="InvalidOperationException">
         /// A client is already registered under <paramref name="clientName"/>, or the options are <see cref="OidcOAuth2Options"/>
-        /// with the provider name of a client registered before but another issuer.
+        /// or <see cref="OAuth2Options"/> with the provider name of a client registered before but another provider: another issuer,
+        /// another token endpoint, or options of the other type.
         /// </exception>
-        public static void RegisterClient(string clientName, OAuth2Options options, HttpClient? httpClient = null)
+        public static void RegisterClient(string clientName, OAuth2OptionsBase options, HttpClient? httpClient = null)
         {
             if (string.IsNullOrWhiteSpace(clientName))
                 throw new ArgumentException("The client name cannot be null, empty or white space.", nameof(clientName));
 
             var client = new OAuth2Client(options, httpClient);
-            var identity = OidcClientIdentity.From(clientName, options);
+            var provider = ProviderIdentity.From(clientName, options);
             // The conflict check and the registration happen together, so that two calls at once cannot both pass the check.
             lock (s_registrationLock)
             {
-                if (identity is not null && s_oidcIdentities.Select(identity.GetConflictError).FirstOrDefault(error => error is not null) is { } conflict)
+                if (provider is not null && s_providers.Select(provider.GetConflictError).FirstOrDefault(error => error is not null) is { } conflict)
                     throw new InvalidOperationException(conflict);
                 if (!s_clients.TryAdd(clientName, client))
                     throw new InvalidOperationException($"An OAuth2 client is already registered under the name '{clientName}'.");
-                if (identity is not null)
-                    s_oidcIdentities.Add(identity);
+                if (provider is not null)
+                    s_providers.Add(provider);
             }
         }
 

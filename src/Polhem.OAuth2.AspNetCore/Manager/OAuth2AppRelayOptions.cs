@@ -18,7 +18,7 @@ namespace Polhem.OAuth2.AspNetCore
         /// </summary>
         /// <remarks>
         /// <para>
-        /// Each URI must pass <see cref="OAuth2Options.IsAppRedirectUri"/>, the rule that <see cref="AppOAuth2Client"/> applies
+        /// Each URI must pass <see cref="OAuth2OptionsBase.IsAppRedirectUri"/>, the rule that <see cref="AppOAuth2Client"/> applies
         /// to its redirect URI, or be a loopback URI: <c>http</c>, the address <c>127.0.0.1</c> or <c>[::1]</c>, a path, and no
         /// query. <c>localhost</c> is not accepted.
         /// </para>

@@ -10,6 +10,7 @@
 <button id="denied" @onclick="DeniedAsync">Sign in and decline</button>
 <button id="waiting" @onclick="WaitingAsync">Sign in and wait</button>
 <button id="implicit" @onclick="ImplicitAsync">Authorize with the implicit grant</button>
+<button id="oauth2" @onclick="OAuth2Async">Sign in without OpenID Connect</button>
 <p id="ready">@(_ready ? "ready" : "")</p>
 <p id="result">@_result</p>
 
@@ -45,6 +46,12 @@
     private Task WaitingAsync()
     {
         return ShowAsync(CreateClient(FakeProviderValues.WaitingClientId).SignInAsync());
+    }
+
+    private Task OAuth2Async()
+    {
+        var options = FakeOAuth2Options.Create(GetProvider(), FakeProviderValues.ClientId, CallbackUri);
+        return ShowAsync(new AppOAuth2Client(options, BrowserPopup.AuthenticateAsync).SignInAsync());
     }
 
     private async Task ImplicitAsync()
@@ -88,17 +95,23 @@
         return $"failed {exception.GetType().Name}: {exception.Message}";
     }
 
+    private string CallbackUri => Navigation.BaseUri + "_content/Polhem.OAuth2.Wasm/callback.html";
+
     // The tests pass the origin of the fake provider in the query, as ?provider=https://localhost:7443.
-    private AppOAuth2Client CreateClient(string clientId)
+    private string GetProvider()
     {
         var page = new Uri(Navigation.Uri);
-        string provider = System.Web.HttpUtility.ParseQueryString(page.Query)["provider"]
+        return System.Web.HttpUtility.ParseQueryString(page.Query)["provider"]
             ?? throw new InvalidOperationException("The page needs ?provider= with the origin of the fake provider.");
+    }
+
+    private AppOAuth2Client CreateClient(string clientId)
+    {
         var options = new Auth0OAuth2Options
         {
-            Domain = new Uri(provider).Authority,
+            Domain = new Uri(GetProvider()).Authority,
             ClientId = clientId,
-            RedirectUri = Navigation.BaseUri + "_content/Polhem.OAuth2.Wasm/callback.html"
+            RedirectUri = CallbackUri
         };
         return new AppOAuth2Client(options, BrowserPopup.AuthenticateAsync);
     }

@@ -9,10 +9,12 @@
   `email_verified` claim 為 false 時，`Email` 是 null。不送這個 claim 的 provider（例如 Microsoft Entra ID）回傳的 email
   沒有標示是否驗證過，所以不要只憑 email 把一次登入連結到既有帳號。
 - provider 名稱是 `AuthorizationResult.ProviderName`：`Google`、`Facebook`、`LINE`、`Azure`（Microsoft Entra ID）、`Auth0`、`Okta`、`GitHub`、
-  `Apple`，或 `OidcOAuth2Options` 的 `ProviderName`。
+  `Apple`，或 `OidcOAuth2Options`、`OAuth2Options` 的 `ProviderName`。
   它與 client 註冊時使用的名稱無關。
 - `UserId` 是什麼、email 從哪裡來，各 provider 不同；各 provider 文件的「Token 與使用者」一節有說明。例如 Microsoft Entra ID
   與 Facebook 的 `UserId`，在使用者登入的每個應用程式都不同。
+- 使用 `OAuth2Options` 時，兩者都是應用程式的 `MapUser` 回傳的值。函式庫只拒絕空的 `UserId`，不做其他檢查，也不檢查 ID token。
+  請對應到 provider 不會再給其他帳號的 ID，見[其他 OAuth2 provider](../providers/other-oauth2.md#對應使用者)。
 - 函式庫會讀取自己這次登入、直接從 token 端點取得的 ID token。Sign in with Apple，以及沒有使用者資訊端點的
   `OidcOAuth2Options`，從它取得使用者；LINE 則從它取得 email。Google、Auth0、Okta、Microsoft Entra ID，以及有使用者資訊端點的
   `OidcOAuth2Options`，在回應帶有 ID token 時，使用者資訊的 subject 必須與 ID token 相同。
