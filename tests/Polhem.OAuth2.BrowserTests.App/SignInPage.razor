@@ -12,6 +12,7 @@
 <button id="waiting" @onclick="WaitingAsync">Sign in and wait</button>
 <button id="implicit" @onclick="ImplicitAsync">Authorize with the implicit grant</button>
 <button id="oauth2" @onclick="OAuth2Async">Sign in without OpenID Connect</button>
+<button id="session" @onclick="SessionAsync">Sign in and keep the session</button>
 <p id="ready">@(_ready ? "ready" : "")</p>
 <p id="result">@_result</p>
 
@@ -78,6 +79,30 @@
         _result = result.IsSuccess
             ? $"authorized {result.Token.TokenType} {result.Token.ExpiresIn}"
             : Describe(result.Exception);
+    }
+
+    // Signs in at the mode whose tokens change with every refresh, and calls its API with the HttpClient of the browser.
+    private async Task SessionAsync()
+    {
+        string provider = GetProvider();
+        var client = new AppOAuth2Client(FakeOAuth2Options.CreateSession(provider, CallbackUri), BrowserPopup.AuthenticateAsync);
+        Task<TokenAuthorizationResult> authorization = client.AuthorizeAsync();
+        _result = string.Empty;
+        TokenAuthorizationResult result = await authorization;
+        if (!result.IsSuccess)
+        {
+            _result = Describe(result.Exception);
+            return;
+        }
+
+        try
+        {
+            _result = await SessionCheck.RunAsync(client, result.Token, new Uri(provider));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OAuth2Exception or InvalidOperationException)
+        {
+            _result = Describe(ex);
+        }
     }
 
     private async Task ShowAsync(Task<AuthorizationResult> signIn)

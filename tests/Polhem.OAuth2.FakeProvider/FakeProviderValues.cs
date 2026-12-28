@@ -110,6 +110,11 @@ namespace Polhem.OAuth2.FakeProvider
         /// </summary>
         public const string LineRevocationPath = "/line/revoke";
 
+        /// <summary>
+        /// The path under which every refresh replaces the refresh token, and under which an API needs the access token.
+        /// </summary>
+        public const string SessionPath = "/session";
+
         public const string UserId = "fake-user-1";
         public const string UserName = "Fake User";
         public const string Email = "fake.user@example.com";

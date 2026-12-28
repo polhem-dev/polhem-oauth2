@@ -34,10 +34,18 @@ builder.WebHost.ConfigureKestrel(kestrel =>
 
 // A provider that accepts a public client in the browser allows cross-origin requests to its token and user information
 // endpoints. FakeAuthorizationServer applies the policy to those endpoints only.
-builder.Services.AddCors(cors => cors.AddPolicy(FakeAuthorizationServer.BrowserCorsPolicy, policy => policy
-    .WithOrigins(browserOrigin)
-    .WithMethods(HttpMethods.Get, HttpMethods.Post)
-    .WithHeaders("Authorization")));
+builder.Services.AddCors(cors =>
+{
+    cors.AddPolicy(FakeAuthorizationServer.BrowserCorsPolicy, policy => policy
+        .WithOrigins(browserOrigin)
+        .WithMethods(HttpMethods.Get, HttpMethods.Post)
+        .WithHeaders("Authorization", "Content-Type"));
+    // A browser names no origin after a redirect from one other origin to the next, so this policy accepts any.
+    cors.AddPolicy(FakeAuthorizationServer.OtherHostCorsPolicy, policy => policy
+        .AllowAnyOrigin()
+        .WithMethods(HttpMethods.Get)
+        .WithHeaders("Authorization"));
+});
 
 // The relay signs in to this process as its web client, the way a back end signs in to Auth0.
 builder.Services.AddOAuth2Client(FakeProviderValues.RelayClientName, new Auth0OAuth2Options
