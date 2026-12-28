@@ -174,7 +174,7 @@ namespace Polhem.OAuth2
         /// </para>
         /// <para>
         /// An access token without an expiration time is used until an API refuses it. Pass the refused token to
-        /// <see cref="ReplaceAccessTokenAsync"/> then.
+        /// <see cref="ReplaceAccessTokenAsync"/> then, or let <see cref="TokenSessionHandler"/> do it.
         /// </para>
         /// <para>
         /// The first call reads the store. An exception of the store propagates, and the next call reads it again. When the store fails
@@ -221,7 +221,7 @@ namespace Polhem.OAuth2
         }
 
         /// <summary>
-        /// Gets the access token to repeat a request with after an API refused one, for a message handler.
+        /// Gets the access token to repeat a request with after an API refused one, for <see cref="TokenSessionHandler"/>.
         /// </summary>
         /// <param name="rejectedAccessToken">The access token that the API refused.</param>
         /// <param name="cancellationToken">Ends the wait.</param>
