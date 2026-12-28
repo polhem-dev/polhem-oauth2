@@ -49,11 +49,12 @@ namespace Polhem.OAuth2
         private StoredToken? _current;
         private bool _isLoaded;
 
-        // Whether the store holds the tokens of `_current`. After a failed write it holds older ones, which must not be taken over.
+        // Whether the store holds the tokens of `_current`. After a failed write the newest tokens are only here, and the store can be in any
+        // state. IMPORTANT: Only another sign-in or the text of a later version may then replace them.
         private bool _isStoreCurrent;
 
-        // Whether the store has held any tokens of the current sign-in. If so, an empty store or another sign-in in it comes from another
-        // process. If not, it holds what was there before a sign-in that could not be written.
+        // Whether the store has held any tokens of the current sign-in. If so, another sign-in in it comes from another process. If not, it
+        // holds what was there before a sign-in that could not be written.
         private bool _isSignInStored;
 
         // Changes with every sign-in and sign-out. Work that began under an earlier number does not change the tokens or the store.
@@ -135,7 +136,7 @@ namespace Polhem.OAuth2
             }
             try
             {
-                await WaitForStoreAsync(WriteCurrentAsync(generation, isRefresh: false), cancellationToken).ConfigureAwait(false);
+                await WaitForStoreAsync(WriteCurrentAsync(generation, wasStoreCurrent: null), cancellationToken).ConfigureAwait(false);
             }
             finally
             {

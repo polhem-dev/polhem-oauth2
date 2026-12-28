@@ -48,10 +48,13 @@ namespace Polhem.OAuth2
                 catch (Exception ex)
                 {
                     // Boundary: a store can throw anything. Without its answer the refresh token may be one that another process has
-                    // used already, so it is not sent.
-                    if (!start.IsExpired(_timeProvider.GetUtcNow()))
+                    // used already, so it is not sent. One that never reached the store is safe to send.
+                    bool canGoOn = !IsStoreCurrent();
+                    if (canGoOn || !start.IsExpired(_timeProvider.GetUtcNow()))
                         _onStoreError?.Invoke(ex);
-                    return TokenRenewal.Failed(ex, isTemporary: true);
+                    if (!canGoOn)
+                        return TokenRenewal.Failed(ex, isTemporary: true);
+                    change = StoreChange.None;
                 }
                 if (change != StoreChange.None)
                     return Follow(change);
@@ -95,16 +98,18 @@ namespace Polhem.OAuth2
         // invalidated the old refresh token, so no step may lose the new one.
         private async Task<TokenRenewal> KeepAsync(int generation, StoredToken renewed)
         {
+            bool wasStoreCurrent;
             lock (_gate)
             {
                 if (_generation != generation)
                     return TokenRenewal.Superseded(renewed);
+                wasStoreCurrent = _isStoreCurrent;
                 _current = renewed;
                 _isStoreCurrent = false;
             }
             try
             {
-                var change = await WriteCurrentAsync(generation, isRefresh: true).ConfigureAwait(false);
+                var change = await WriteCurrentAsync(generation, wasStoreCurrent).ConfigureAwait(false);
                 if (change != StoreChange.None)
                     return Follow(change);
             }
@@ -154,6 +159,14 @@ namespace Polhem.OAuth2
             lock (_gate)
             {
                 return _generation == generation ? _current : null;
+            }
+        }
+
+        private bool IsStoreCurrent()
+        {
+            lock (_gate)
+            {
+                return _isStoreCurrent;
             }
         }
 

@@ -71,31 +71,54 @@ namespace Polhem.OAuth2
         /// Reads the text of a store.
         /// </summary>
         /// <param name="text">The text, or null.</param>
-        /// <param name="isDamaged">
-        /// True when there is a text that no version of the library writes, such as the first half of one. It says nothing about the sign-in.
-        /// </param>
-        /// <returns>The tokens, or null when there is no text, or one that is damaged or was written by a later version.</returns>
-        public static StoredToken? Deserialize(string? text, out bool isDamaged)
+        /// <param name="kind">What the text is.</param>
+        /// <returns>The tokens, or null when the text has none that this version can read.</returns>
+        public static StoredToken? Deserialize(string? text, out StoredTextKind kind)
         {
-            isDamaged = false;
-            if (text is null)
+            kind = StoredTextKind.None;
+            if (text is null || text.Length == 0)
                 return null;
 
-            StoredTokenContent? content;
+            StoredTokenContent? content = null;
+            int? version;
             try
             {
                 content = JsonSerializer.Deserialize(text, StoredTokenJsonContext.Default.StoredTokenContent);
+                version = content?.Version;
             }
             catch (Exception ex) when (ex is JsonException or ArgumentException)
             {
-                // `ArgumentException` is the answer to text that is not valid UTF-16. The user signs in again, which replaces the text.
-                isDamaged = true;
+                // `ArgumentException` is the answer to text that is not valid UTF-16. A later version can change the type of a field.
+                version = ReadVersion(text);
+            }
+            if (version > CurrentVersion)
+            {
+                kind = StoredTextKind.LaterVersion;
                 return null;
             }
             if (content is { Version: CurrentVersion, SignInId.Length: > 0, AccessToken.Length: > 0 })
+            {
+                kind = StoredTextKind.Tokens;
                 return new StoredToken(content);
-            isDamaged = content is not { Version: > CurrentVersion };
+            }
+            kind = StoredTextKind.Damaged;
             return null;
+        }
+
+        private static int? ReadVersion(string text)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(text);
+                return document.RootElement.ValueKind == JsonValueKind.Object
+                    && document.RootElement.TryGetProperty("version", out var version)
+                    && version.ValueKind == JsonValueKind.Number
+                    && version.TryGetInt32(out int number) ? number : null;
+            }
+            catch (Exception ex) when (ex is JsonException or ArgumentException)
+            {
+                return null;
+            }
         }
 
         /// <summary>

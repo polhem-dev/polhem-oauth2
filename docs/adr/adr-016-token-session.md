@@ -35,6 +35,9 @@ new one**, so an application that stops at the wrong moment, or refreshes twice 
 - A response without a refresh token or a scope keeps the earlier one.
 - A refresh that ends must not overwrite what another process did meanwhile, so the store is read again before the new tokens are written. A
   store that cannot be read then, or holds a damaged text, gets them all the same: losing the new refresh token would be worse.
+- After a failed write the newest tokens are only in memory. Until a write succeeds, only another sign-in or the text of a later version in the
+  store replaces them. An empty store does not, because the failed write may have emptied it, so a sign-out in another process can go unnoticed
+  then.
 - The token is refreshed 5 minutes before it expires, but not before half of its lifetime has passed, so a token that lasts 5 minutes is
   not refreshed for every request. Without an expiration time it is used until an API refuses it.
 - `refresh_token_expires_in` is not read. The provider decides, which costs one request and does not depend on the clock of the device.

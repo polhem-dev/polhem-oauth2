@@ -194,7 +194,8 @@ does not notice.
 
 **That does not cover two processes that act at the same moment.** When both refresh, GitHub refuses the later one, and Auth0 can end the whole
 sign-in. The process whose refresh is refused empties the store, which looks like a sign-out to the other one, so the user signs in again in
-both. When one signs out while the other writes, the tokens can stay in the store. Let only one
+both. When one signs out while the other writes, the tokens can stay in the store. After a failed
+write, a session does not take an empty store for a sign-out, because the write may have emptied it. Let only one
 process run, take a lock across processes around the calls that can refresh, or sign in once for each process with a store of its own.
 
 ## In the browser
