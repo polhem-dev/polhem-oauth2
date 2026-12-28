@@ -72,6 +72,27 @@ sign in to Google with [`OidcOAuth2Options`](openid-connect.md) read from `https
   sends.
 - `UserId` is the `sub` claim, a number written as a string.
 
+## Revoke a token
+
+**Revoking one token removes everything that the user granted to the whole Google Cloud project**, for every client of the project
+and on every device ([Google's documentation](https://developers.google.com/identity/protocols/oauth2/native-app#tokenrevoke)). If
+one project holds the clients of two applications, unlinking the account in one of them ends the access of the other as well. Use
+`RevokeTokenAsync` for unlinking or deleting an account, not for signing out of one device.
+
+- Google accepts a refresh token and an access token. Revoking an access token revokes its refresh token as well.
+- Revoking a token that is already invalid completes, and so does a text that never was a token.
+- Google documents that it can take some time until the revocation has its full effect. In the test, the tokens stopped working at
+  once.
+- In a browser, `RevokeTokenAsync` can throw an `HttpRequestException` although the token was revoked, if Google does not let the page
+  read the answer. The endpoint sent the headers that allow it on 2026-12-28, but Google's
+  [documentation](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow#tokenrevoke) says that it does not
+  support cross-origin requests, so do not rely on them.
+
+This was tested on 2026-12-28 with two desktop clients of one project: revoking a token of one client ended the tokens of the other
+([ADR-015](../../adr/adr-015-token-revocation.md)).
+
+See [Revoke a token](../guides/results-and-errors.md#revoke-a-token).
+
 ## Google APIs without signing the user in
 
 An application that calls a Google API, such as Drive, and needs no identity uses `AuthorizeAsync` instead of

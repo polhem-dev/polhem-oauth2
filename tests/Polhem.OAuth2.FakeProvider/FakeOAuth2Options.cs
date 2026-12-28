@@ -27,6 +27,7 @@ namespace Polhem.OAuth2.FakeProvider
                 TokenEndpoint = prefix + "/token",
                 UserInfoEndpoint = prefix + "/account",
                 DeviceAuthorizationEndpoint = prefix + "/device/code",
+                RevocationEndpoint = prefix + "/revoke",
                 PrepareUserInfoRequest = request => request.Method = HttpMethod.Post,
                 MapUser = user => new UserInfo(
                     user.GetProperty("account_id").GetInt64().ToString(CultureInfo.InvariantCulture),

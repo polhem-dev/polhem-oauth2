@@ -55,7 +55,7 @@ namespace Polhem.OAuth2.UnitTests
             okta.Domain = domain;
 
             Assert.All(
-                new[] { auth0.AuthorizationEndpoint, auth0.TokenEndpoint, auth0.UserInfoEndpoint, auth0.DeviceAuthorizationEndpoint, okta.AuthorizationEndpoint, okta.TokenEndpoint, okta.UserInfoEndpoint, okta.DeviceAuthorizationEndpoint },
+                new[] { auth0.AuthorizationEndpoint, auth0.TokenEndpoint, auth0.UserInfoEndpoint, auth0.DeviceAuthorizationEndpoint, auth0.RevocationEndpoint, okta.AuthorizationEndpoint, okta.TokenEndpoint, okta.UserInfoEndpoint, okta.DeviceAuthorizationEndpoint, okta.RevocationEndpoint },
                 Assert.Empty);
         }
 
@@ -234,6 +234,47 @@ namespace Polhem.OAuth2.UnitTests
             options.DeviceAuthorizationEndpoint = endpoint!;
 
             Assert.Equal("Example", new OAuth2Client(options).ProviderName);
+        }
+
+        [Theory]
+        [DisplayName("The revocation endpoint is set for the providers that have a standard one, and LINE, and empty for the others")]
+        [InlineData("Google", "https://oauth2.googleapis.com/revoke")]
+        [InlineData("LINE", "https://api.line.me/oauth2/v2.1/revoke")]
+        [InlineData("Auth0", "https://tenant.auth0.com/oauth/revoke")]
+        [InlineData("Okta", "https://dev-123456.okta.com/oauth2/default/v1/revoke")]
+        [InlineData("Azure", "")]
+        [InlineData("GitHub", "")]
+        [InlineData("Facebook", "")]
+        [InlineData("OpenID Connect", "")]
+        public void RevocationEndpoint_Provider_HasDocumentedValue(string providerName, string expected)
+        {
+            Assert.Equal(expected, TestOptions.Create(providerName, "https://app.example.com/callback").RevocationEndpoint);
+        }
+
+        [Fact]
+        [DisplayName("The revocation endpoint is set for Apple and follows the authorization server of Okta")]
+        public void RevocationEndpoint_AppleAndOktaOrgServer_HaveDocumentedValues()
+        {
+            Assert.Equal("https://appleid.apple.com/auth/revoke", new AppleOAuth2Options().RevocationEndpoint);
+            Assert.Equal(
+                "https://dev-123456.okta.com/oauth2/v1/revoke",
+                new OktaOAuth2Options { Domain = "dev-123456.okta.com", AuthorizationServerId = "" }.RevocationEndpoint);
+        }
+
+        [Theory]
+        [DisplayName("Every client refuses a revocation endpoint that is set but is not an absolute https URI without a fragment")]
+        [InlineData("http://idp.example.com/revoke")]
+        [InlineData("/revoke")]
+        [InlineData("https://idp.example.com/revoke#x")]
+        [InlineData(" ")]
+        public void RevocationEndpoint_Invalid_IsRefused(string endpoint)
+        {
+            var options = TestOptions.CreateOAuth2("https://app.example.com/callback");
+            options.RevocationEndpoint = endpoint;
+
+            var exception = Assert.Throws<ArgumentException>(() => new OAuth2Client(options));
+
+            Assert.Contains(nameof(OAuth2OptionsBase.RevocationEndpoint), exception.Message, StringComparison.Ordinal);
         }
     }
 }

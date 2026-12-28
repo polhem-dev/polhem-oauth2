@@ -16,6 +16,7 @@ namespace Polhem.OAuth2
             TokenEndpoint = "https://oauth2.googleapis.com/token";
             UserInfoEndpoint = "https://openidconnect.googleapis.com/v1/userinfo";
             DeviceAuthorizationEndpoint = "https://oauth2.googleapis.com/device/code";
+            RevocationEndpoint = "https://oauth2.googleapis.com/revoke";
         }
 
         internal override OAuth2Provider CreateProvider(Func<HttpClient>? httpClientFactory)

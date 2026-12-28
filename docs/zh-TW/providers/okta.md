@@ -44,6 +44,13 @@
 
 `Scopes` 含 `offline_access`、且應用程式允許 Refresh Token grant 時，Okta 會發 refresh token。
 
+## 撤銷 token
+
+`RevokeTokenAsync` 撤銷 refresh token 時會連帶撤銷它的 access token；也可以只撤銷 access token。
+見[撤銷 token](../guides/results-and-errors.md#撤銷-token)。
+
+這尚未以 Okta 實測，內容取自它的文件（[ADR-015](../../adr/adr-015-token-revocation.zh-TW.md)）。
+
 ## 瀏覽器
 
 登記一個 Single-Page Application，以 `Polhem.OAuth2.Wasm` 的回呼頁（例如 `https://app.example.com/_content/Polhem.OAuth2.Wasm/callback.html`）作為 sign-in redirect URI，

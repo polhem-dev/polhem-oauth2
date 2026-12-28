@@ -37,6 +37,20 @@ public sealed class BrowserSignInTests : IClassFixture<BrowserFixture>
         session.AssertNoErrors();
     }
 
+    // The request to the revocation endpoint is cross-origin, as the token request is. The refresh that shows the effect gets
+    // status 400, so the browser reports an error here.
+    [BrowserTheory]
+    [MemberData(nameof(Engines))]
+    public async Task RevokeToken_AfterSignIn_EndsRefresh(string engine)
+    {
+        await using var session = await OpenAsync(engine);
+        await session.Page.ClickAsync("#sign-in");
+        await ExpectResultAsync(session.Page, s_signedIn);
+
+        await session.Page.ClickAsync("#revoke");
+        await ExpectResultAsync(session.Page, "revoked, then invalid_grant");
+    }
+
     [BrowserTheory]
     [MemberData(nameof(Engines))]
     public async Task SignIn_ProviderDeclines_ShowsOAuth2Exception(string engine)

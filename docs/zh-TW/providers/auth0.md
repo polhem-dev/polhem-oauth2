@@ -42,6 +42,15 @@ Auth0 把自訂 scheme 標為無法驗證的回呼網址（non-verifiable callba
 - `Scopes` 含 `offline_access`、且應用程式設定允許時，Auth0 會發 refresh token。
 - Auth0 的 `name` 為 JSON null 時，使用者名稱改用 `nickname`。
 
+## 撤銷 token
+
+`RevokeTokenAsync` 可撤銷 refresh token。Auth0 的文件沒有撤銷 access token 的方式，它會有效到過期為止。
+見[撤銷 token](../guides/results-and-errors.md#撤銷-token)。
+
+- tenant 設定 *Refresh Token Revocation Deletes Grant* 決定同一個使用者、應用程式與 audience 的其他 refresh token 是否一併失效。
+- Native 與單頁應用程式不送 client secret，請把它的驗證方式設為 None。
+- 這尚未以 Auth0 實測，內容取自它的文件（[ADR-015](../../adr/adr-015-token-revocation.zh-TW.md)）。
+
 ## 瀏覽器
 
 登記一個 Single Page Application，以 `Polhem.OAuth2.Wasm` 的回呼頁（例如 `https://app.example.com/_content/Polhem.OAuth2.Wasm/callback.html`）作為 allowed callback URL，

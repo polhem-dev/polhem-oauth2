@@ -4,7 +4,7 @@
 
 ## 狀態
 
-已採納（2026-09-13）。2026-09-14 首發前修訂，涵蓋 `OAuth2Client` 與網頁登入的 cookie；2026-09-21 修訂，涵蓋 Facebook 的錯誤物件，以及 ADR-006 新增的 `AppOAuth2Client`；2026-10-15 修訂，涵蓋 GitHub 以狀態碼 200 回傳的 token 錯誤；同日再次修訂，涵蓋 ADR-007 新增的 `OAuth2Client.GetUserInfoAsync`；2026-10-20 修訂，涵蓋 ADR-008 的 ID token 檢查與 discovery，以及 Sign in with Apple（ADR-009）。2026-10-21 修訂：ID token 的失敗適用於每一個 OpenID Connect provider，自專用 provider 開始檢查 ID token 起即是如此。同日再修訂，涵蓋 ASP.NET Core 讀不了 body 的 POST 回呼。2026-11-05 依 ADR-011 修訂：移除 `OAuth2Client.GetUserInfoAsync(accessToken)`，新增 `LoopbackRelayClient`。2026-12-28 修訂，涵蓋 ADR-014 新增的 `DeviceOAuth2Client`。
+已採納（2026-09-13）。2026-09-14 首發前修訂，涵蓋 `OAuth2Client` 與網頁登入的 cookie；2026-09-21 修訂，涵蓋 Facebook 的錯誤物件，以及 ADR-006 新增的 `AppOAuth2Client`；2026-10-15 修訂，涵蓋 GitHub 以狀態碼 200 回傳的 token 錯誤；同日再次修訂，涵蓋 ADR-007 新增的 `OAuth2Client.GetUserInfoAsync`；2026-10-20 修訂，涵蓋 ADR-008 的 ID token 檢查與 discovery，以及 Sign in with Apple（ADR-009）。2026-10-21 修訂：ID token 的失敗適用於每一個 OpenID Connect provider，自專用 provider 開始檢查 ID token 起即是如此。同日再修訂，涵蓋 ASP.NET Core 讀不了 body 的 POST 回呼。2026-11-05 依 ADR-011 修訂：移除 `OAuth2Client.GetUserInfoAsync(accessToken)`，新增 `LoopbackRelayClient`。2026-12-28 修訂，涵蓋 ADR-014 新增的 `DeviceOAuth2Client`，以及 ADR-015 新增的 `RevokeTokenAsync`。
 
 ## 背景
 
@@ -38,7 +38,7 @@
   取消代表沒有人在等這個結果，而不是登入失敗。loopback client、應用程式 client 與裝置 client 則如 ADR-004、ADR-006 與 ADR-014 所述，把取消轉成失敗結果。
 - 其他例外一律往外拋。設定或程式錯誤擲出 `InvalidOperationException`：client 名稱沒有註冊、登入 cookie 裡的 client 已不再註冊、
   沒有目前的 HTTP context。options 不合法時，在建立 client 時擲出 `ArgumentException`。
-- `RefreshTokenAsync` 沒有結果型別：成功時回傳新的 token，失敗時擲出例外。
+- `RefreshTokenAsync` 沒有結果型別：成功時回傳新的 token，失敗時擲出例外。`RevokeTokenAsync` 也沒有：成功時完成，失敗時擲出例外，見 ADR-015。
 - 例外訊息會帶 HTTP 狀態碼與 provider 的錯誤代碼，但不帶回應內容與錯誤說明，因為它們可能包含不該顯示給使用者的細節。
 
 ## 影響

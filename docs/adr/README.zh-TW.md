@@ -20,3 +20,4 @@
 | [ADR-012](adr-012-browser-sign-in.zh-TW.md) | 在瀏覽器裡執行的 .NET 透過 popup 登入；Google 換 code 需要 secret，改走 token flow |
 | [ADR-013](adr-013-any-oauth2-provider.zh-TW.md) | 以一個 options 型別加上對應函式登入任何 OAuth2 provider，不開放繼承 |
 | [ADR-014](adr-014-device-flow.zh-TW.md) | 以獨立的公開 client 用裝置代碼登入 |
+| [ADR-015](adr-015-token-revocation.zh-TW.md) | 只在應用程式要求時撤銷 token，使用標準端點或 LINE 的端點 |

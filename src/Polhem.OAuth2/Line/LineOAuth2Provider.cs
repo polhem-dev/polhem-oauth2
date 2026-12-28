@@ -29,6 +29,16 @@ namespace Polhem.OAuth2
         protected override bool RequiresClientSecret => true;
 
         /// <inheritdoc/>
+        /// <remarks>
+        /// LINE refuses the standard <c>token</c> parameter. Its documentation names only <c>access_token</c>; that it takes
+        /// <c>refresh_token</c> as well was tested (ADR-015).
+        /// </remarks>
+        protected override void AddRevokedToken(Dictionary<string, string> parameters, string token, TokenKind kind)
+        {
+            parameters[kind == TokenKind.RefreshToken ? "refresh_token" : "access_token"] = token;
+        }
+
+        /// <inheritdoc/>
         protected override UserInfo CreateUserInfo(JsonElement user, string json, TokenResponse? token)
         {
             // The profile response has no email field. LINE puts the address in the ID token, and only when the channel

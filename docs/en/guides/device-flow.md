@@ -32,7 +32,7 @@ else
 
 - `RedirectUri` is not needed. The other options are the ones [every provider shares](options.md).
 - `AuthorizeAsync` returns the tokens without reading the user, for an application that only calls an API.
-- `RefreshTokenAsync` obtains new tokens with a refresh token.
+- `RefreshTokenAsync` obtains new tokens with a refresh token, and [`RevokeTokenAsync`](results-and-errors.md#revoke-a-token) revokes one.
 - A client runs one sign-in at a time. A second one throws an `InvalidOperationException`.
 - The [OAuthConsole sample](samples.md) signs in this way with `dotnet run -- GitHub --device`.
 

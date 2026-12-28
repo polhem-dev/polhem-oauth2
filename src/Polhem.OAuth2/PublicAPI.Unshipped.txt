@@ -11,3 +11,12 @@ Polhem.OAuth2.DeviceOAuth2Client.AuthorizeAsync(System.Func<Polhem.OAuth2.Device
 Polhem.OAuth2.DeviceOAuth2Client.DeviceOAuth2Client(Polhem.OAuth2.OAuth2OptionsBase! options, System.Net.Http.HttpClient? httpClient = null) -> void
 Polhem.OAuth2.DeviceOAuth2Client.RefreshTokenAsync(string! refreshToken, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.TokenResponse!>!
 Polhem.OAuth2.DeviceOAuth2Client.SignInAsync(System.Func<Polhem.OAuth2.DeviceCodeInfo!, System.Threading.Tasks.Task!>! showCode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.AuthorizationResult!>!
+Polhem.OAuth2.OAuth2OptionsBase.RevocationEndpoint.get -> string!
+Polhem.OAuth2.OAuth2OptionsBase.RevocationEndpoint.set -> void
+Polhem.OAuth2.TokenKind
+Polhem.OAuth2.TokenKind.AccessToken = 1 -> Polhem.OAuth2.TokenKind
+Polhem.OAuth2.TokenKind.RefreshToken = 0 -> Polhem.OAuth2.TokenKind
+Polhem.OAuth2.AppOAuth2Client.RevokeTokenAsync(string! token, Polhem.OAuth2.TokenKind kind, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Polhem.OAuth2.DeviceOAuth2Client.RevokeTokenAsync(string! token, Polhem.OAuth2.TokenKind kind, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Polhem.OAuth2.LoopbackOAuth2Client.RevokeTokenAsync(string! token, Polhem.OAuth2.TokenKind kind, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Polhem.OAuth2.OAuth2Client.RevokeTokenAsync(string! token, Polhem.OAuth2.TokenKind kind, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

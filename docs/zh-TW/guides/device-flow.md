@@ -31,7 +31,7 @@ else
 
 - 不需要 `RedirectUri`。其他設定與[所有 provider 共用的 Options](options.md) 相同。
 - `AuthorizeAsync` 只回傳 token、不讀使用者，給只呼叫 API 的應用程式使用。
-- `RefreshTokenAsync` 用 refresh token 取得新的 token。
+- `RefreshTokenAsync` 用 refresh token 取得新的 token，[`RevokeTokenAsync`](results-and-errors.md#撤銷-token) 則撤銷 token。
 - 一個 client 同時只能進行一次登入，第二次會擲出 `InvalidOperationException`。
 - [OAuthConsole 範例](samples.md)以 `dotnet run -- GitHub --device` 示範這種登入。
 

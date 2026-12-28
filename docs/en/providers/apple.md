@@ -52,6 +52,27 @@ these options for the same reasons as the loopback client.
 - In the test of ADR-009, Apple issued a refresh token, and a refresh returned a new access token and ID token without a new
   refresh token.
 
+## Revoke a token
+
+`RevokeTokenAsync` of `OAuth2Client` revokes a refresh token or an access token, with the client secret that the library signs. It
+therefore runs in the back end. See [Revoke a token](../guides/results-and-errors.md#revoke-a-token).
+
+Apple asks an application that offers Sign in with Apple to revoke the user's tokens when the user deletes the account
+([Offering account deletion in your app](https://developer.apple.com/support/offering-account-deletion-in-your-app/)):
+
+- Store the refresh token in the back end when the user signs in, encrypted like any other secret. The back-end relay hands only the
+  user information to a mobile application, so the application cannot supply it later.
+- When the user deletes the account, revoke the refresh token and then delete the data. After an `HttpRequestException` or
+  `OperationCanceledException`, keep the token and try again later. An `OAuth2Exception` does not go away by itself: log it, and do
+  not let it stop the deletion.
+- For a user whose refresh token was not stored, ask for a new sign-in before the deletion, and revoke the token that it returns.
+
+```csharp
+await oauth2Manager.GetClient("Apple").RevokeTokenAsync(storedRefreshToken, TokenKind.RefreshToken);
+```
+
+This was not tested with Apple ([ADR-015](../../adr/adr-015-token-revocation.md)).
+
 ## In the browser
 
 Sign in with Apple needs a client secret signed with a private key, so a browser application signs in through a back end

@@ -7,6 +7,7 @@
 @* Each handler calls the client before anything that awaits, so the popup opens while the browser handles the click. *@
 <button id="sign-in" @onclick="SignInAsync">Sign in</button>
 <button id="refresh" @onclick="RefreshAsync" disabled="@(_refreshToken is null)">Refresh</button>
+<button id="revoke" @onclick="RevokeAsync" disabled="@(_refreshToken is null)">Revoke</button>
 <button id="denied" @onclick="DeniedAsync">Sign in and decline</button>
 <button id="waiting" @onclick="WaitingAsync">Sign in and wait</button>
 <button id="implicit" @onclick="ImplicitAsync">Authorize with the implicit grant</button>
@@ -36,6 +37,21 @@
         _result = string.Empty;
         TokenResponse token = await _client.RefreshTokenAsync(_refreshToken!);
         _result = "refreshed " + (token.AccessToken.Length > 0);
+    }
+
+    private async Task RevokeAsync()
+    {
+        _result = string.Empty;
+        await _client.RevokeTokenAsync(_refreshToken!, TokenKind.RefreshToken);
+        try
+        {
+            await _client.RefreshTokenAsync(_refreshToken!);
+            _result = "revoked, but the token still refreshes";
+        }
+        catch (OAuth2Exception ex)
+        {
+            _result = "revoked, then " + ex.Error;
+        }
     }
 
     private Task DeniedAsync()

@@ -45,7 +45,7 @@ ASP.NET（System.Web）。
 | 文件 | 內容 |
 |------|------|
 | [所有 provider 共用的 Options](guides/options.md) | 每種帳號的 options 型別，以及它們共通的設定 |
-| [結果、token 與錯誤](guides/results-and-errors.md) | 登入會回傳什麼、如何更新 token，以及哪些失敗放在結果裡、哪些會往外拋 |
+| [結果、token 與錯誤](guides/results-and-errors.md) | 登入會回傳什麼、如何更新與撤銷 token，以及哪些失敗放在結果裡、哪些會往外拋 |
 | [識別使用者](guides/identifying-users.md) | 如何認出同一位使用者，以及 email 何時可以信任 |
 | [網頁應用程式：登入狀態怎麼保存](guides/web-sign-in-state.md) | 保存進行中登入的 cookie，以及伺服器需要的設定 |
 

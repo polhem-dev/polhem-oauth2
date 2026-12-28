@@ -43,6 +43,22 @@ callback URLs.
   library reads it from the ID token that the token endpoint returned, and checks that the token was issued to the client,
   but does not check its signature.
 
+## Revoke a token
+
+`RevokeTokenAsync` revokes a token with the parameters of LINE, which differ from the standard. See
+[Revoke a token](../guides/results-and-errors.md#revoke-a-token).
+
+- Revoke the refresh token: LINE then ends its access token as well. Its documentation describes an access token only, but it accepts
+  a refresh token, which the library sends as `refresh_token`.
+- Revoking an access token leaves its refresh token valid, so the application could still get a new one.
+- The tokens of another sign-in of the same user stay valid.
+- LINE answers `invalid_grant` for a refresh token that was already revoked, so that is an `OAuth2Exception`. An access token that was
+  already revoked completes.
+- A channel of the Web app type alone needs the client secret for this request as well.
+- LINE allows cross-origin requests to this endpoint. That was read from its response headers, not tried in a browser.
+
+This was tested on 2026-12-28 with a desktop client ([ADR-015](../../adr/adr-015-token-revocation.md)).
+
 ## In the browser
 
 LINE requires the client secret at its token endpoint even with PKCE, and supports only `response_type=code`, so a browser

@@ -53,6 +53,16 @@
 GitHub 的 token 端點有些錯誤以狀態碼 200 回傳，例如 `bad_verification_code`，一樣會成為 `OAuth2Exception`。
 見[結果、token 與錯誤](../guides/results-and-errors.md)。
 
+## 撤銷 token
+
+GitHub 沒有 RFC 7009 的撤銷端點，所以 `RevokeTokenAsync` 擲出 `NotSupportedException`。有 client secret 的後端可以自行呼叫 GitHub 的
+[REST API](https://docs.github.com/en/rest/apps/oauth-applications)，以 HTTP Basic 驗證，帳號是 client ID，密碼是 client secret：
+
+- `DELETE /applications/{client_id}/token` 讓一個 token 失效。
+- `DELETE /applications/{client_id}/grant` 移除使用者的授權，連同所有 token。
+
+沒有 secret 的應用程式，請引導使用者到 GitHub 設定裡的 [Applications](https://github.com/settings/applications) 移除。
+
 ## 瀏覽器
 
 GitHub 每次換 code 都要求 client secret，也沒有 implicit grant，所以瀏覽器應用程式要經由後端登入

@@ -16,6 +16,8 @@ Polhem.OAuth2、Polhem.OAuth2.AspNet、Polhem.OAuth2.AspNetCore 與 Polhem.OAuth
 
 - `DeviceOAuth2Client` 讓使用者在另一台裝置輸入代碼登入（RFC 8628），給沒有瀏覽器的終端機、遠端主機或電視使用（ADR-014）。
 - options 的 `DeviceAuthorizationEndpoint` 是這種登入的端點：Google、Microsoft Entra ID、Auth0、Okta 與 GitHub 已經設好，也會從 OpenID Connect 的 discovery 文件讀取。
+- 每種會回傳 token 的 client 都有 `RevokeTokenAsync`，會向 provider 撤銷 token（RFC 7009）；以 Google 來說，這會移除使用者對整個專案的授權（ADR-015）。
+- options 的 `RevocationEndpoint` 是撤銷端點：Google、LINE、Sign in with Apple、Auth0 與 Okta 已經設好，也會從 OpenID Connect 的 discovery 文件讀取。
 
 ## [1.8.0] - 2026-12-28
 

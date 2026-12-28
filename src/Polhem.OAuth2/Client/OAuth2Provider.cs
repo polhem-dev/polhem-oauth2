@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -37,6 +38,8 @@ namespace Polhem.OAuth2
                     SharedHttpClient.UseEndpoint(options.UserInfoEndpoint);
                 if (!string.IsNullOrEmpty(options.DeviceAuthorizationEndpoint))
                     SharedHttpClient.UseEndpoint(options.DeviceAuthorizationEndpoint);
+                if (!string.IsNullOrEmpty(options.RevocationEndpoint))
+                    SharedHttpClient.UseEndpoint(options.RevocationEndpoint);
             }
         }
 
@@ -553,6 +556,21 @@ namespace Polhem.OAuth2
             }
         }
 
+        // The default handler of .NET for Android reports a connection that is lost after it was made as a `WebException`.
+        private async Task<ProviderResponse> PostFormOrThrowHttpAsync(
+            string endpoint, Dictionary<string, string> parameters, AuthenticationHeaderValue? authorization, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await PostFormAsync(endpoint, parameters, authorization, cancellationToken).ConfigureAwait(false);
+            }
+            catch (WebException exception)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                throw new HttpRequestException("The connection to the provider was lost.", exception);
+            }
+        }
+
         // The error that an unsuccessful response names, or its status code when it names none.
         private Exception CreateErrorResponseException(ProviderResponse response, string endpointName)
         {
@@ -573,9 +591,10 @@ namespace Polhem.OAuth2
                     return ReadError(document.RootElement);
                 }
             }
-            catch (JsonException)
+            catch (Exception exception) when (exception is JsonException or InvalidOperationException)
             {
-                // A body that is not a JSON object, such as an HTML error page, carries no error code.
+                // A body that is not a JSON object, such as an HTML error page, carries no error code. A string with an
+                // incomplete surrogate pair is only found when it is read, and throws `InvalidOperationException`.
                 return null;
             }
         }

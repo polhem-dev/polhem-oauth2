@@ -47,6 +47,25 @@ builder.Services.AddOAuth2Client("Apple", new AppleOAuth2Options
 - `Email` 可能是 Apple 私密轉寄服務的地址。
 - ADR-009 的實測中，Apple 有發 refresh token；refresh 時回傳新的 access token 與 ID token，但沒有新的 refresh token。
 
+## 撤銷 token
+
+`OAuth2Client` 的 `RevokeTokenAsync` 可撤銷 refresh token 或 access token，請求會帶函式庫簽署的 client secret，所以要在後端執行。
+見[撤銷 token](../guides/results-and-errors.md#撤銷-token)。
+
+提供 Sign in with Apple 的應用程式，Apple 要求在使用者刪除帳號時撤銷他的 token
+（[Offering account deletion in your app](https://developer.apple.com/support/offering-account-deletion-in-your-app/)）：
+
+- 使用者登入時就把 refresh token 存在後端，並像其他機密一樣加密。後端中轉只把使用者資訊交給行動應用程式，之後無法再由應用程式提供。
+- 使用者刪除帳號時，先撤銷 refresh token，再刪除資料。遇到 `HttpRequestException` 或 `OperationCanceledException` 時，保留 token 稍後再試；
+  `OAuth2Exception` 不會自行消失，請記錄下來，不要讓它擋住刪除。
+- 沒有存到 refresh token 的使用者，請他在刪除前重新登入一次，再撤銷那次登入取得的 token。
+
+```csharp
+await oauth2Manager.GetClient("Apple").RevokeTokenAsync(storedRefreshToken, TokenKind.RefreshToken);
+```
+
+這尚未以 Apple 實測（[ADR-015](../../adr/adr-015-token-revocation.zh-TW.md)）。
+
 ## 瀏覽器
 
 Sign in with Apple 需要以私鑰簽署的 client secret，所以瀏覽器應用程式要經由後端登入

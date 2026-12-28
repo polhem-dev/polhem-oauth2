@@ -48,6 +48,13 @@ Register the callback URL as a sign-in redirect URI of a Web application, and fo
 
 Okta issues a refresh token when `Scopes` includes `offline_access` and the application is allowed the Refresh Token grant.
 
+## Revoke a token
+
+`RevokeTokenAsync` revokes a refresh token together with its access token, or an access token alone. See
+[Revoke a token](../guides/results-and-errors.md#revoke-a-token).
+
+This was not tested with Okta: it follows Okta's documentation ([ADR-015](../../adr/adr-015-token-revocation.md)).
+
 ## In the browser
 
 Register a Single-Page Application with the callback page of `Polhem.OAuth2.Wasm`, such as

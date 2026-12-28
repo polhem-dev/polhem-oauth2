@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using Polhem.OAuth2.FakeProvider;
+using Polhem.OAuth2.UnitTests;
 
 namespace Polhem.OAuth2.DeviceTests.EndToEnd;
 
@@ -47,6 +48,16 @@ internal static class FakeProvider
     {
         var origin = Origin ?? throw new InvalidOperationException("The fake provider is not configured.");
         return new Uri(origin, pathAndQuery);
+    }
+
+    /// <summary>
+    /// Opens the verification page of a device code, which the fake provider takes as the decision of the user.
+    /// </summary>
+    public static async Task ApproveAsync(DeviceCodeInfo code)
+    {
+        using var http = new HttpClient();
+        using var response = await http.GetAsync(code.VerificationUriComplete).WithTimeout();
+        response.EnsureSuccessStatusCode();
     }
 
     public static bool IsKnownOAuth2Account(UserInfo? user)

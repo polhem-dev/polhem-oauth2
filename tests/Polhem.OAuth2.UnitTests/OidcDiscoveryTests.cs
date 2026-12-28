@@ -158,6 +158,39 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Empty((await OidcOAuth2Options.FromDiscoveryAsync(Authority, handler.CreateClient())).DeviceAuthorizationEndpoint);
         }
 
+        [Fact]
+        [DisplayName("FromDiscoveryAsync reads the revocation endpoint of a document that lists one")]
+        public async Task FromDiscoveryAsync_RevocationEndpoint_IsRead()
+        {
+            var handler = new StubHttpMessageHandler()
+                .Respond(HttpStatusCode.OK, Document(fields => fields["revocation_endpoint"] = Authority + "/revoke"))
+                .Respond(HttpStatusCode.OK, Document());
+
+            var listed = await OidcOAuth2Options.FromDiscoveryAsync(Authority, handler.CreateClient());
+            var missing = await OidcOAuth2Options.FromDiscoveryAsync(Authority, handler.CreateClient());
+
+            Assert.Equal(Authority + "/revoke", listed.RevocationEndpoint);
+            Assert.Empty(missing.RevocationEndpoint);
+        }
+
+        [Theory]
+        [DisplayName("A revocation endpoint that is not valid counts as missing, and the options still create a client")]
+        [InlineData("http://idp.example.com/revoke")]
+        [InlineData("https://idp.example.com/revoke#x")]
+        [InlineData(1)]
+        public async Task FromDiscoveryAsync_InvalidRevocationEndpoint_IsLeftOut(object value)
+        {
+            var handler = new StubHttpMessageHandler().Respond(HttpStatusCode.OK, Document(fields => fields["revocation_endpoint"] = value));
+
+            var options = await OidcOAuth2Options.FromDiscoveryAsync(Authority, handler.CreateClient());
+            options.ProviderName = "Keycloak";
+            options.ClientId = "client-id";
+            options.RedirectUri = "https://app.example.com/auth/callback";
+
+            Assert.Empty(options.RevocationEndpoint);
+            Assert.Equal("Keycloak", new OAuth2Client(options).ProviderName);
+        }
+
         [Theory]
         [DisplayName("FromDiscoveryAsync refuses a provider whose listed code challenge methods leave out S256, and accepts one that lists none")]
         [InlineData("""["plain"]""", false)]
