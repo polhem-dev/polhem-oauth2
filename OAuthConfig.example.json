@@ -21,6 +21,10 @@
         "Scopes": [
           "https://www.googleapis.com/auth/drive.file"
         ]
+      },
+      "Device": {
+        "ClientId": "",
+        "ClientSecret": ""
       }
     },
     "Facebook": {
@@ -78,6 +82,9 @@
       "Browser": {
         "ClientId": "",
         "RedirectUri": "https://localhost:7280/_content/Polhem.OAuth2.Wasm/callback.html"
+      },
+      "Device": {
+        "ClientId": ""
       }
     },
     "Auth0": {
@@ -102,6 +109,9 @@
       "Browser": {
         "ClientId": "",
         "RedirectUri": "https://localhost:7280/_content/Polhem.OAuth2.Wasm/callback.html"
+      },
+      "Device": {
+        "ClientId": ""
       }
     },
     "Okta": {
@@ -126,6 +136,9 @@
       "Browser": {
         "ClientId": "",
         "RedirectUri": "https://localhost:7280/_content/Polhem.OAuth2.Wasm/callback.html"
+      },
+      "Device": {
+        "ClientId": ""
       }
     },
     "GitHub": {
@@ -138,6 +151,9 @@
         "ClientId": "",
         "ClientSecret": "",
         "RedirectUri": "https://localhost:7032/auth/callback"
+      },
+      "Device": {
+        "ClientId": ""
       }
     },
     "Apple": {

@@ -3,10 +3,17 @@ using System.Text.Json;
 using OAuthSamples;
 using Polhem.OAuth2;
 
-// Usage: dotnet run -- <Google|Facebook|Line|Azure|Auth0|Okta|GitHub> [--back-end]
+// Usage: dotnet run -- <Google|Facebook|Line|Azure|Auth0|Okta|GitHub> [--back-end | --device]
 // With --back-end the sample signs in through the relay of the ASP.NET Core sample, which must be running, instead of
-// signing in to the provider directly (ADR-006).
+// signing in to the provider directly (ADR-006). With --device it shows a code to enter in a browser on any device, for a
+// terminal without a browser of its own (ADR-014).
 bool throughBackEnd = args.Contains("--back-end", StringComparer.Ordinal);
+bool withDeviceCode = args.Contains("--device", StringComparer.Ordinal);
+if (throughBackEnd && withDeviceCode)
+{
+    await Console.Error.WriteLineAsync("Use either --back-end or --device.");
+    return 2;
+}
 string providerName = args.FirstOrDefault(arg => !arg.StartsWith("--", StringComparison.Ordinal)) ?? "Google";
 
 OAuthConfig config;
@@ -38,8 +45,10 @@ Console.CancelKeyPress += (_, e) =>
     cancellation.Cancel();
 };
 
-return throughBackEnd
-    ? await SignInThroughBackEndAsync(config, providerName, cancellation.Token)
+if (throughBackEnd)
+    return await SignInThroughBackEndAsync(config, providerName, cancellation.Token);
+return withDeviceCode
+    ? await SignInWithDeviceCodeAsync(config, providerName, cancellation.Token)
     : await SignInDirectlyAsync(config, providerName, cancellation.Token);
 
 static async Task<int> SignInDirectlyAsync(OAuthConfig config, string providerName, CancellationToken cancellationToken)
@@ -70,6 +79,35 @@ static async Task<int> SignInDirectlyAsync(OAuthConfig config, string providerNa
         return 2;
     }
 
+    return await ShowResultAsync(result);
+}
+
+static async Task<int> SignInWithDeviceCodeAsync(OAuthConfig config, string providerName, CancellationToken cancellationToken)
+{
+    DeviceOAuth2Client client;
+    try
+    {
+        client = new DeviceOAuth2Client(config.GetClient(providerName, OAuthClientType.Device));
+    }
+    catch (Exception ex) when (ex is InvalidDataException or ArgumentException)
+    {
+        await Console.Error.WriteLineAsync(ex.Message);
+        return 2;
+    }
+
+    var result = await client.SignInAsync(
+        code =>
+        {
+            Console.WriteLine($"Open {code.VerificationUri} in a browser on any device and enter the code {code.UserCode}.");
+            Console.WriteLine($"The code is valid until {code.ExpiresAt.ToLocalTime():T}. Press Ctrl+C to cancel.");
+            return Task.CompletedTask;
+        },
+        cancellationToken);
+    return await ShowResultAsync(result);
+}
+
+static async Task<int> ShowResultAsync(AuthorizationResult result)
+{
     if (!result.IsSuccess || result.UserInfo is not { } user)
     {
         await Console.Error.WriteLineAsync($"The sign-in failed: {result.Exception?.Message}");

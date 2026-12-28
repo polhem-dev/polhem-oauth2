@@ -29,6 +29,12 @@ namespace OAuthSamples
         /// callback page of Polhem.OAuth2.Wasm on the application's origin. Nothing in a page is secret, so the section cannot
         /// hold a client secret.
         /// </summary>
-        Browser
+        Browser,
+
+        /// <summary>
+        /// An application that signs in with a device code (ADR-014). It has no redirect URI. Only Google issues a client secret
+        /// for this kind of client.
+        /// </summary>
+        Device
     }
 }
