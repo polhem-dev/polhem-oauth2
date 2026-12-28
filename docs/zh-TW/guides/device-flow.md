@@ -88,7 +88,7 @@ inner exception 看到。
 | [其他 OpenID Connect provider](../providers/openid-connect.md#以裝置代碼登入) | 公開 client；端點由 discovery 文件提供 | 不會送出 |
 | [其他 OAuth2 provider](../providers/other-oauth2.md#以裝置代碼登入) | 公開 client；自行設定 `DeviceAuthorizationEndpoint` | 只有設定 `RequiresClientSecret` 時才送出 |
 
-**尚未以任何真實的 provider 測試。** 這個流程目前只以假的 provider 測試過，上表的設定取自各 provider 的文件。未驗證的項目列在
+GitHub、Google 與 Microsoft Entra ID 已於 2026-12-28 實測。**Auth0 與 Okta 尚未實測**，它們的設定取自文件。測試結果與尚未測試的項目列在
 [ADR-014](../../adr/adr-014-device-flow.zh-TW.md)。
 
 Facebook 與 LINE 的 options 沒有裝置授權端點，所以 `DeviceOAuth2Client` 不接受，Apple 的 options 也一樣。Facebook 有自己的裝置登入流程，但不遵循 RFC 8628。替換內建 provider 的端點時（例如

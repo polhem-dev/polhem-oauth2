@@ -45,12 +45,11 @@ Register an OAuth client of the type TVs and Limited Input devices, set its clie
 `DeviceOAuth2Client`. See
 [Sign-in with a code on another device](../guides/device-flow.md).
 
-- `DeviceOAuth2Client` sends the client secret to Google, as `LoopbackOAuth2Client` does. Google's documentation lists the
-  secret for the token request and does not list it for the request of the code, where RFC 8628 has the client send it as well.
+- The client secret is required. Without it Google still issues a code, but the sign-in then fails with `invalid_request`.
+- Google returns an ID token, and a refresh token without `access_type=offline`.
 - Google allows this kind of client only some scopes, among them `openid`, `email`, `profile` and
   `https://www.googleapis.com/auth/drive.file`.
-- This was not tested with Google: it follows Google's documentation ([ADR-014](../../adr/adr-014-device-flow.md)). Whether Google
-  issues an ID token here is open; the sign-in does not depend on it.
+- Tested on 2026-12-28: a sign-in and a refresh succeeded ([ADR-014](../../adr/adr-014-device-flow.md)).
 
 ## Web applications
 

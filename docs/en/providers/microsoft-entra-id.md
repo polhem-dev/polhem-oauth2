@@ -42,9 +42,8 @@ Allow public client flows in the authentication settings of the application, and
 - The error code when the user declines is `authorization_declined`, not `access_denied`.
 - Microsoft Entra ID does not return `VerificationUriComplete`.
 - An organization can block this flow with Conditional Access.
-- This was not tested with Microsoft Entra ID: it follows Microsoft's documentation ([ADR-014](../../adr/adr-014-device-flow.md)).
-  Whether it works with the `common` tenant and personal accounts is open: Microsoft's documentation allows both, and has a personal
-  account sign in a second time.
+- Tested on 2026-12-28 with the `common` tenant: a personal account signed in and refreshed, and a work account signed in
+  ([ADR-014](../../adr/adr-014-device-flow.md)). Microsoft's documentation says that a personal account may have to sign in a second time.
 
 ## Web applications
 

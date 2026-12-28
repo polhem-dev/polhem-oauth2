@@ -86,8 +86,12 @@ RFC 8628（device authorization grant）就是為此設計：應用程式顯示�
   回來時以 `TimeoutException` 結束。這是手動驗證，不在自動測試內。
 - 2026-12-28 試著把 Polhem MD 自己的 GitHub device flow 換成 `DeviceOAuth2Client`（沒有合併）。它的 GitHub 測試都通過，其中一項原本替換時鐘的
   測試，改為量測請求之間的時間。
-- **沒有登入過任何真實的 provider。** 尚未確認的項目：
-  - GitHub：不帶 client secret 的登入與刷新。
-  - Google：是否一定要 client secret、裝置授權端點是否接受它，以及是否核發 ID token。
-  - Microsoft Entra ID：`common` tenant、個人帳號，以及拒絕時的錯誤代碼。
-  - Auth0 與 Okta：全部。
+- 2026-12-28 在 macOS 的 .NET 10 上，以 `DeviceOAuth2Client` 登入三個真實的 provider：
+
+| Provider | 結果 |
+|----------|------|
+| GitHub，使用者 token 會到期的 GitHub App | 不帶 client secret，登入與刷新都成功。刷新會回傳新的 refresh token |
+| Google，「TVs and Limited Input devices」類型的 client | 帶 client secret，登入與刷新都成功，裝置授權端點也接受 secret。Google 回傳 ID token，而且不帶 `access_type=offline` 也回傳 refresh token。不帶 secret 時仍會核發代碼，但第一次輪詢就以 `invalid_request` 拒絕 |
+| Microsoft Entra ID，`common` tenant，不帶 client secret | 個人帳號登入與刷新成功；公司帳號登入成功。兩者都收到 ID token。拒絕時回傳 `authorization_declined` |
+
+- **沒有以真實的 provider 測試的項目：** Microsoft Entra ID 公司帳號的刷新、在 GitHub 與 Google 拒絕登入、GitHub 的 OAuth App，以及 Auth0 與 Okta 的全部。

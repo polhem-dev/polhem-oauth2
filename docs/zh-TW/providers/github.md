@@ -34,7 +34,7 @@
 - `ClientSecret` 請留空。GitHub 在這個流程不要求 client secret，刷新由此取得的 token 也不要求，所以應用程式不必帶著 secret 發佈。
   如果設定了就會送出。
 - 沒有後端的應用程式（包括行動應用程式）可以這樣登入 GitHub，因為不需要 secret。
-- 這尚未以 GitHub 實測，內容取自它的文件（[ADR-014](../../adr/adr-014-device-flow.zh-TW.md)）。
+- 2026-12-28 以 GitHub App 實測：不帶 secret，登入與刷新都成功（[ADR-014](../../adr/adr-014-device-flow.zh-TW.md)）。OAuth App 尚未實測。
 
 ## 網頁應用程式
 

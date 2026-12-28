@@ -42,11 +42,10 @@ Google 的桌面、Web、iOS 與 Android client 分開登記，各自是 Google 
 請登記「TVs and Limited Input devices」類型的 OAuth client，設定它的 client ID 與 client secret，再以 `DeviceOAuth2Client` 登入。
 見[在另一台裝置輸入代碼登入](../guides/device-flow.md)。
 
-- `DeviceOAuth2Client` 會把 client secret 送給 Google，和 `LoopbackOAuth2Client` 一樣。Google 的文件在換 token 的請求列出 secret，在取得代碼的
-  請求則沒有列出；RFC 8628 規定兩個請求都要送。
+- 一定要設定 client secret。沒有設定時 Google 仍會核發代碼，但登入隨後會以 `invalid_request` 失敗。
+- Google 會回傳 ID token，而且不帶 `access_type=offline` 也會回傳 refresh token。
 - Google 只允許這類 client 使用部分 scope，包括 `openid`、`email`、`profile` 與 `https://www.googleapis.com/auth/drive.file`。
-- 這尚未以 Google 實測，內容取自它的文件（[ADR-014](../../adr/adr-014-device-flow.zh-TW.md)）。Google 在這個流程是否核發 ID token 尚未確認；
-  登入不依賴它。
+- 2026-12-28 實測：登入與刷新都成功（[ADR-014](../../adr/adr-014-device-flow.zh-TW.md)）。
 
 ## 網頁應用程式
 

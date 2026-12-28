@@ -98,9 +98,13 @@ apart from a real one, so it does what remains:
   at the return. This was done by hand and is not part of the automated tests.
 - Polhem MD's own device flow for GitHub was replaced with `DeviceOAuth2Client` in a trial on 2026-12-28, which was not merged. Its GitHub tests passed,
   after the one test that replaces the clock was changed to measure the time between the requests.
-- **No real provider was signed in to.** Still open:
-  - GitHub: a sign-in and a refresh without the client secret.
-  - Google: whether the client secret is required, whether the device authorization endpoint accepts it, and whether an ID token is
-    issued.
-  - Microsoft Entra ID: the `common` tenant, personal accounts, and the error code of a refusal.
-  - Auth0 and Okta: everything.
+- On 2026-12-28 `DeviceOAuth2Client` signed in to three real providers from .NET 10 on macOS:
+
+| Provider | Result |
+|----------|--------|
+| GitHub, with a GitHub App that expires user tokens | A sign-in and a refresh succeeded with no client secret. The refresh returned a new refresh token |
+| Google, with a client of the type TVs and Limited Input devices | A sign-in and a refresh succeeded with the client secret, which the device authorization endpoint accepted. Google returned an ID token, and a refresh token without `access_type=offline`. Without the secret it issued a code, but refused the first poll with `invalid_request` |
+| Microsoft Entra ID, `common` tenant, no client secret | A personal account signed in and refreshed; a work account signed in. Both received an ID token. A refusal returned `authorization_declined` |
+
+- **Not tested with a real provider:** the refresh with a work account of Microsoft Entra ID, a refusal at GitHub and Google, a GitHub OAuth
+  App, and Auth0 and Okta entirely.

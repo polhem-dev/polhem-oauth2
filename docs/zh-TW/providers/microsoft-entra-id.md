@@ -40,8 +40,8 @@
 - 使用者拒絕時的錯誤代碼是 `authorization_declined`，不是 `access_denied`。
 - Microsoft Entra ID 不提供 `VerificationUriComplete`。
 - 組織可以用條件式存取封鎖這個流程。
-- 這尚未以 Microsoft Entra ID 實測，內容取自它的文件（[ADR-014](../../adr/adr-014-device-flow.zh-TW.md)）。在 `common` tenant 與個人帳號能否使用尚未確認：Microsoft 的文件兩者都允許，
-  而個人帳號會被要求再登入一次。
+- 2026-12-28 以 `common` tenant 實測：個人帳號登入與刷新成功，公司帳號登入成功（[ADR-014](../../adr/adr-014-device-flow.zh-TW.md)）。
+  Microsoft 的文件說，個人帳號可能會被要求再登入一次。
 
 ## 網頁應用程式
 

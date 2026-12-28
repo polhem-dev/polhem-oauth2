@@ -91,8 +91,8 @@ Any other exception of your function propagates. See [Results, tokens and errors
 | [Other OpenID Connect providers](../providers/openid-connect.md#sign-in-with-a-device-code) | A public client; the discovery document names the endpoint | Not sent |
 | [Other OAuth2 providers](../providers/other-oauth2.md#sign-in-with-a-device-code) | A public client; set `DeviceAuthorizationEndpoint` | Sent only with `RequiresClientSecret` |
 
-**No real provider has been tested yet.** The flow was tested with a fake provider only; the settings above come from the
-providers' documentation. [ADR-014](../../adr/adr-014-device-flow.md) lists what is open.
+GitHub, Google and Microsoft Entra ID were tested on 2026-12-28. **Auth0 and Okta were not:** their settings come from their
+documentation. [ADR-014](../../adr/adr-014-device-flow.md) lists the results and what is open.
 
 The options of Facebook and LINE have no device authorization endpoint, so `DeviceOAuth2Client` refuses them, as it refuses
 those of Apple. Facebook has a device flow of its own that does not follow RFC 8628. When you replace the endpoints of a built-in

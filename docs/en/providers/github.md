@@ -41,7 +41,8 @@ Turn on Device Flow in the settings of the GitHub App or OAuth App, and sign in 
 - Leave `ClientSecret` empty. GitHub asks for no client secret in this flow, nor for refreshing a token that came from it, so the
   application ships no secret. A secret that is set is sent.
 - An application without a back end, including a mobile one, can sign in to GitHub this way, because no secret is involved.
-- This was not tested with GitHub: it follows GitHub's documentation ([ADR-014](../../adr/adr-014-device-flow.md)).
+- Tested on 2026-12-28 with a GitHub App: a sign-in and a refresh succeeded without the secret
+  ([ADR-014](../../adr/adr-014-device-flow.md)). An OAuth App was not tested.
 
 ## Web applications
 
