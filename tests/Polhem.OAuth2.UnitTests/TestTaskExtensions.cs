@@ -15,9 +15,9 @@ namespace Polhem.OAuth2.UnitTests
             await task;
         }
 
-        public static async Task<T> WithTimeout<T>(this Task<T> task)
+        public static async Task<T> WithTimeout<T>(this Task<T> task, TimeSpan? timeout = null)
         {
-            if (await Task.WhenAny(task, Task.Delay(s_timeout)) != task)
+            if (await Task.WhenAny(task, Task.Delay(timeout ?? s_timeout)) != task)
                 throw new TimeoutException("The awaited operation did not complete in time.");
             return await task;
         }

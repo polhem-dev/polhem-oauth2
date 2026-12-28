@@ -14,13 +14,18 @@ namespace Polhem.OAuth2.DeviceTests.EndToEnd;
 /// </summary>
 public class FakeProviderSignInTests
 {
+    // The first sign-in of a run starts the browser of the platform, which did not finish within 30 seconds for Mac Catalyst
+    // on GitHub-hosted runners; the later ones take a few seconds. The runner stops waiting for the application after the
+    // `DeviceRunnersDataTimeout` of device-tests.yml, 120 seconds, so this stays below it.
+    private static readonly TimeSpan s_signInTimeout = TimeSpan.FromSeconds(90);
+
     [AppSignInFact]
     [DisplayName("A direct sign-in through WebAuthenticator returns the user of the fake provider")]
     public async Task AppSignIn_FakeProvider_ReturnsUser()
     {
         var client = new AppOAuth2Client(FakeProvider.CreateOptions(FakeProviderValues.ClientId, FakeProviderValues.AppRedirectUri), AuthenticateAsync);
 
-        var result = await client.SignInAsync().WithTimeout();
+        var result = await client.SignInAsync().WithTimeout(s_signInTimeout);
 
         Assert.True(result.IsSuccess, result.Exception?.ToString());
         Assert.True(FakeProvider.IsKnownUser(result.UserInfo));
@@ -32,7 +37,7 @@ public class FakeProviderSignInTests
     {
         var client = new AppOAuth2Client(FakeProvider.CreateOptions(FakeProviderValues.DeniedClientId, FakeProviderValues.AppRedirectUri), AuthenticateAsync);
 
-        var result = await client.SignInAsync().WithTimeout();
+        var result = await client.SignInAsync().WithTimeout(s_signInTimeout);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("access_denied", Assert.IsType<OAuth2Exception>(result.Exception).Error);
@@ -56,7 +61,7 @@ public class FakeProviderSignInTests
         var options = await FakeProvider.CreateOidcOptionsAsync(FakeProviderValues.ClientId, FakeProviderValues.AppRedirectUri).WithTimeout();
         var client = new AppOAuth2Client(options, AuthenticateAsync);
 
-        var result = await client.SignInAsync().WithTimeout();
+        var result = await client.SignInAsync().WithTimeout(s_signInTimeout);
 
         Assert.True(result.IsSuccess, result.Exception?.ToString());
         Assert.Equal("Fake OpenID Connect", result.ProviderName);
@@ -102,7 +107,7 @@ public class FakeProviderSignInTests
     {
         var options = FakeProvider.CreateOAuth2Options(FakeProviderValues.ClientId, FakeProviderValues.AppRedirectUri);
 
-        var result = await new AppOAuth2Client(options, AuthenticateAsync).SignInAsync().WithTimeout();
+        var result = await new AppOAuth2Client(options, AuthenticateAsync).SignInAsync().WithTimeout(s_signInTimeout);
 
         Assert.True(result.IsSuccess, result.Exception?.ToString());
         Assert.Equal(FakeProviderValues.OAuth2ProviderName, result.ProviderName);
@@ -127,7 +132,7 @@ public class FakeProviderSignInTests
         var start = FakeProvider.GetUri($"auth/app/{clientName}"
             + $"?redirect_uri={Uri.EscapeDataString(FakeProviderValues.RelayRedirectUri)}&code_challenge={challenge}");
 
-        var callback = await AuthenticateAsync(start, new Uri(FakeProviderValues.RelayRedirectUri), CancellationToken.None).WithTimeout();
+        var callback = await AuthenticateAsync(start, new Uri(FakeProviderValues.RelayRedirectUri), CancellationToken.None).WithTimeout(s_signInTimeout);
         string? code = CallbackQuery.FromUri(callback).Code;
         Assert.False(string.IsNullOrEmpty(code), callback.ToString());
 
@@ -154,7 +159,7 @@ public class FakeProviderSignInTests
     {
         var client = new LoopbackOAuth2Client(FakeProvider.CreateOptions(FakeProviderValues.ClientId, "http://127.0.0.1:0/callback"));
 
-        var result = await client.SignInAsync().WithTimeout();
+        var result = await client.SignInAsync().WithTimeout(s_signInTimeout);
 
         Assert.True(result.IsSuccess, result.Exception?.ToString());
         Assert.True(FakeProvider.IsKnownUser(result.UserInfo));
@@ -166,7 +171,7 @@ public class FakeProviderSignInTests
     {
         var options = await FakeProvider.CreateOidcOptionsAsync(FakeProviderValues.ClientId, "http://127.0.0.1:0/callback").WithTimeout();
 
-        var result = await new LoopbackOAuth2Client(options).SignInAsync().WithTimeout();
+        var result = await new LoopbackOAuth2Client(options).SignInAsync().WithTimeout(s_signInTimeout);
 
         Assert.True(result.IsSuccess, result.Exception?.ToString());
         Assert.True(FakeProvider.IsKnownUser(result.UserInfo));
@@ -178,7 +183,7 @@ public class FakeProviderSignInTests
     {
         var options = FakeProvider.CreateOAuth2Options(FakeProviderValues.ClientId, "http://127.0.0.1:0/callback");
 
-        var result = await new LoopbackOAuth2Client(options).SignInAsync().WithTimeout();
+        var result = await new LoopbackOAuth2Client(options).SignInAsync().WithTimeout(s_signInTimeout);
 
         Assert.True(result.IsSuccess, result.Exception?.ToString());
         Assert.True(FakeProvider.IsKnownOAuth2Account(result.UserInfo));
@@ -192,7 +197,7 @@ public class FakeProviderSignInTests
 
         var result = await client.SignInAsync((redirectUri, codeChallenge) => FakeProvider.GetUri(
             $"auth/app/{FakeProviderValues.RelayClientName}?redirect_uri={Uri.EscapeDataString(redirectUri.AbsoluteUri)}&code_challenge={codeChallenge}"))
-            .WithTimeout();
+            .WithTimeout(s_signInTimeout);
 
         Assert.True(result.IsSuccess, result.Exception?.ToString());
         using var user = await RedeemAsync(FakeProviderValues.RelayClientName, result.Code, result.CodeVerifier);
