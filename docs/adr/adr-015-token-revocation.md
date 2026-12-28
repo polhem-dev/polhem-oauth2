@@ -62,19 +62,23 @@ The method has no result type (ADR-003): it completes or throws.
 | Case | Behavior |
 |------|----------|
 | A status from 200 to 299 | Completes, and the body is not interpreted. RFC 7009 asks for 200 also when the token was already invalid |
-| The error code `invalid_token` | Completes, because the purpose is achieved. Google answers so for a token that is already invalid |
+| Status 400 with the error code `invalid_token` | Completes, because the purpose is achieved. Google answers so for a token that is already invalid. With another status the code can come from a gateway that refused the request (RFC 6750) |
 | Another error code | `OAuth2Exception`. `invalid_request` of LINE and `unauthorized_client` of GitLab can mean an invalid token or a wrong setting, so they are not taken for a success |
-| No connection, status 503, or an unsuccessful status without an error code | `HttpRequestException`. The token may still be valid. Status 503 counts whatever its body says (RFC 7009, section 2.2.1) |
+| No connection, a response that broke off or is too large, status 503, or an unsuccessful status without an error code | `HttpRequestException`. The token may still be valid. Status 503 counts whatever its body says (RFC 7009, section 2.2.1) |
 | A timeout or a cancellation | `OperationCanceledException`. The token may already be revoked |
 
 - The request is not repeated. The caller knows whether it still has the token and whether trying again makes sense.
-- No message contains the token. It travels only in the body of the request.
+- The library puts the token in no exception. It travels only in the body of the request. The error code and the description are
+  the provider's text.
 - `WebException`, with which .NET for Android reports a lost connection, becomes an `HttpRequestException`, as in ADR-014.
 
 ## Consequences
 
 - An application revokes a token with one call, whichever of the supported providers issued it.
-- An `HttpClient` of the application should not follow redirects, because the page behind one could answer with a success.
+- An `HttpClient` of the application should not follow redirects. One could send the token, and the client secret, to another
+  address, whose answer could look like a success.
+- In a browser, Google's endpoint can revoke the token and the application still gets an `HttpRequestException`. Google documents no
+  cross-origin support, and the browser sends such a request without asking first but keeps the answer from the page.
 - A wrong endpoint that answers with status 200 looks like a success. RFC 7009 gives the response nothing to check.
 - To delete an account that signs in with Apple, the back end needs the refresh token from the sign-in, so it has to store it then.
 
@@ -86,5 +90,5 @@ The method has no result type (ADR-003): it completes or throws.
   LINE. The device tests check that the token no longer refreshes afterwards.
 - The browser tests revoke a token from another origin in Chromium, Firefox and WebKit.
 - **Not tested with a real provider yet:** every provider. Open in particular are whether LINE accepts a refresh token and whether revoking one kind
-  of token ends the other, whether Google and LINE accept the request from a browser, whether GitLab accepts a client without a
+  of token ends the other, whether the answers of Google and LINE can be read in a browser, whether GitLab accepts a client without a
   secret, and Apple.

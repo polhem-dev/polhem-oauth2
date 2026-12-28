@@ -204,8 +204,9 @@ namespace Polhem.OAuth2
         /// <see cref="HttpRequestException"/> it may still be valid.
         /// </para>
         /// <para>
-        /// Turn off redirects in the handler of an <see cref="HttpClient"/> that you pass to the client. The page behind a
-        /// redirect could answer with a success although nothing was revoked.
+        /// Turn off redirects in the handler of an <see cref="HttpClient"/> that you pass to the client. A redirect can send the
+        /// token, and the client secret, to another address, whose answer could also look like a success although nothing was
+        /// revoked.
         /// </para>
         /// </remarks>
         /// <exception cref="ArgumentNullException"><paramref name="token"/> is null.</exception>
@@ -218,7 +219,7 @@ namespace Polhem.OAuth2
         /// The options of a built-in provider have the token endpoint and the revocation endpoint on different hosts, because only
         /// one of them was replaced.
         /// </exception>
-        /// <exception cref="OAuth2Exception">The provider returned an error other than <c>invalid_token</c>.</exception>
+        /// <exception cref="OAuth2Exception">The provider returned an error other than <c>invalid_token</c> with status code 400.</exception>
         /// <exception cref="HttpRequestException">
         /// The request failed, or the provider returned status code 503 or an unsuccessful status code without an error code.
         /// </exception>

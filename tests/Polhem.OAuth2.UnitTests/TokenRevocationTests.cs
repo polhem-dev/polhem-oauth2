@@ -190,7 +190,7 @@ namespace Polhem.OAuth2.UnitTests
         }
 
         [Fact]
-        [DisplayName("The code invalid_token completes the task, because the token is already invalid")]
+        [DisplayName("The code invalid_token with status 400 completes the task, because the token is already invalid")]
         public async Task RevokeTokenAsync_InvalidToken_Completes()
         {
             var handler = new StubHttpMessageHandler().Respond(HttpStatusCode.BadRequest, """{"error":"invalid_token","error_description":"Token expired or revoked"}""");
@@ -205,6 +205,9 @@ namespace Polhem.OAuth2.UnitTests
         [InlineData(400, "invalid_request")]
         [InlineData(400, "unsupported_token_type")]
         [InlineData(401, "invalid_client")]
+        [InlineData(401, "invalid_token")]
+        [InlineData(429, "invalid_token")]
+        [InlineData(500, "invalid_token")]
         [InlineData(403, "unauthorized_client")]
         [InlineData(500, "server_error")]
         public async Task RevokeTokenAsync_OtherCode_ThrowsOAuth2Exception(int status, string code)
@@ -225,6 +228,7 @@ namespace Polhem.OAuth2.UnitTests
         [InlineData(503, """{"error":"temporarily_unavailable"}""")]
         [InlineData(302, "")]
         [InlineData(400, "{}")]
+        [InlineData(400, """{"error":"\ud800"}""")]
         [InlineData(404, "<html>")]
         [InlineData(500, "")]
         public async Task RevokeTokenAsync_NoCodeOrUnavailable_ThrowsHttpRequestException(int status, string body)

@@ -62,7 +62,9 @@ Apple asks an application that offers Sign in with Apple to revoke the user's to
 
 - Store the refresh token in the back end when the user signs in, encrypted like any other secret. The back-end relay hands only the
   user information to a mobile application, so the application cannot supply it later.
-- When the user deletes the account, revoke the refresh token and then delete the data.
+- When the user deletes the account, revoke the refresh token and then delete the data. After an `HttpRequestException` or
+  `OperationCanceledException`, keep the token and try again later. An `OAuth2Exception` does not go away by itself: log it, and do
+  not let it stop the deletion.
 - For a user whose refresh token was not stored, ask for a new sign-in before the deletion, and revoke the token that it returns.
 
 ```csharp

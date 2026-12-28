@@ -50,11 +50,12 @@ else
 ```
 
 Revoke the refresh token when there is one, as above. Most providers then end the access tokens that came from it as well, but some
-let an access token that was already issued work until it expires.
+let an access token that was already issued work until it expires. For Auth0, leave out the `else` branch: it does not document what
+happens to an access token sent there.
 
 | Provider | Support |
 |----------|---------|
-| [Google](../providers/google.md#revoke-a-token) | Both kinds, with the effect described above |
+| [Google](../providers/google.md#revoke-a-token) | Both kinds, with the effect described above. In a browser, the answer may be [unreadable](../providers/google.md#revoke-a-token) |
 | [LINE](../providers/line.md#revoke-a-token) | An access token. LINE does not document a refresh token |
 | [Auth0](../providers/auth0.md#revoke-a-token) | A refresh token only |
 | [Okta](../providers/okta.md#revoke-a-token) | Both kinds |
@@ -63,20 +64,20 @@ let an access token that was already issued work until it expires.
 | [Other OAuth2 providers](../providers/other-oauth2.md#revoke-a-token) | When you set `RevocationEndpoint` |
 | [GitHub](../providers/github.md#revoke-a-token), [Facebook](../providers/facebook.md#revoke-a-token), [Microsoft Entra ID](../providers/microsoft-entra-id.md#revoke-a-token) | Not supported: `NotSupportedException`. Each has an API of its own that you can call |
 
-The method returns nothing. It completes when the provider accepted the request, or reported with `invalid_token` that the token
-is already invalid. Otherwise it throws:
+The method returns nothing. It completes when the provider accepted the request, or reported with status 400 and `invalid_token` that
+the token is already invalid. Otherwise it throws:
 
 | Exception | What happened |
 |-----------|---------------|
 | `OAuth2Exception` | The provider refused the request with another error code. Some providers, LINE among them, also answer that way for a token that is already invalid, which cannot be told apart from a wrong setting |
-| `HttpRequestException` | The provider could not be reached, or answered 503 or without an error code. **The token may still be valid** |
+| `HttpRequestException` | The provider could not be reached, its response broke off, or it answered 503 or without an error code. **The token may still be valid** |
 | `OperationCanceledException` | The request timed out or was canceled. **The token may already be revoked** |
 | `NotSupportedException` | The options have no `RevocationEndpoint` |
 | `InvalidOperationException` | The token endpoint of a built-in provider was replaced and its `RevocationEndpoint` was not, so the token would go to another host |
 
-A failed request is not repeated. Calling the method again with the same token is safe. No exception message contains a token, but
-`ErrorDescription` is the provider's text.
+A failed request is not repeated. Calling the method again with the same token is safe. The library puts no token in an exception, but
+`Error`, which is part of the message, and `ErrorDescription` are the provider's text.
 
-With an `HttpClient` of your own, turn off redirects in its handler with `AllowAutoRedirect = false`. The page behind a redirect
-could answer with a success although nothing was revoked. [ADR-015](../../adr/adr-015-token-revocation.md) records the reasons and
+With an `HttpClient` of your own, turn off redirects in its handler with `AllowAutoRedirect = false`. A redirect can
+send the token, and the client secret, to another address, whose answer could also look like a success although nothing was revoked. [ADR-015](../../adr/adr-015-token-revocation.md) records the reasons and
 what was tested.

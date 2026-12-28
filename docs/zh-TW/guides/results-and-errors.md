@@ -40,11 +40,11 @@ else
 ```
 
 如上例，有 refresh token 時就撤銷它。多數 provider 會連帶讓由它取得的 access token 失效，但有些 provider 會讓已發出的 access token
-繼續有效到過期為止。
+繼續有效到過期為止。Auth0 請省略 `else` 那一段：它的文件沒有說明送出 access token 會如何。
 
 | Provider | 支援情況 |
 |----------|----------|
-| [Google](../providers/google.md#撤銷-token) | 兩種都可以，影響如上所述 |
+| [Google](../providers/google.md#撤銷-token) | 兩種都可以，影響如上所述。在瀏覽器裡可能[讀不到回應](../providers/google.md#撤銷-token) |
 | [LINE](../providers/line.md#撤銷-token) | access token；LINE 的文件沒有提到 refresh token |
 | [Auth0](../providers/auth0.md#撤銷-token) | 只有 refresh token |
 | [Okta](../providers/okta.md#撤銷-token) | 兩種都可以 |
@@ -53,17 +53,18 @@ else
 | [其他 OAuth2 provider](../providers/other-oauth2.md#撤銷-token) | 有設定 `RevocationEndpoint` 時 |
 | [GitHub](../providers/github.md#撤銷-token)、[Facebook](../providers/facebook.md#撤銷-token)、[Microsoft Entra ID](../providers/microsoft-entra-id.md#撤銷-token) | 不支援，擲出 `NotSupportedException`。它們各有自己的 API，可由你自行呼叫 |
 
-這個方法沒有回傳值。provider 接受請求，或以 `invalid_token` 表示 token 早已失效時，就算完成；其他情況擲出例外：
+這個方法沒有回傳值。provider 接受請求，或以狀態碼 400 與 `invalid_token` 表示 token 早已失效時，就算完成；其他情況擲出例外：
 
 | 例外 | 發生了什麼事 |
 |------|--------------|
 | `OAuth2Exception` | provider 以其他錯誤代碼拒絕。LINE 等 provider 對已失效的 token 也這樣回應，無法與設定錯誤區分 |
-| `HttpRequestException` | 連不上 provider，或它回應 503、或回應沒有錯誤代碼。**token 可能還有效** |
+| `HttpRequestException` | 連不上 provider、回應中途中斷、回應 503，或回應沒有錯誤代碼。**token 可能還有效** |
 | `OperationCanceledException` | 請求逾時或被取消。**token 可能已經撤銷** |
 | `NotSupportedException` | options 沒有 `RevocationEndpoint` |
 | `InvalidOperationException` | 內建 provider 的 token 端點換過了，`RevocationEndpoint` 卻沒有換，token 會送到別的主機 |
 
-失敗的請求不會自動重送；以同一個 token 再呼叫一次是安全的。例外訊息都不含 token，但 `ErrorDescription` 是 provider 提供的文字。
+失敗的請求不會自動重送；以同一個 token 再呼叫一次是安全的。函式庫不會把 token 放進例外，但 `Error`（會出現在訊息裡）與
+`ErrorDescription` 是 provider 提供的文字。
 
-使用自己的 `HttpClient` 時，請在它的 handler 以 `AllowAutoRedirect = false` 關閉重新導向，否則導向後的頁面可能回應成功，實際上卻
-沒有撤銷。理由與測試過的項目見 [ADR-015](../../adr/adr-015-token-revocation.zh-TW.md)。
+使用自己的 `HttpClient` 時，請在它的 handler 以 `AllowAutoRedirect = false` 關閉重新導向，否則 token 與 client secret 可能被送到
+別的網址，而對方的回應也可能看似成功，實際上卻沒有撤銷。理由與測試過的項目見 [ADR-015](../../adr/adr-015-token-revocation.zh-TW.md)。

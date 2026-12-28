@@ -104,7 +104,8 @@ namespace Polhem.OAuth2
         /// <see cref="OidcOAuth2Options.FromDiscoveryAsync"/> reads it from the discovery document. Set it yourself for another
         /// provider that follows RFC 7009. GitHub, Facebook and Microsoft Entra ID have APIs of their own instead, which the
         /// library does not call. When you replace the token endpoint of a provider that has it set, replace it too, or
-        /// <see cref="OAuth2Client.RevokeTokenAsync"/> refuses to send the token to another host.
+        /// <see cref="OAuth2Client.RevokeTokenAsync"/> refuses to send the token to another host. It
+        /// does not notice a token endpoint that was moved to another path of the same host.
         /// </remarks>
         public string RevocationEndpoint { get; set; } = string.Empty;
 

@@ -33,7 +33,8 @@ parameter that takes the options of any provider.
 - `RevocationEndpoint` is the endpoint that [`RevokeTokenAsync`](results-and-errors.md#revoke-a-token) sends a token to. Google, LINE,
   Sign in with Apple, Auth0 and Okta have it set, and `OidcOAuth2Options.FromDiscoveryAsync` reads it. Empty means that the provider
   has none. When you replace the `TokenEndpoint` of a built-in provider, replace this one too: for these
-  providers, a client refuses to send a token to a host other than that of the token endpoint.
+  providers, a client refuses to send a token to a host other than that of the token endpoint. Another path
+  of the same host is not noticed.
 - `UsePkce` is `true` by default.
 - `AuthorizationParameters` adds parameters to the authorization request, or to the request of a device code, after the provider's own, such as
   `access_type=offline` for [Google](../providers/google.md#tokens-and-users). A client refuses, when it is created, a name

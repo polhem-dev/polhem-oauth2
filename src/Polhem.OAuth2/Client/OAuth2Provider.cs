@@ -591,9 +591,10 @@ namespace Polhem.OAuth2
                     return ReadError(document.RootElement);
                 }
             }
-            catch (JsonException)
+            catch (Exception exception) when (exception is JsonException or InvalidOperationException)
             {
-                // A body that is not a JSON object, such as an HTML error page, carries no error code.
+                // A body that is not a JSON object, such as an HTML error page, carries no error code. A string with an
+                // incomplete surrogate pair is only found when it is read, and throws `InvalidOperationException`.
                 return null;
             }
         }

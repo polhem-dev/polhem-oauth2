@@ -17,7 +17,7 @@ namespace Polhem.OAuth2
         /// <returns>A task that completes when the token is revoked or was already invalid.</returns>
         /// <exception cref="NotSupportedException">The options have no revocation endpoint.</exception>
         /// <exception cref="InvalidOperationException">The revocation endpoint of a built-in provider is on another host than its token endpoint.</exception>
-        /// <exception cref="OAuth2Exception">The endpoint returned an error other than <c>invalid_token</c>.</exception>
+        /// <exception cref="OAuth2Exception">The endpoint returned an error other than <c>invalid_token</c> with status code 400.</exception>
         /// <exception cref="HttpRequestException">The request failed, or the endpoint returned status code 503 or an unsuccessful status code without an error code.</exception>
         /// <exception cref="OperationCanceledException">The request was canceled or timed out.</exception>
         public async Task RevokeTokenAsync(string token, TokenKind kind, bool publicClient, CancellationToken cancellationToken)
@@ -32,7 +32,7 @@ namespace Polhem.OAuth2
             {
                 throw new InvalidOperationException(
                     $"{nameof(OAuth2OptionsBase.TokenEndpoint)} and {nameof(OAuth2OptionsBase.RevocationEndpoint)} are on different hosts. "
-                    + $"When you replace the endpoints of {ProviderName}, replace {nameof(OAuth2OptionsBase.RevocationEndpoint)} too.");
+                    + $"For {ProviderName} they must be on the same host; replace both or neither.");
             }
 
             var parameters = new Dictionary<string, string>(StringComparer.Ordinal) { [ClientIdParameter] = Options.ClientId };
@@ -47,8 +47,9 @@ namespace Polhem.OAuth2
 
             var exception = CreateErrorResponseException(response, EndpointName);
             // RFC 7009, section 2.2, has a server answer 200 for a token that is not valid, because the purpose of the request is
-            // achieved. Google answers 400 with this code instead.
-            if (exception is OAuth2Exception { Error: "invalid_token" })
+            // achieved. Google answers 400 with this code instead. With status 401 the code comes from RFC 6750 and says that the
+            // request was refused, which a gateway in front of the endpoint can do without revoking anything.
+            if (response.StatusCode == HttpStatusCode.BadRequest && exception is OAuth2Exception { Error: "invalid_token" })
                 return;
             throw exception;
         }

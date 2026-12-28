@@ -108,6 +108,7 @@ if (result.IsSuccess)
 - access token 放在回呼網址的 fragment 裡傳回，Google 也不發 refresh token。一小時後到期，使用者要再點一次；Google 不會再要求同意，
   但可能請使用者選擇帳號。
 - OAuth 2.1 已拿掉 implicit grant。這裡仍提供，是因為 Google 沒有給沒有後端的瀏覽器應用程式其他做法。
+- 即使 Google 已經[撤銷 token](../providers/google.md#撤銷-token)，`RevokeTokenAsync` 仍可能擲出例外，因為 Google 的文件說那個端點不支援跨來源請求。
 - 它只做授權，不回傳使用者。發給其他應用程式的 token 看起來一模一樣，所以它無法證明使用者是誰。
 
 ## Trimming 與 AOT

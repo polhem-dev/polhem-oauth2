@@ -82,6 +82,9 @@ one project holds the clients of two applications, unlinking the account in one 
 - Google accepts a refresh token and an access token. Revoking an access token revokes its refresh token as well.
 - Google answers `invalid_token` for a token that is already invalid, which counts as a success.
 - It can take some time until the revocation has its full effect.
+- In a browser, expect an `HttpRequestException` even when the token was revoked. Google's
+  [documentation](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow#tokenrevoke) says that the endpoint does not
+  support cross-origin requests, so the browser may send the request and then keep the answer from the application.
 - This was not tested with Google yet ([ADR-015](../../adr/adr-015-token-revocation.md)).
 
 See [Revoke a token](../guides/results-and-errors.md#revoke-a-token).

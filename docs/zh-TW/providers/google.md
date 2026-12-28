@@ -76,6 +76,9 @@ Google 的桌面、Web、iOS 與 Android client 分開登記，各自是 Google 
 - Google 接受 refresh token 與 access token。撤銷 access token 會連帶撤銷它的 refresh token。
 - token 早已失效時 Google 回應 `invalid_token`，視為成功。
 - 撤銷可能要過一段時間才完全生效。
+- 在瀏覽器裡，即使 token 已經撤銷，也可能得到 `HttpRequestException`。Google 的
+  [文件](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow#tokenrevoke)說這個端點不支援跨來源請求，所以瀏覽器可能送出了請求，
+  卻不讓應用程式讀取回應。
 - 這尚未以 Google 實測（[ADR-015](../../adr/adr-015-token-revocation.zh-TW.md)）。
 
 見[撤銷 token](../guides/results-and-errors.md#撤銷-token)。
