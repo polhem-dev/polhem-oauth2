@@ -18,6 +18,7 @@ namespace Polhem.OAuth2
             AuthorizationEndpoint = "https://github.com/login/oauth/authorize";
             TokenEndpoint = "https://github.com/login/oauth/access_token";
             UserInfoEndpoint = "https://api.github.com/user";
+            DeviceAuthorizationEndpoint = "https://github.com/login/device/code";
         }
 
         internal override OAuth2Provider CreateProvider(Func<HttpClient>? httpClientFactory)

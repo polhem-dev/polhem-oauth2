@@ -17,8 +17,8 @@ namespace Polhem.OAuth2
 
         /// <summary>
         /// Gets or sets the Auth0 domain, for example <c>your-tenant.auth0.com</c>. An <c>https://</c> prefix and a trailing
-        /// slash are accepted and removed. Setting it updates the authorization, token and user information endpoints, and an
-        /// empty value clears them.
+        /// slash are accepted and removed. Setting it updates the authorization, token, user information and device
+        /// authorization endpoints, and an empty value clears them.
         /// </summary>
         /// <exception cref="ArgumentException">
         /// The value has a scheme other than https, or includes user information, a path, a query or a fragment.
@@ -33,6 +33,7 @@ namespace Polhem.OAuth2
                 AuthorizationEndpoint = hasDomain ? $"https://{_domain}/authorize" : string.Empty;
                 TokenEndpoint = hasDomain ? $"https://{_domain}/oauth/token" : string.Empty;
                 UserInfoEndpoint = hasDomain ? $"https://{_domain}/userinfo" : string.Empty;
+                DeviceAuthorizationEndpoint = hasDomain ? $"https://{_domain}/oauth/device/code" : string.Empty;
             }
         }
 

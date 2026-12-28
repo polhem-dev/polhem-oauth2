@@ -60,7 +60,7 @@ namespace Polhem.OAuth2
             ArgumentNullException.ThrowIfNull(options);
             ArgumentNullException.ThrowIfNull(authenticate);
 
-            _signIn = new PublicSignIn(new OAuth2Client(options, httpClient, publicClient: true, appRedirectUri: true));
+            _signIn = new PublicSignIn(new OAuth2Client(options, httpClient, publicClient: true, RedirectUriRule.App));
             _authenticate = authenticate;
         }
 

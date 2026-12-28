@@ -16,9 +16,20 @@ namespace Polhem.OAuth2.FakeProvider
         public const string DeniedClientId = "fake-app-denied";
 
         /// <summary>
-        /// The client that the fake provider keeps on a page that never redirects, as when a user has not signed in yet.
+        /// The client that the fake provider keeps on a page that never redirects, as when a user has not signed in yet. A device
+        /// code of this client expires after a few seconds.
         /// </summary>
         public const string WaitingClientId = "fake-app-waiting";
+
+        /// <summary>
+        /// The client whose first polls with a device code lose the connection, get a server error, and are told to slow down.
+        /// </summary>
+        public const string UnstableClientId = "fake-app-unstable";
+
+        /// <summary>
+        /// The path of the page where a user enters a device code.
+        /// </summary>
+        public const string DevicePagePath = "/device";
 
         /// <summary>
         /// The name under which the relay registers its web client.

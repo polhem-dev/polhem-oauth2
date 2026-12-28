@@ -10,6 +10,13 @@ Polhem.OAuth2、Polhem.OAuth2.AspNet、Polhem.OAuth2.AspNetCore 與 Polhem.OAuth
 > 從 2.0.0 起，版號依循[語意化版本](https://semver.org/lang/zh-TW/)。參照這些套件時，請使用限制在一個 minor 版本內的範圍，
 > 例如 `[1.4,1.5)`，而不是 `1.*`。這項政策與它的理由見 [ADR-010](docs/adr/adr-010-breaking-changes-in-1-x-minors.zh-TW.md)。
 
+## [Unreleased]
+
+詳細內容：[docs/zh-TW/changelogs/1.9.0.md](docs/zh-TW/changelogs/1.9.0.md)
+
+- `DeviceOAuth2Client` 讓使用者在另一台裝置輸入代碼登入（RFC 8628），給沒有瀏覽器的終端機、遠端主機或電視使用（ADR-014）。
+- options 的 `DeviceAuthorizationEndpoint` 是這種登入的端點：Google、Microsoft Entra ID、Auth0、Okta 與 GitHub 已經設好，也會從 OpenID Connect 的 discovery 文件讀取。
+
 ## [1.8.0] - 2026-12-28
 
 詳細內容與遷移步驟：[docs/zh-TW/changelogs/1.8.0.md](docs/zh-TW/changelogs/1.8.0.md)

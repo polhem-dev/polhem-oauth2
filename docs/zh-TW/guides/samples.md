@@ -4,7 +4,7 @@
 
 | Sample | 示範 |
 |--------|------|
-| [OAuthConsole](../../../samples/OAuthConsole) | 主控台應用程式的桌面登入，任何作業系統都能執行：直接登入，或加上 `--back-end` 經由 OAuthAspNetCore 登入，例如 `dotnet run -- GitHub --back-end` |
+| [OAuthConsole](../../../samples/OAuthConsole) | 主控台應用程式的桌面登入，任何作業系統都能執行：直接登入，加上 `--back-end` 經由 OAuthAspNetCore 登入，例如 `dotnet run -- GitHub --back-end`，或加上 `--device` [以裝置代碼登入](device-flow.md) |
 | [OAuthDesktop](../../../samples/OAuthDesktop) | .NET 上的 Windows Forms 桌面登入 |
 | [OAuthWinForms](../../../samples/OAuthWinForms) | .NET Framework 4.8 上的 Windows Forms 桌面登入 |
 | [OAuthAspNetCore](../../../samples/OAuthAspNetCore) | ASP.NET Core，包括給 OAuthMaui 與 OAuthConsole 用的中轉端點 |
@@ -46,6 +46,7 @@ provider 在後台是桌面、Web 與行動 App 的 client 分開登記的，所
   建置時只把 `Browser` 區段的 `ClientId`、`RedirectUri`、`Scopes`、`UsePkce` 與共用欄位嵌入組件；嵌入內容若會出現名稱含
   `Secret` 或 `PrivateKey` 的欄位，建置就會失敗。它以 `AuthorizeImplicitAsync` 取得 Google 的 access token，其他 provider
   則是登入（[瀏覽器上的 .NET](browser.md#各家-provider)）。
+- 加上 `--device` 的 OAuthConsole 讀 `Device`，它沒有 `RedirectUri`。只有 Google 會為它核發 client secret。
 - OAuthMaui sample 在 iOS 與 Mac Catalyst 讀 `iOS`，在 Android 讀 `Android`，在 Windows 讀 `Desktop`。它也會讀每個 `Web`
   區段的 `ClientId`，用來決定哪些 provider 提供經由後端的登入。`iOS` 與 `Android` 區段不能有 `ClientSecret`，因為 App 無法保密
   secret：有的話載入會失敗。OAuthMaui 建置時只打包 `ClientId`、`RedirectUri`、`Scopes`、`UsePkce` 與共用欄位；打包內容若會出現

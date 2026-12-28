@@ -12,7 +12,8 @@ An application on Android, iOS or Mac Catalyst signs in in one of two ways
   web client and gives the application a single-use code, which the application redeems for the user information. Google
   and LINE accept no direct redirect to an Android application, so on Android they need this way. GitHub requires the client
   secret for every code exchange, and Sign in with Apple for every token request, so an application signs in to them only
-  this way.
+  this way. The exception is GitHub [with a device code](../providers/github.md#sign-in-with-a-device-code), which needs no
+  secret and no back end.
 
 `WebAuthenticator` does not work on Windows, so the Windows platform of a MAUI application signs in as a
 [desktop application](desktop.md) does: with `LoopbackOAuth2Client` directly, and with `LoopbackRelayClient` through the

@@ -4,7 +4,7 @@
 
 | Sample | Shows |
 |--------|-------|
-| [OAuthConsole](../../../samples/OAuthConsole) | Desktop sign-in from a console application, on any operating system: directly, or through OAuthAspNetCore with `--back-end`, as in `dotnet run -- GitHub --back-end` |
+| [OAuthConsole](../../../samples/OAuthConsole) | Desktop sign-in from a console application, on any operating system: directly, through OAuthAspNetCore with `--back-end`, as in `dotnet run -- GitHub --back-end`, or [with a device code](device-flow.md) with `--device` |
 | [OAuthDesktop](../../../samples/OAuthDesktop) | Desktop sign-in from Windows Forms on .NET |
 | [OAuthWinForms](../../../samples/OAuthWinForms) | Desktop sign-in from Windows Forms on .NET Framework 4.8 |
 | [OAuthAspNetCore](../../../samples/OAuthAspNetCore) | ASP.NET Core, including the relay endpoints for OAuthMaui and OAuthConsole |
@@ -50,6 +50,7 @@ separately:
   sections, and fails if they would hold a field whose name contains `Secret` or `PrivateKey`. It gets Google's access token
   with `AuthorizeImplicitAsync`, and signs in to the other providers
   ([.NET in the browser](browser.md#providers)).
+- OAuthConsole with `--device` reads `Device`, which has no `RedirectUri`. Only Google issues a client secret for it.
 - The OAuthMaui sample reads `iOS` on iOS and Mac Catalyst, `Android` on Android, and `Desktop` on Windows. It also reads the
   `ClientId` of each `Web` section, to offer a sign-in through the back end for the providers that have one. An `iOS` or
   `Android` section cannot hold a `ClientSecret`, because an application cannot keep one: loading such a file fails. The

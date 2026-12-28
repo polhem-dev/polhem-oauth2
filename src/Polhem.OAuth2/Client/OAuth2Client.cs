@@ -14,8 +14,8 @@ namespace Polhem.OAuth2
     /// </para>
     /// <para>
     /// This client is a confidential client: it sends the client secret to the token endpoint whenever one is set.
-    /// Desktop and console applications use <see cref="LoopbackOAuth2Client"/> instead, and mobile applications use
-    /// <see cref="AppOAuth2Client"/>.
+    /// Desktop and console applications use <see cref="LoopbackOAuth2Client"/> instead, mobile applications use
+    /// <see cref="AppOAuth2Client"/>, and devices without a browser use <see cref="DeviceOAuth2Client"/>.
     /// </para>
     /// </remarks>
     public sealed class OAuth2Client
@@ -49,17 +49,17 @@ namespace Polhem.OAuth2
         {
         }
 
-        internal OAuth2Client(OAuth2OptionsBase options, HttpClient? httpClient, bool publicClient, bool appRedirectUri = false)
-            : this(options, OAuth2Provider.HttpClientFactoryFor(httpClient), publicClient, appRedirectUri)
+        internal OAuth2Client(OAuth2OptionsBase options, HttpClient? httpClient, bool publicClient, RedirectUriRule redirectUriRule = RedirectUriRule.Web)
+            : this(options, OAuth2Provider.HttpClientFactoryFor(httpClient), publicClient, redirectUriRule)
         {
         }
 
-        private OAuth2Client(OAuth2OptionsBase options, Func<HttpClient>? httpClientFactory, bool publicClient, bool appRedirectUri)
+        private OAuth2Client(OAuth2OptionsBase options, Func<HttpClient>? httpClientFactory, bool publicClient, RedirectUriRule redirectUriRule)
         {
             ArgumentNullException.ThrowIfNull(options);
 
             var copy = options.Clone();
-            if (copy.GetValidationError(appRedirectUri) is { } error)
+            if (copy.GetValidationError(redirectUriRule) is { } error)
                 throw new ArgumentException(error, nameof(options));
 
             _provider = OAuth2Provider.Create(copy, httpClientFactory);
@@ -70,7 +70,7 @@ namespace Polhem.OAuth2
                     + "Sign in through the application's own back end instead, such as the back-end relay of Polhem.OAuth2.AspNetCore.",
                     nameof(options));
             }
-            if (appRedirectUri && !_provider.SupportsAppClient)
+            if (redirectUriRule == RedirectUriRule.App && !_provider.SupportsAppClient)
             {
                 throw new ArgumentException(
                     $"{_provider.ProviderName} cannot sign in from a mobile application directly, because it requires the client secret for every code exchange, which an application cannot keep confidential. "
@@ -115,7 +115,7 @@ namespace Polhem.OAuth2
         {
             ArgumentNullException.ThrowIfNull(httpClientFactory);
 
-            return new OAuth2Client(options, httpClientFactory, publicClient: false, appRedirectUri: false);
+            return new OAuth2Client(options, httpClientFactory, publicClient: false, RedirectUriRule.Web);
         }
 
         /// <summary>
@@ -300,8 +300,60 @@ namespace Polhem.OAuth2
             return _provider.RefreshTokenAsync(refreshToken, _isPublicClient, cancellationToken);
         }
 
-        // The failures a sign-in is expected to produce, which become a failed result; any other exception propagates.
-        private static bool IsSignInFailure(Exception exception, CancellationToken cancellationToken)
+        /// <summary>
+        /// Gets a value indicating whether the options name a device authorization endpoint.
+        /// </summary>
+        internal bool HasDeviceAuthorizationEndpoint => !string.IsNullOrEmpty(_provider.Options.DeviceAuthorizationEndpoint);
+
+        /// <summary>
+        /// Requests the codes of a sign-in with <see cref="DeviceOAuth2Client"/>.
+        /// </summary>
+        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <returns>The codes.</returns>
+        internal Task<DeviceAuthorization> RequestDeviceAuthorizationAsync(CancellationToken cancellationToken)
+        {
+            return _provider.RequestDeviceAuthorizationAsync(_isPublicClient, cancellationToken);
+        }
+
+        /// <summary>
+        /// Asks once whether the user has approved a sign-in with <see cref="DeviceOAuth2Client"/>.
+        /// </summary>
+        /// <param name="deviceCode">The secret code of the sign-in.</param>
+        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <returns>The tokens, or the error of the provider.</returns>
+        internal Task<DeviceTokenResponse> PollDeviceTokenAsync(string deviceCode, CancellationToken cancellationToken)
+        {
+            return _provider.PollDeviceTokenAsync(deviceCode, _isPublicClient, cancellationToken);
+        }
+
+        /// <summary>
+        /// Completes a sign-in with <see cref="DeviceOAuth2Client"/>: retrieves the user information with the same checks as
+        /// <see cref="CompleteAuthorizationAsync"/>.
+        /// </summary>
+        /// <param name="token">The tokens of the sign-in.</param>
+        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <returns>A successful result, or a failed result for the failures described on <see cref="CompleteAuthorizationAsync"/>.</returns>
+        internal async Task<AuthorizationResult> CompleteDeviceAuthorizationAsync(TokenResponse token, CancellationToken cancellationToken)
+        {
+            try
+            {
+                UserInfo userInfo = await _provider.GetUserInfoAsync(token, cancellationToken).ConfigureAwait(false);
+                return AuthorizationResult.Success(_provider.ProviderName, token, userInfo);
+            }
+            catch (Exception ex) when (IsSignInFailure(ex, cancellationToken))
+            {
+                return AuthorizationResult.Failure(ex);
+            }
+        }
+
+        /// <summary>
+        /// Checks whether an exception is a failure that a sign-in is expected to produce, which becomes a failed result. Any
+        /// other exception propagates.
+        /// </summary>
+        /// <param name="exception">The exception.</param>
+        /// <param name="cancellationToken">The token of the caller, whose cancellation is not such a failure.</param>
+        /// <returns>True if the exception becomes a failed result; otherwise, false.</returns>
+        internal static bool IsSignInFailure(Exception exception, CancellationToken cancellationToken)
         {
             return exception is OAuth2Exception or HttpRequestException or JsonException
                 || (exception is TaskCanceledException && !cancellationToken.IsCancellationRequested);

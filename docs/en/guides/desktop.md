@@ -4,6 +4,7 @@
 
 `LoopbackOAuth2Client` listens on the redirect URI, opens the authorization URL in the default browser, waits for the
 provider to redirect back, and exchanges the authorization code. It works on Windows, macOS and Linux.
+A terminal without a browser, such as one on a remote host, signs in [with a code on another device](device-flow.md).
 
 ```csharp
 using Polhem.OAuth2;

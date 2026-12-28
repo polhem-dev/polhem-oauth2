@@ -1,1 +1,13 @@
 #nullable enable
+Polhem.OAuth2.OAuth2OptionsBase.DeviceAuthorizationEndpoint.get -> string!
+Polhem.OAuth2.OAuth2OptionsBase.DeviceAuthorizationEndpoint.set -> void
+Polhem.OAuth2.DeviceCodeInfo
+Polhem.OAuth2.DeviceCodeInfo.ExpiresAt.get -> System.DateTimeOffset
+Polhem.OAuth2.DeviceCodeInfo.UserCode.get -> string!
+Polhem.OAuth2.DeviceCodeInfo.VerificationUri.get -> System.Uri!
+Polhem.OAuth2.DeviceCodeInfo.VerificationUriComplete.get -> System.Uri?
+Polhem.OAuth2.DeviceOAuth2Client
+Polhem.OAuth2.DeviceOAuth2Client.AuthorizeAsync(System.Func<Polhem.OAuth2.DeviceCodeInfo!, System.Threading.Tasks.Task!>! showCode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.TokenAuthorizationResult!>!
+Polhem.OAuth2.DeviceOAuth2Client.DeviceOAuth2Client(Polhem.OAuth2.OAuth2OptionsBase! options, System.Net.Http.HttpClient? httpClient = null) -> void
+Polhem.OAuth2.DeviceOAuth2Client.RefreshTokenAsync(string! refreshToken, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.TokenResponse!>!
+Polhem.OAuth2.DeviceOAuth2Client.SignInAsync(System.Func<Polhem.OAuth2.DeviceCodeInfo!, System.Threading.Tasks.Task!>! showCode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.AuthorizationResult!>!

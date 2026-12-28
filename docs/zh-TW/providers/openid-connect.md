@@ -37,6 +37,16 @@ Google 拒絕不送 client secret 的桌面 client；登入 Google 請用 [`Goog
 
 `AppOAuth2Client` 以 provider 為該 client 登記的自訂 scheme 登入。見[.NET MAUI 應用程式](../guides/maui.md)。
 
+## 以裝置代碼登入
+
+discovery 文件列有裝置授權端點時，`OidcOAuth2Options.FromDiscoveryAsync` 會讀取它，`DeviceOAuth2Client` 就能用它登入。
+見[在另一台裝置輸入代碼登入](../guides/device-flow.md)。
+
+- provider 必須允許公開 client 使用這個 grant，因為 client secret 不會送出。
+- 文件裡的網址如果不是絕對的 `https` URI 或帶有 fragment，就當作沒有這個端點，其他 client 仍能登入。也可以自行設定
+  `DeviceAuthorizationEndpoint`。
+- ID token 的檢查與其他登入方式相同。
+
 ## 網頁應用程式
 
 在 provider 登記回呼網址，再依 [ASP.NET Core](../guides/aspnetcore.md) 或

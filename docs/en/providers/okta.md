@@ -31,6 +31,14 @@ This registration was tested on 2026-09-14, and the code was exchanged without t
 Register a custom scheme as a sign-in redirect URI of a Native application; it signed in on iOS, Mac Catalyst and Android.
 See [.NET MAUI applications](../guides/maui.md) and the tests in [ADR-006](../../adr/adr-006-app-sign-in.md).
 
+## Sign in with a device code
+
+Allow the Device Authorization grant in a Native application and in a rule of the authorization server's access policy, and sign in
+with `DeviceOAuth2Client`. See
+[Sign-in with a code on another device](../guides/device-flow.md).
+
+This was not tested with Okta: it follows Okta's documentation ([ADR-014](../../adr/adr-014-device-flow.md)).
+
 ## Web applications
 
 Register the callback URL as a sign-in redirect URI of a Web application, and follow the guide for

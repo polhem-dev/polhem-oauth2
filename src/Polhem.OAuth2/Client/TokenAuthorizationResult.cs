@@ -8,7 +8,8 @@ namespace Polhem.OAuth2
     /// </summary>
     /// <remarks>
     /// <para>
-    /// <see cref="LoopbackOAuth2Client.AuthorizeAsync"/> and <see cref="AppOAuth2Client.AuthorizeAsync"/> return it, for an
+    /// <see cref="LoopbackOAuth2Client.AuthorizeAsync"/>, <see cref="AppOAuth2Client.AuthorizeAsync"/> and
+    /// <see cref="DeviceOAuth2Client.AuthorizeAsync"/> return it, for an
     /// application that needs an access token for an API and no identity, such as one that asks Google only for the
     /// <c>https://www.googleapis.com/auth/drive.file</c> scope.
     /// </para>
@@ -49,7 +50,8 @@ namespace Polhem.OAuth2
 
         /// <summary>
         /// Gets the parameters of the redirect other than <c>code</c>, <c>state</c>, <c>error</c> and <c>error_description</c>,
-        /// such as the <c>picked_file_ids</c> that Google's picker for desktop applications returns. A failed result has none.
+        /// such as the <c>picked_file_ids</c> that Google's picker for desktop applications returns. A failed result has none, and
+        /// neither has one of <see cref="DeviceOAuth2Client"/>, which has no redirect.
         /// </summary>
         /// <remarks>
         /// The values come from the redirect, after its state matched the authorization, and are not checked by the

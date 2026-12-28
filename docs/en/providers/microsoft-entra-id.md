@@ -34,6 +34,17 @@ Connect. The provider name of its results is `Azure`.
 
 See [.NET MAUI applications](../guides/maui.md) and the tests in [ADR-006](../../adr/adr-006-app-sign-in.md).
 
+## Sign in with a device code
+
+Allow public client flows in the authentication settings of the application, and sign in with `DeviceOAuth2Client`. See
+[Sign-in with a code on another device](../guides/device-flow.md).
+
+- The error code when the user declines is `authorization_declined`, not `access_denied`.
+- Microsoft Entra ID does not return `VerificationUriComplete`.
+- An organization can block this flow with Conditional Access.
+- Tested on 2026-12-28 with the `common` tenant: a personal account signed in and refreshed, and a work account signed in
+  ([ADR-014](../../adr/adr-014-device-flow.md)). Microsoft's documentation says that a personal account may have to sign in a second time.
+
 ## Web applications
 
 Register the callback URL as a redirect URI of the web platform, and follow the guide for

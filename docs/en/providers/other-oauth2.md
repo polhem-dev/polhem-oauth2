@@ -82,6 +82,13 @@ with a back end of its own signs in [through it](../guides/desktop.md#signing-in
 URI of the application. With `RequiresClientSecret` set to true it refuses the options with an `ArgumentException`, because an
 application cannot keep a secret; sign in [through the back end](../guides/maui.md#signing-in-through-the-back-end).
 
+## Sign in with a device code
+
+Set `DeviceAuthorizationEndpoint` when the provider supports the device authorization grant of RFC 8628, and sign in with
+`DeviceOAuth2Client`. See
+[Sign-in with a code on another device](../guides/device-flow.md). The client secret is sent only
+with `RequiresClientSecret`, to both the device authorization endpoint and the token endpoint.
+
 ## Web applications
 
 Register the callback URL with the provider, set `ClientSecret`, and follow the guide for

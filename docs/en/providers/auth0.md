@@ -26,6 +26,14 @@ Register a custom scheme as an allowed callback URL of a Native application; it 
 Auth0 marks a custom scheme as a non-verifiable callback URI and asks the user to confirm every sign-in. See
 [.NET MAUI applications](../guides/maui.md) and the tests in [ADR-006](../../adr/adr-006-app-sign-in.md).
 
+## Sign in with a device code
+
+Turn on the Device Code grant of a Native application, and sign in with `DeviceOAuth2Client`. See
+[Sign-in with a code on another device](../guides/device-flow.md).
+
+- For an access token of an API, add its `audience` with `AuthorizationParameters`, which this flow sends as well.
+- This was not tested with Auth0: it follows Auth0's documentation ([ADR-014](../../adr/adr-014-device-flow.md)).
+
 ## Web applications
 
 Register the callback URL as an allowed callback URL of a Regular Web Application, and follow the guide for

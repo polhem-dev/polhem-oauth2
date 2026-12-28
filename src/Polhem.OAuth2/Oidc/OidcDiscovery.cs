@@ -80,6 +80,7 @@ namespace Polhem.OAuth2
                 AuthorizationEndpoint = OAuth2Json.GetProtocolString(document, "authorization_endpoint") ?? throw MissingField("authorization_endpoint"),
                 TokenEndpoint = OAuth2Json.GetProtocolString(document, "token_endpoint") ?? throw MissingField("token_endpoint"),
                 UserInfoEndpoint = OAuth2Json.GetProtocolString(document, "userinfo_endpoint") ?? string.Empty,
+                DeviceAuthorizationEndpoint = GetOptionalEndpoint(document, "device_authorization_endpoint"),
                 // Section 3: a document that lists no methods supports client_secret_basic only.
                 ClientAuthentication = GetStrings(document, "token_endpoint_auth_methods_supported") is { } methods
                     && methods.Contains("client_secret_post", StringComparer.Ordinal)
@@ -90,6 +91,22 @@ namespace Polhem.OAuth2
             if (options.GetEndpointError() is { } error)
                 throw new OAuth2Exception("The discovery document does not describe valid endpoints: " + error);
             return options;
+        }
+
+        // An endpoint that the authorization code flow does not use counts as missing when it is not valid, so that it cannot
+        // stop a sign-in that does not need it.
+        private static string GetOptionalEndpoint(JsonElement document, string name)
+        {
+            try
+            {
+                string? endpoint = OAuth2Json.GetProtocolString(document, name);
+                return endpoint is not null && OAuth2OptionsBase.IsOptionalEndpointUri(endpoint) ? endpoint : string.Empty;
+            }
+            catch (InvalidOperationException)
+            {
+                // The string has an escaped surrogate without its other half, so it is not valid text.
+                return string.Empty;
+            }
         }
 
         // Returns the strings of an array field, or null when the field is missing. A field that is not an array of strings

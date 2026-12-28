@@ -23,7 +23,7 @@ namespace Polhem.OAuth2
         /// Gets or sets the tenant in the authority URL. The default is <c>common</c>, which accepts both work or school and
         /// personal Microsoft accounts. An application registered for a single tenant must use that tenant's ID or domain name;
         /// <c>organizations</c> and <c>consumers</c> are also accepted. An empty value selects <c>common</c>.
-        /// Setting it updates the authorization and token endpoints.
+        /// Setting it updates the authorization, token and device authorization endpoints.
         /// </summary>
         public string Tenant
         {
@@ -39,6 +39,7 @@ namespace Polhem.OAuth2
             string authority = "https://login.microsoftonline.com/" + Uri.EscapeDataString(_tenant);
             AuthorizationEndpoint = authority + "/oauth2/v2.0/authorize";
             TokenEndpoint = authority + "/oauth2/v2.0/token";
+            DeviceAuthorizationEndpoint = authority + "/oauth2/v2.0/devicecode";
         }
 
         internal override OAuth2Provider CreateProvider(Func<HttpClient>? httpClientFactory)

@@ -22,11 +22,13 @@
 
 每個 options 型別都衍生自 `OAuth2OptionsBase`，下列設定都在這個型別上。變數或參數要接受任何 provider 的 options 時，請用它當型別。
 
-- `ClientId` 與 `RedirectUri` 為必填。client 建立時會複製並檢查 options，之後再修改原物件不會有影響；options 不合法時當場擲出 `ArgumentException`。
+- `ClientId` 與 `RedirectUri` 為必填，只有 `DeviceOAuth2Client` 不需要 `RedirectUri`。client 建立時會複製並檢查 options，之後再修改原物件不會有影響；options 不合法時當場擲出 `ArgumentException`。
 - 所有端點都必須是絕對的 `https` URI，而且不能有 fragment。端點自帶的 query 會被保留，所以可以在端點上加 provider 的參數，
   例如 `https://tenant.auth0.com/authorize?audience=...`。
+- `DeviceAuthorizationEndpoint` 是[以裝置代碼登入](device-flow.md)的端點。Google、Microsoft Entra ID、Auth0、Okta 與 GitHub 已設好，
+  `OidcOAuth2Options.FromDiscoveryAsync` 也會讀取它。空字串代表 provider 不支援這種登入，只有 `DeviceOAuth2Client` 會用到。
 - `UsePkce` 預設為 `true`。
-- `AuthorizationParameters` 在 provider 自己的參數之後，替授權請求加上其他參數，例如 [Google](../providers/google.md)
+- `AuthorizationParameters` 在 provider 自己的參數之後，替授權請求（或取得裝置代碼的請求）加上其他參數，例如 [Google](../providers/google.md)
   的 `access_type=offline`。函式庫或 provider 自己設定的參數名稱（例如 `state`、`redirect_uri`、`code_challenge`，不分大小寫），
   client 建立時就會拒絕。
 - `ClientAuthentication` 決定 client secret 怎麼送到 token 端點：放在請求本文（`ClientSecretPost`，預設值），或放在 HTTP Basic

@@ -39,6 +39,18 @@ Cloud console.
 
 See [.NET MAUI applications](../guides/maui.md) and the tests in [ADR-006](../../adr/adr-006-app-sign-in.md).
 
+## Sign in with a device code
+
+Register an OAuth client of the type TVs and Limited Input devices, set its client ID and client secret, and sign in with
+`DeviceOAuth2Client`. See
+[Sign-in with a code on another device](../guides/device-flow.md).
+
+- The client secret is required. Without it Google still issues a code, but the sign-in then fails with `invalid_request`.
+- Google returns an ID token, and a refresh token without `access_type=offline`.
+- Google allows this kind of client only some scopes, among them `openid`, `email`, `profile` and
+  `https://www.googleapis.com/auth/drive.file`.
+- Tested on 2026-12-28: a sign-in and a refresh succeeded ([ADR-014](../../adr/adr-014-device-flow.md)).
+
 ## Web applications
 
 Register an OAuth client of the Web application type with the callback URL as its redirect URI, and follow the guide for

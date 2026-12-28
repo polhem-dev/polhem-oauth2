@@ -14,12 +14,13 @@
 可以直連，也可以經由自己的後端中轉。在瀏覽器裡以 WebAssembly 執行的 .NET 應用程式（例如 Avalonia.Browser 與 Blazor WebAssembly）
 透過 popup 登入。ASP.NET Core 與 ASP.NET（System.Web）應用程式使用搭配 PKCE 的授權碼流程，
 每次登入各自保存在一個加密的 cookie。
+沒有瀏覽器的終端機，則由使用者[在另一台裝置輸入代碼登入](docs/zh-TW/guides/device-flow.md)。
 
 文件網站：<https://docs.polhem.dev/polhem-oauth2/zh-TW/>
 
 ## 支援的帳號
 
-除了瀏覽器上的 Google 以 implicit grant 取得 access token，所有帳號都用 OAuth2 的授權碼流程登入。「OAuth2 + OIDC」表示該帳號另外回傳 OIDC 的 ID token，套件會檢查它或從它讀出使用者；
+除了瀏覽器上的 Google 以 implicit grant 取得 access token，以及以裝置代碼登入，所有帳號都用 OAuth2 的授權碼流程登入。「OAuth2 + OIDC」表示該帳號另外回傳 OIDC 的 ID token，套件會檢查它或從它讀出使用者；
 「OAuth2」表示使用者資料來自 provider 自己的 API。
 
 | 帳號 | 協定 | 桌面與主控台 | .NET MAUI | 瀏覽器（WebAssembly） | ASP.NET Core 與 System.Web |

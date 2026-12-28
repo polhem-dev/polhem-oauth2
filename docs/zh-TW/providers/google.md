@@ -37,6 +37,16 @@ Google 的桌面、Web、iOS 與 Android client 分開登記，各自是 Google 
 
 見[.NET MAUI 應用程式](../guides/maui.md)，以及 [ADR-006](../../adr/adr-006-app-sign-in.zh-TW.md) 的實測。
 
+## 以裝置代碼登入
+
+請登記「TVs and Limited Input devices」類型的 OAuth client，設定它的 client ID 與 client secret，再以 `DeviceOAuth2Client` 登入。
+見[在另一台裝置輸入代碼登入](../guides/device-flow.md)。
+
+- 一定要設定 client secret。沒有設定時 Google 仍會核發代碼，但登入隨後會以 `invalid_request` 失敗。
+- Google 會回傳 ID token，而且不帶 `access_type=offline` 也會回傳 refresh token。
+- Google 只允許這類 client 使用部分 scope，包括 `openid`、`email`、`profile` 與 `https://www.googleapis.com/auth/drive.file`。
+- 2026-12-28 實測：登入與刷新都成功（[ADR-014](../../adr/adr-014-device-flow.zh-TW.md)）。
+
 ## 網頁應用程式
 
 登記一個 Web application 類型的 OAuth client，以回呼網址作為它的 redirect URI，再依

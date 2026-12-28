@@ -33,6 +33,16 @@
 
 見[.NET MAUI 應用程式](../guides/maui.md)，以及 [ADR-006](../../adr/adr-006-app-sign-in.zh-TW.md) 的實測。
 
+## 以裝置代碼登入
+
+在應用程式的驗證設定允許公開用戶端流程，再以 `DeviceOAuth2Client` 登入。見[在另一台裝置輸入代碼登入](../guides/device-flow.md)。
+
+- 使用者拒絕時的錯誤代碼是 `authorization_declined`，不是 `access_denied`。
+- Microsoft Entra ID 不提供 `VerificationUriComplete`。
+- 組織可以用條件式存取封鎖這個流程。
+- 2026-12-28 以 `common` tenant 實測：個人帳號登入與刷新成功，公司帳號登入成功（[ADR-014](../../adr/adr-014-device-flow.zh-TW.md)）。
+  Microsoft 的文件說，個人帳號可能會被要求再登入一次。
+
 ## 網頁應用程式
 
 把回呼網址登記為 web 平台的 redirect URI，再依 [ASP.NET Core](../guides/aspnetcore.md) 或

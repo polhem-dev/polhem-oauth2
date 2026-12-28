@@ -113,6 +113,51 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Equal("Keycloak", new OAuth2Client(options).ProviderName);
         }
 
+        [Fact]
+        [DisplayName("FromDiscoveryAsync reads the device authorization endpoint of a document that lists one")]
+        public async Task FromDiscoveryAsync_DeviceAuthorizationEndpoint_IsRead()
+        {
+            var handler = new StubHttpMessageHandler()
+                .Respond(HttpStatusCode.OK, Document(fields => fields["device_authorization_endpoint"] = Authority + "/device"))
+                .Respond(HttpStatusCode.OK, Document());
+
+            var listed = await OidcOAuth2Options.FromDiscoveryAsync(Authority, handler.CreateClient());
+            var missing = await OidcOAuth2Options.FromDiscoveryAsync(Authority, handler.CreateClient());
+
+            Assert.Equal(Authority + "/device", listed.DeviceAuthorizationEndpoint);
+            Assert.Empty(missing.DeviceAuthorizationEndpoint);
+        }
+
+        [Theory]
+        [DisplayName("A device authorization endpoint that is not valid counts as missing, and the options still create a client")]
+        [InlineData("http://idp.example.com/device")]
+        [InlineData("/device")]
+        [InlineData("https://idp.example.com/device#x")]
+        [InlineData("javascript:alert(1)")]
+        [InlineData(1)]
+        public async Task FromDiscoveryAsync_InvalidDeviceAuthorizationEndpoint_IsLeftOut(object value)
+        {
+            var handler = new StubHttpMessageHandler().Respond(HttpStatusCode.OK, Document(fields => fields["device_authorization_endpoint"] = value));
+
+            var options = await OidcOAuth2Options.FromDiscoveryAsync(Authority, handler.CreateClient());
+            options.ProviderName = "Keycloak";
+            options.ClientId = "client-id";
+            options.RedirectUri = "https://app.example.com/auth/callback";
+
+            Assert.Empty(options.DeviceAuthorizationEndpoint);
+            Assert.Equal("Keycloak", new OAuth2Client(options).ProviderName);
+        }
+
+        [Fact]
+        [DisplayName("A device authorization endpoint that is not valid text counts as missing")]
+        public async Task FromDiscoveryAsync_DeviceAuthorizationEndpointWithLoneSurrogate_IsLeftOut()
+        {
+            string document = Document(fields => fields["device_authorization_endpoint"] = "SURROGATE").Replace("SURROGATE", "\\ud800");
+            var handler = new StubHttpMessageHandler().Respond(HttpStatusCode.OK, document);
+
+            Assert.Empty((await OidcOAuth2Options.FromDiscoveryAsync(Authority, handler.CreateClient())).DeviceAuthorizationEndpoint);
+        }
+
         [Theory]
         [DisplayName("FromDiscoveryAsync refuses a provider whose listed code challenge methods leave out S256, and accepts one that lists none")]
         [InlineData("""["plain"]""", false)]
