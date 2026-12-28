@@ -77,8 +77,9 @@ The method has no result type (ADR-003): it completes or throws.
 - An application revokes a token with one call, whichever of the supported providers issued it.
 - An `HttpClient` of the application should not follow redirects. One could send the token, and the client secret, to another
   address, whose answer could look like a success.
-- In a browser, Google's endpoint can revoke the token and the application still gets an `HttpRequestException`. Google documents no
-  cross-origin support, and the browser sends such a request without asking first but keeps the answer from the page.
+- In a browser, a provider can revoke the token and the application still gets an `HttpRequestException`, because the browser sends such
+  a request without asking first and keeps the answer from the page unless the provider allows it. Google allowed it in the test, while its
+  documentation says that the endpoint does not support cross-origin requests.
 - A wrong endpoint that answers with status 200 and no error code looks like a success. RFC 7009 gives the response nothing else to
   check.
 - To delete an account that signs in with Apple, the back end needs the refresh token from the sign-in, so it has to store it then.
@@ -101,6 +102,15 @@ The method has no result type (ADR-003): it completes or throws.
   | A text that is not a token, as either kind | `OAuth2Exception` with `invalid_request` |
 
   The endpoint sends `Access-Control-Allow-Origin: *`, also in the answer to a preflight request. No browser was used.
-- **Not tested with a real provider yet:** Google, Sign in with Apple, Auth0, Okta and every other provider. Open in particular are the
-  effect at Google on other clients of the project, whether its answer can be read in a browser, and whether GitLab accepts a client
-  without a secret.
+- Google was tested on 2026-12-28 with one user and two desktop clients of one project, made for the test, in the same way:
+
+  | Revoked | Result |
+  |---------|--------|
+  | The refresh token of the first client | Completed. The access tokens (401 from the user information endpoint) and the refresh tokens (`invalid_grant`) of **both** clients no longer worked, at once and after a minute |
+  | The access token, after a new sign-in | Completed. The access token and its refresh token no longer worked 30 seconds later |
+  | The same refresh token again, and a text that is not a token | Completed |
+
+  The endpoint sends `Access-Control-Allow-Origin` with the origin of the request, also in the answer to a preflight request. No
+  browser was used.
+- **Not tested with a real provider yet:** Sign in with Apple, Auth0, Okta and every other provider. Open in particular is whether
+  GitLab accepts a client without a secret.

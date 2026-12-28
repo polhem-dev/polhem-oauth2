@@ -72,8 +72,8 @@ RFC 7009 定義了這種端點，但各 provider 的做法不同：
 
 - 不論 token 由哪一家支援的 provider 發出，應用程式都用同一個呼叫撤銷。
 - 應用程式自己的 `HttpClient` 不應跟隨重新導向，否則 token 與 client secret 可能被送到別的網址，而對方的回應可能看似成功。
-- 在瀏覽器裡，Google 的端點可能已經撤銷 token，應用程式卻得到 `HttpRequestException`。Google 的文件說它不支援跨來源請求，而瀏覽器會直接
-  送出這種請求，只是不讓網頁讀取回應。
+- 在瀏覽器裡，provider 可能已經撤銷 token，應用程式卻得到 `HttpRequestException`：瀏覽器會直接送出這種請求，除非 provider 允許，否則不讓網頁讀取
+  回應。實測時 Google 允許，但它的文件說這個端點不支援跨來源請求。
 - 端點設錯、對方卻回應 200 且沒有錯誤代碼時，看起來會像成功。RFC 7009 的回應沒有其他可供檢查的內容。
 - 要刪除以 Apple 登入的帳號，後端需要登入時的 refresh token，所以登入時就要存下來。
 
@@ -93,5 +93,13 @@ RFC 7009 定義了這種端點，但各 provider 的做法不同：
   | 以任一種類送出不是 token 的文字 | `OAuth2Exception`，代碼 `invalid_request` |
 
   端點會送出 `Access-Control-Allow-Origin: *`，預檢請求的回應也有。沒有使用瀏覽器測試。
-- **尚未以真實 provider 測試：** Google、Sign in with Apple、Auth0、Okta 與其他所有 provider。其中尚待確認的是：對 Google 專案裡其他 client 的影響、
-  在瀏覽器裡能否讀到 Google 的回應，以及 GitLab 是否接受沒有 secret 的 client。
+- Google 於 2026-12-28 以同樣的方式實測，使用一個使用者，以及為測試建立的專案裡的兩個桌面 client：
+
+  | 撤銷的對象 | 結果 |
+  |------------|------|
+  | 第一個 client 的 refresh token | 完成。**兩個** client 的 access token（使用者資訊端點回應 401）與 refresh token（`invalid_grant`）都不能再用，立刻檢查與一分鐘後都是如此 |
+  | 重新登入後的 access token | 完成。30 秒後，access token 與它的 refresh token 都不能再用 |
+  | 再次撤銷同一個 refresh token，以及不是 token 的文字 | 完成 |
+
+  端點會以請求的來源送出 `Access-Control-Allow-Origin`，預檢請求的回應也有。沒有使用瀏覽器測試。
+- **尚未以真實 provider 測試：** Sign in with Apple、Auth0、Okta 與其他所有 provider。其中尚待確認的是 GitLab 是否接受沒有 secret 的 client。

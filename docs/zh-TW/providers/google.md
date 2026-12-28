@@ -74,12 +74,14 @@ Google 的桌面、Web、iOS 與 Android client 分開登記，各自是 Google 
 在其中一個解除連結，另一個也會失去存取權。`RevokeTokenAsync` 適合解除連結或刪除帳號，不適合登出某一台裝置。
 
 - Google 接受 refresh token 與 access token。撤銷 access token 會連帶撤銷它的 refresh token。
-- token 早已失效時 Google 回應 `invalid_token`，視為成功。
-- 撤銷可能要過一段時間才完全生效。
-- 在瀏覽器裡，即使 token 已經撤銷，也可能得到 `HttpRequestException`。Google 的
-  [文件](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow#tokenrevoke)說這個端點不支援跨來源請求，所以瀏覽器可能送出了請求，
-  卻不讓應用程式讀取回應。
-- 這尚未以 Google 實測（[ADR-015](../../adr/adr-015-token-revocation.zh-TW.md)）。
+- 撤銷早已失效的 token 會算完成，送出根本不是 token 的文字也一樣。
+- Google 的文件說撤銷可能要過一段時間才完全生效；實測時 token 立刻就不能用了。
+- 在瀏覽器裡，如果 Google 不讓網頁讀取回應，即使 token 已經撤銷，`RevokeTokenAsync` 也可能擲出 `HttpRequestException`。2026-12-28 這個端點有送出
+  允許的標頭，但 Google 的[文件](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow#tokenrevoke)說它不支援跨來源請求，
+  所以不要依賴這些標頭。
+
+以上於 2026-12-28 以同一個專案的兩個桌面 client 實測：撤銷其中一個 client 的 token，另一個 client 的 token 也失效
+（[ADR-015](../../adr/adr-015-token-revocation.zh-TW.md)）。
 
 見[撤銷 token](../guides/results-and-errors.md#撤銷-token)。
 

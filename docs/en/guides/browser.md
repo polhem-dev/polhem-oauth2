@@ -116,8 +116,8 @@ if (result.IsSuccess)
   an hour, the user clicks again; Google asks for no consent again, though it may ask the user to choose an account.
 - OAuth 2.1 drops the implicit grant. It is here because Google offers no other way for a browser application without a
   back end.
-- `RevokeTokenAsync` may throw although Google [revoked the token](../providers/google.md#revoke-a-token), because Google documents no
-  cross-origin support for that endpoint.
+- `RevokeTokenAsync` can throw although Google [revoked the token](../providers/google.md#revoke-a-token): Google's documentation promises
+  no cross-origin support for that endpoint.
 - It only authorizes, and returns no user. A token issued to another application looks the same, so it proves nothing about
   who the user is.
 
