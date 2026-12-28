@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text.Json;
 using OAuthSamples;
 using Polhem.OAuth2;
@@ -9,7 +10,11 @@ namespace OAuthDesktop
     {
         private static readonly JsonSerializerOptions s_writeOptions = new() { WriteIndented = true };
 
+        private static readonly string s_tokenFolder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Polhem.OAuth2", "OAuthDesktop");
+
         private readonly Dictionary<string, LoopbackOAuth2Client> _clients = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, TokenSession> _sessions = new(StringComparer.Ordinal);
 
         public Form1()
         {
@@ -41,7 +46,11 @@ namespace OAuthDesktop
         {
             try
             {
-                _clients[name] = new LoopbackOAuth2Client(options);
+                var client = new LoopbackOAuth2Client(options);
+                _clients[name] = client;
+                // Each client has a store of its own, because a refresh token works only for the client that it was issued to.
+                _sessions[name] = new TokenSession(
+                    client.RefreshTokenAsync, new ProtectedFileTokenStore(Path.Combine(s_tokenFolder, name + ".bin")));
             }
             catch (ArgumentException ex)
             {
@@ -57,13 +66,19 @@ namespace OAuthDesktop
                 return;
             }
 
-            edtUserInfo.Text = "Finish signing in in the browser.";
+            var session = _sessions[clientName];
             try
             {
+                if (await ContinueAsync(clientName, session))
+                    return;
+
+                edtUserInfo.Text = "Finish signing in in the browser.";
                 var result = await client.SignInAsync();
                 // The browser has the focus when the sign-in ends, so the form is brought back to the front.
                 Activate();
                 ShowResult(result);
+                if (result.IsSuccess)
+                    await session.StartAsync(result.Token);
             }
             catch (InvalidOperationException ex)
             {
@@ -72,6 +87,47 @@ namespace OAuthDesktop
             catch (SocketException ex)
             {
                 edtUserInfo.Text = $"Cannot listen on the redirect URI: {ex.Message}";
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
+            {
+                edtUserInfo.AppendText($"\r\nThe tokens were not kept: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Continues an earlier sign-in, also one of an earlier run, when the user agrees.
+        /// </summary>
+        /// <param name="clientName">The name of the client.</param>
+        /// <param name="session">The session of the client.</param>
+        /// <returns>False when the user has to sign in.</returns>
+        private async Task<bool> ContinueAsync(string clientName, TokenSession session)
+        {
+            try
+            {
+                if (!await session.IsSignedInAsync())
+                    return false;
+                if (MessageBox.Show(this, $"Continue the earlier sign-in to {clientName}? Choose No to sign out of it.", Text, MessageBoxButtons.YesNo) == DialogResult.No)
+                {
+                    await session.SignOutAsync();
+                    return false;
+                }
+                string accessToken = await session.GetAccessTokenAsync();
+                edtUserInfo.Text = $"Still signed in to {clientName}. The access token has {accessToken.Length} characters and works without a new sign-in.";
+                return true;
+            }
+            catch (SignInRequiredException)
+            {
+                return false;
+            }
+            catch (CryptographicException)
+            {
+                // Another Windows user wrote the file. The sign-in replaces it.
+                return false;
+            }
+            catch (Exception ex) when (ex is OAuth2Exception or HttpRequestException or OperationCanceledException or JsonException)
+            {
+                edtUserInfo.Text = $"The user stays signed in, but the token could not be refreshed: {ex.Message}";
+                return true;
             }
         }
 
