@@ -26,7 +26,7 @@ namespace Polhem.OAuth2.FakeProvider
             endpoints.MapMethods(Path + "/api", [HttpMethods.Get, HttpMethods.Post], AnswerAsync).RequireCors(FakeAuthorizationServer.BrowserCorsPolicy);
             endpoints.MapGet(Path + "/redirect", Redirect).RequireCors(FakeAuthorizationServer.BrowserCorsPolicy);
             endpoints.MapPost(Path + "/revoke", RevokeAsync).RequireCors(FakeAuthorizationServer.BrowserCorsPolicy);
-            // The other origin accepts a request with an Authorization header from anywhere, so that a browser that sent one would not
+            // The other origin accepts the Authorization header from the page, so that a browser that sent one would not
             // be stopped by the policy, and the test would see it.
             endpoints.MapGet(Path + "/other", ReceiveOnOtherHost).RequireCors(FakeAuthorizationServer.OtherHostCorsPolicy);
             endpoints.MapGet(Path + "/received", GetReceived).RequireCors(FakeAuthorizationServer.BrowserCorsPolicy);

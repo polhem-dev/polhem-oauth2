@@ -40,9 +40,9 @@ builder.Services.AddCors(cors =>
         .WithOrigins(browserOrigin)
         .WithMethods(HttpMethods.Get, HttpMethods.Post)
         .WithHeaders("Authorization", "Content-Type"));
-    // A browser names no origin after a redirect from one other origin to the next, so this policy accepts any.
+    // After a redirect from one other origin to the next, a browser sends the origin `null` instead of the one of the page.
     cors.AddPolicy(FakeAuthorizationServer.OtherHostCorsPolicy, policy => policy
-        .AllowAnyOrigin()
+        .WithOrigins(browserOrigin, "null")
         .WithMethods(HttpMethods.Get)
         .WithHeaders("Authorization"));
 });
