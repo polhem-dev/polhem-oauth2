@@ -10,7 +10,7 @@ errors that GitHub reports with status 200. Revised again on 2026-10-15 for `OAu
 ADR-007 added, and on 2026-10-20 for the ID token checks and the discovery of ADR-008, and for Sign in with Apple (ADR-009). Revised on 2026-10-21: the ID token failures apply to every OpenID Connect
 provider, as they have since the dedicated providers began to check the ID token. Revised the same day for a POST
 callback whose body cannot be read in ASP.NET Core. Revised on 2026-11-05 by ADR-011: `OAuth2Client.GetUserInfoAsync(accessToken)` was removed, and `LoopbackRelayClient` was added. Revised on 2026-12-28 for
-`DeviceOAuth2Client`, which ADR-014 added, and for `RevokeTokenAsync`, which ADR-015 added.
+`DeviceOAuth2Client`, which ADR-014 added, for `RevokeTokenAsync`, which ADR-015 added, and for `TokenSession`, which ADR-016 added.
 
 ## Context
 
@@ -53,7 +53,8 @@ looked the same as a routine sign-in failure, and problems that needed a fix wer
   unregistered client name, a sign-in cookie that names a client that is no longer registered, and a missing current HTTP
   context. Invalid options throw `ArgumentException` when the client is created.
 - `RefreshTokenAsync` has no result type: it returns the new tokens or throws. `RevokeTokenAsync` has none either: it completes or
-  throws, as ADR-015 describes.
+  throws, as ADR-015 describes. `TokenSession.GetAccessTokenAsync` returns a token or throws: a `SignInRequiredException`, which derives from
+  `OAuth2Exception`, when the user has to sign in again, and the exception of the refresh otherwise (ADR-016).
 - Exception messages include the HTTP status code and the provider's error code, but not the response body or the error
   description, which can contain details an application should not show to its users.
 

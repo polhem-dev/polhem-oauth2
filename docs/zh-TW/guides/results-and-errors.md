@@ -11,7 +11,8 @@
   `picked_file_ids`。`LoopbackOAuth2Client` 與 `AppOAuth2Client` 會填入；`OAuth2Client` 則留空，因為導回由應用程式自己讀取；
   `DeviceOAuth2Client` 沒有導回，所以也是空的。
 - `Token` 帶著 access token，以及 provider 有回傳時的 refresh token、ID token、有效期限與 scope。
-  用 client 的 `RefreshTokenAsync` 取得新的 token。有些 provider 每次都會發新的 refresh token，所以要保留最新一次回應裡的那個。
+  用 client 的 `RefreshTokenAsync` 取得新的 token。有些 provider 每次都會發新的 refresh token，所以要保留最新一次回應裡的那個；
+  在使用者裝置上執行的應用程式也可以交給 [`TokenSession`](keeping-users-signed-in.md) 更新與保存。
 - provider 發不發 refresh token 取決於 provider 與請求；各 provider 文件的「Token 與使用者」一節說明何時會發：
   [Google](../providers/google.md#token-與使用者)、[Facebook](../providers/facebook.md#token-與使用者)、
   [LINE](../providers/line.md#token-與使用者)、[Microsoft Entra ID](../providers/microsoft-entra-id.md#token-與使用者)、
@@ -27,7 +28,8 @@
 ## 撤銷 token
 
 **以 Google 來說，撤銷一個 token 會移除使用者授予整個 Google Cloud 專案的所有權限。** 使用者在每一台裝置、以及同一個專案的其他 client，
-都要重新授權。使用者只是登出某一台裝置時不要撤銷 token，刪除那台裝置保存的 token 即可。使用者解除連結帳號，或在你的應用程式
+都要重新授權。使用者只是登出某一台裝置時不要撤銷 token，刪除那台裝置保存的 token 即可，
+[`TokenSession`](keeping-users-signed-in.md#登出) 的 `SignOutAsync` 就是這麼做。使用者解除連結帳號，或在你的應用程式
 刪除帳號時，才需要撤銷。函式庫任何時候都不會自動撤銷 token。
 
 `OAuth2Client`、`LoopbackOAuth2Client`、`AppOAuth2Client` 與 `DeviceOAuth2Client` 的 `RevokeTokenAsync` 會向 provider 撤銷 token（RFC 7009）：

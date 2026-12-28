@@ -48,6 +48,7 @@ Each document says what to register with the provider, which options to set, and
 |----------|----------------|
 | [Options shared by every provider](guides/options.md) | The options type of each account, and the settings they have in common |
 | [Results, tokens and errors](guides/results-and-errors.md) | What a sign-in returns, refreshing and revoking tokens, and which failures are returned rather than thrown |
+| [Keeping users signed in](guides/keeping-users-signed-in.md) | Refreshing and storing tokens with `TokenSession`, and sending them with `HttpClient` |
 | [Identifying users](guides/identifying-users.md) | Recognizing the same user again, and when an email address can be trusted |
 | [Web applications: how a sign-in is kept](guides/web-sign-in-state.md) | The cookie that holds a sign-in in progress, and what it needs from the servers |
 

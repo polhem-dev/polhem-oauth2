@@ -5,7 +5,7 @@
 | Sample | Shows |
 |--------|-------|
 | [OAuthConsole](../../../samples/OAuthConsole) | Desktop sign-in from a console application, on any operating system: directly, through OAuthAspNetCore with `--back-end`, as in `dotnet run -- GitHub --back-end`, or [with a device code](device-flow.md) with `--device` |
-| [OAuthDesktop](../../../samples/OAuthDesktop) | Desktop sign-in from Windows Forms on .NET |
+| [OAuthDesktop](../../../samples/OAuthDesktop) | Desktop sign-in from Windows Forms on .NET, which [keeps the user signed in](keeping-users-signed-in.md) |
 | [OAuthWinForms](../../../samples/OAuthWinForms) | Desktop sign-in from Windows Forms on .NET Framework 4.8 |
 | [OAuthAspNetCore](../../../samples/OAuthAspNetCore) | ASP.NET Core, including the relay endpoints for OAuthMaui and OAuthConsole |
 | [OAuthBrowser](../../../samples/OAuthBrowser) | An Avalonia.Browser application on WebAssembly: sign-in through a popup, and Google's access token. Run it with `dotnet run`; it serves `https://localhost:7280`. |

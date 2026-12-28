@@ -20,6 +20,8 @@ Details: [docs/en/changelogs/1.9.0.md](docs/en/changelogs/1.9.0.md)
 - `DeviceAuthorizationEndpoint` in the options holds the endpoint of that sign-in; it is set for Google, Microsoft Entra ID, Auth0, Okta and GitHub, and read from an OpenID Connect discovery document.
 - `RevokeTokenAsync` on every client that returns tokens revokes a token at the provider (RFC 7009); with Google, that removes the user's grant to the whole project (ADR-015).
 - `RevocationEndpoint` in the options holds its endpoint; it is set for Google, LINE, Sign in with Apple, Auth0 and Okta, and read from an OpenID Connect discovery document.
+- `TokenSession` keeps a user signed in: it refreshes the tokens in time, stores them through an `ITokenStore` of the application, and tells a lost connection from a sign-in that has ended (ADR-016).
+- `TokenSessionHandler` sends the access token of a session with the requests of an `HttpClient`, only to the origins that the application names.
 
 ## [1.8.0] - 2026-12-28
 

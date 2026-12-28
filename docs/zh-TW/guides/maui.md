@@ -39,6 +39,7 @@ AuthorizationResult result = await client.SignInAsync();
 - 不要設定 client secret：隨應用程式散佈的任何內容都能被取出。
 - 使用者中途關閉登入，會成為帶 `OperationCanceledException` 的失敗結果；provider 回傳錯誤（例如 `access_denied`）則是帶
   `OAuth2Exception` 的失敗結果。
+- client 不會保存 token。把它存進 `SecureStorage` 並更新的方式，見[讓使用者保持登入](keeping-users-signed-in.md)。
 - 使用者資訊只留在應用程式裡，不能當作伺服器端的身份證明；要登入自己後端的應用程式，請改用後端中轉。
 
 ## 平台設定

@@ -60,6 +60,7 @@ The browser differs from the platforms the library supports:
   `Cross-Origin-Opener-Policy` can sever it.
 - The client returns the tokens and does not keep them, as on the other platforms. Where they are kept is the application's
   decision, because every place in the browser trades persistence against exposure to script.
+  `TokenSession` (ADR-016) leaves that decision to the application as well: without a store it keeps the tokens in memory.
 
 ### Changes to `Polhem.OAuth2`
 
@@ -85,7 +86,7 @@ Google's Web application client refuses a code exchange without the client secre
 ## Out of scope
 
 - Calling a provider's API, and Google's picker.
-- Keeping or renewing tokens in the background.
+- Keeping or renewing tokens in the background. `TokenSession` renews them on request since 1.9.0 (ADR-016).
 - An application with a back end: ADR-011.
 
 ## Consequences

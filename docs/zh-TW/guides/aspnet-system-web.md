@@ -48,6 +48,8 @@ public class AuthController : Controller
 
 - 目標框架為 .NET Framework 4.7.2 或更新的版本，並在 `web.config` 設定 `<httpRuntime targetFramework="4.7.2" />`（或你使用的更新版本）。
   非同步頁面與作業系統的 TLS 預設值都取決於這個設定。
+- [`TokenSession`](keeping-users-signed-in.md) 不適用於網頁應用程式，因為它要保管許多使用者的 token。請為每位使用者分別保存，並呼叫 client 的
+  `RefreshTokenAsync`。
 - 在 .NET Framework 上，核心套件相依於 System.Text.Json。NuGet 為它及其相依套件加入 `web.config` 的 binding redirect 要保留。
 - 有多台伺服器可能收到回呼時，每一台的 `web.config` 都要設定相同的 `<machineKey>`。
 - 在 .NET Framework 上，預設 `HttpClient` 的 handler 沒有連線壽命設定，所以 client 會對 token 與使用者資訊端點主機的 `ServicePoint`

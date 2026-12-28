@@ -59,7 +59,8 @@ AuthorizationResult result = await client.SignInAsync();
 - `AuthorizeAsync` returns the tokens without reading the user, for an application that only calls an API, and
   `RefreshTokenAsync` renews them where the provider issues a refresh token to the browser.
 - The client returns the tokens and does not keep them. Where to keep them is the application's decision: memory is lost
-  with the page, and `sessionStorage` and `localStorage` are readable by any script on the origin.
+  with the page, and `sessionStorage` and `localStorage` are readable by any script on the origin. A
+  [`TokenSession`](keeping-users-signed-in.md#in-the-browser) without a store keeps them in memory and refreshes them.
 - The user information stays in the browser. It is no proof of identity for a server.
 
 ## The callback page
