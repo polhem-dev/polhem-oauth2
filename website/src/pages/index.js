@@ -15,6 +15,7 @@ const packages = {
   'guides/browser': 'Polhem.OAuth2.Wasm',
   'guides/aspnetcore': 'Polhem.OAuth2.AspNetCore',
   'guides/aspnet-system-web': 'Polhem.OAuth2.AspNet',
+  'guides/device-flow': 'Polhem.OAuth2',
   'guides/other-server-frameworks': null,
   'guides/separate-back-end': 'Polhem.OAuth2.AspNetCore',
 };

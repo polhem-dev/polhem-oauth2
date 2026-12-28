@@ -25,6 +25,13 @@
 Auth0 把自訂 scheme 標為無法驗證的回呼網址（non-verifiable callback URI），每次登入都請使用者確認。
 見[.NET MAUI 應用程式](../guides/maui.md)，以及 [ADR-006](../../adr/adr-006-app-sign-in.zh-TW.md) 的實測。
 
+## 以裝置代碼登入
+
+在 Native 應用程式開啟 Device Code grant，再以 `DeviceOAuth2Client` 登入。見[在另一台裝置輸入代碼登入](../guides/device-flow.md)。
+
+- 要取得呼叫 API 的 access token 時，用 `AuthorizationParameters` 加上該 API 的 `audience`，這個流程也會送出它。
+- 這尚未以 Auth0 實測，內容取自它的文件（[ADR-014](../../adr/adr-014-device-flow.zh-TW.md)）。
+
 ## 網頁應用程式
 
 把回呼網址登記為 Regular Web Application 的 Allowed Callback URLs，再依 [ASP.NET Core](../guides/aspnetcore.md) 或

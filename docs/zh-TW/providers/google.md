@@ -37,6 +37,17 @@ Google 的桌面、Web、iOS 與 Android client 分開登記，各自是 Google 
 
 見[.NET MAUI 應用程式](../guides/maui.md)，以及 [ADR-006](../../adr/adr-006-app-sign-in.zh-TW.md) 的實測。
 
+## 以裝置代碼登入
+
+請登記「TVs and Limited Input devices」類型的 OAuth client，設定它的 client ID 與 client secret，再以 `DeviceOAuth2Client` 登入。
+見[在另一台裝置輸入代碼登入](../guides/device-flow.md)。
+
+- `DeviceOAuth2Client` 會把 client secret 送給 Google，和 `LoopbackOAuth2Client` 一樣。Google 的文件在換 token 的請求列出 secret，在取得代碼的
+  請求則沒有列出；RFC 8628 規定兩個請求都要送。
+- Google 只允許這類 client 使用部分 scope，包括 `openid`、`email`、`profile` 與 `https://www.googleapis.com/auth/drive.file`。
+- 這尚未以 Google 實測，內容取自它的文件（[ADR-014](../../adr/adr-014-device-flow.zh-TW.md)）。Google 在這個流程是否核發 ID token 尚未確認；
+  登入不依賴它。
+
 ## 網頁應用程式
 
 登記一個 Web application 類型的 OAuth client，以回呼網址作為它的 redirect URI，再依

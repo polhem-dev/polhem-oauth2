@@ -22,6 +22,7 @@ If your application has a back end of its own, start with
 | [ASP.NET Core](guides/aspnetcore.md) | Registering a client for each provider, and the sign-in and callback endpoints |
 | [ASP.NET (System.Web)](guides/aspnet-system-web.md) | The same sign-in for Web Forms and MVC on .NET Framework |
 | [Other server frameworks](guides/other-server-frameworks.md) | Running the web sign-in with the core package alone |
+| [Sign-in with a code on another device](guides/device-flow.md) | The device flow, for a terminal without a browser, a remote host or a television |
 | [Applications with a back end](guides/separate-back-end.md) | Why the back end signs in, and how each kind of front end goes through it |
 
 ## 2. Accounts

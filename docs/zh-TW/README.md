@@ -20,6 +20,7 @@ ASP.NET（System.Web）。
 | [ASP.NET Core](guides/aspnetcore.md) | 為每個 provider 註冊 client，以及登入與回呼端點 |
 | [ASP.NET（System.Web）](guides/aspnet-system-web.md) | .NET Framework 上的 Web Forms 與 MVC 使用同樣的登入 |
 | [其他伺服器端框架](guides/other-server-frameworks.md) | 只用核心套件執行網頁登入 |
+| [在另一台裝置輸入代碼登入](guides/device-flow.md) | device flow，給沒有瀏覽器的終端機、遠端主機或電視使用 |
 | [有後端的應用程式](guides/separate-back-end.md) | 為什麼由後端登入，以及各種前端如何經由後端登入 |
 
 ## 2. 登入帳號

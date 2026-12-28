@@ -39,6 +39,19 @@ Cloud console.
 
 See [.NET MAUI applications](../guides/maui.md) and the tests in [ADR-006](../../adr/adr-006-app-sign-in.md).
 
+## Sign in with a device code
+
+Register an OAuth client of the type TVs and Limited Input devices, set its client ID and client secret, and sign in with
+`DeviceOAuth2Client`. See
+[Sign-in with a code on another device](../guides/device-flow.md).
+
+- `DeviceOAuth2Client` sends the client secret to Google, as `LoopbackOAuth2Client` does. Google's documentation lists the
+  secret for the token request and does not list it for the request of the code, where RFC 8628 has the client send it as well.
+- Google allows this kind of client only some scopes, among them `openid`, `email`, `profile` and
+  `https://www.googleapis.com/auth/drive.file`.
+- This was not tested with Google: it follows Google's documentation ([ADR-014](../../adr/adr-014-device-flow.md)). Whether Google
+  issues an ID token here is open; the sign-in does not depend on it.
+
 ## Web applications
 
 Register an OAuth client of the Web application type with the callback URL as its redirect URI, and follow the guide for

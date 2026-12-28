@@ -9,6 +9,7 @@ Android、iOS 或 Mac Catalyst 上的應用程式有兩種登入方式（[ADR-00
 - **經由後端中轉**：給要登入自己 ASP.NET Core 後端的應用程式。後端以 web client 身分登入，交給應用程式一個只能用一次的
   code，應用程式再以它兌換使用者資訊。Google 與 LINE 不接受直接導回 Android 應用程式，所以在 Android 上必須用這個方式。
   GitHub 每次換 token 都要求 client secret，Sign in with Apple 則是每個 token 請求都要求，所以應用程式只能用這個方式登入它們。
+  例外是[以裝置代碼登入 GitHub](../providers/github.md#以裝置代碼登入)，不需要 secret，也不需要後端。
 
 `WebAuthenticator` 在 Windows 上無法使用，所以 MAUI 應用程式的 Windows 平台跟[桌面應用程式](desktop.md)一樣登入：
 直接登入用 `LoopbackOAuth2Client`，經由後端登入用 `LoopbackRelayClient`。

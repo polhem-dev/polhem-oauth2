@@ -77,6 +77,11 @@ provider 接受搭配 PKCE 的公開 client，也接受導回自訂 scheme 或�
 `RequiresClientSecret` 為 true 時，它會以 `ArgumentException` 拒絕這組 options，因為應用程式無法保密 secret；請改為
 [經由後端中轉登入](../guides/maui.md#經由後端中轉登入)。
 
+## 以裝置代碼登入
+
+provider 支援 RFC 8628 的 device authorization grant 時，設定 `DeviceAuthorizationEndpoint`，再以 `DeviceOAuth2Client` 登入。
+見[在另一台裝置輸入代碼登入](../guides/device-flow.md)。只有設定 `RequiresClientSecret` 時才會送出 client secret，而且會送到裝置授權端點與 token 端點。
+
 ## 網頁應用程式
 
 在 provider 登記回呼網址，設定 `ClientSecret`，再依 [ASP.NET Core](../guides/aspnetcore.md) 或

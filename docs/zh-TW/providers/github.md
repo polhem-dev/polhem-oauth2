@@ -6,7 +6,7 @@
 
 ## Options
 
-- `ClientId` 與 `RedirectUri` 為必填。`ClientSecret` 也要設定：GitHub 每次換 token 都要求 client secret。所有 provider 共用的
+- `ClientId` 與 `RedirectUri` 為必填。`ClientSecret` 也要設定：GitHub 每次換 token 都要求 client secret，只有[以裝置代碼登入](#以裝置代碼登入)例外。所有 provider 共用的
   options，見[所有 provider 共用的 Options](../guides/options.md)。
 - options 要求的 scope 為 `read:user user:email`。GitHub App 不看 scope，權限取自 App 的設定：請給它唯讀的
   Email addresses 權限，否則使用者不公開 email 時，使用者資訊裡就沒有 email。
@@ -23,9 +23,18 @@
 
 ## .NET MAUI 應用程式
 
-應用程式只能經由後端中轉登入 GitHub，`AppOAuth2Client` 收到 `GitHubOAuth2Options` 時會擲出 `ArgumentException`。GitHub 有導回應用程式的自訂 scheme，但不帶 client secret 換 token 被拒，
+應用程式經由後端中轉，或[以裝置代碼](#以裝置代碼登入)登入 GitHub，`AppOAuth2Client` 收到 `GitHubOAuth2Options` 時會擲出 `ArgumentException`。GitHub 有導回應用程式的自訂 scheme，但不帶 client secret 換 token 被拒，
 而應用程式無法保密 client secret。見[.NET MAUI 應用程式](../guides/maui.md#經由後端中轉登入)，以及
 [ADR-006](../../adr/adr-006-app-sign-in.zh-TW.md) 的實測。
+
+## 以裝置代碼登入
+
+在 GitHub App 或 OAuth App 的設定裡開啟 Device Flow，再以 `DeviceOAuth2Client` 登入。見[在另一台裝置輸入代碼登入](../guides/device-flow.md)。
+
+- `ClientSecret` 請留空。GitHub 在這個流程不要求 client secret，刷新由此取得的 token 也不要求，所以應用程式不必帶著 secret 發佈。
+  如果設定了就會送出。
+- 沒有後端的應用程式（包括行動應用程式）可以這樣登入 GitHub，因為不需要 secret。
+- 這尚未以 GitHub 實測，內容取自它的文件（[ADR-014](../../adr/adr-014-device-flow.zh-TW.md)）。
 
 ## 網頁應用程式
 

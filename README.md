@@ -13,13 +13,14 @@ Lightweight sign-in for .NET with OAuth2 and OpenID Connect (OIDC). Desktop and 
 browser with a loopback redirect and PKCE, directly or through their own back end, on Windows, macOS and Linux. .NET MAUI applications on Android, iOS and Mac
 Catalyst sign in through `WebAuthenticator`, directly or through their own back end. .NET applications on WebAssembly in the
 browser, such as Avalonia.Browser and Blazor WebAssembly, sign in through a popup. ASP.NET Core and ASP.NET (System.Web)
-applications use the authorization code flow with PKCE, and keep each sign-in in a protected cookie.
+applications use the authorization code flow with PKCE, and keep each sign-in in a protected cookie. A terminal without a browser
+signs in with a [code that the user enters on another device](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/device-flow.md).
 
 The documentation is at <https://docs.polhem.dev/polhem-oauth2/>.
 
 ## Supported accounts
 
-Every account signs in with the OAuth2 authorization code flow, except Google in the browser, which gets an access token with the implicit grant. "OAuth2 + OIDC" means the account also returns an
+Every account signs in with the OAuth2 authorization code flow, except Google in the browser, which gets an access token with the implicit grant, and a sign-in with a device code. "OAuth2 + OIDC" means the account also returns an
 OIDC ID token, which the library checks or reads the user from; "OAuth2" means the user comes from the provider's own API.
 
 | Account | Protocol | Desktop and console | .NET MAUI | Browser (WebAssembly) | ASP.NET Core and System.Web |

@@ -28,6 +28,13 @@
 把自訂 scheme 登記為 Native 應用程式的 Sign-in redirect URIs；在 iOS、Mac Catalyst 與 Android 上都登入成功。
 見[.NET MAUI 應用程式](../guides/maui.md)，以及 [ADR-006](../../adr/adr-006-app-sign-in.zh-TW.md) 的實測。
 
+## 以裝置代碼登入
+
+在 Native 應用程式與授權伺服器存取原則的規則裡，允許 Device Authorization grant，再以 `DeviceOAuth2Client` 登入。
+見[在另一台裝置輸入代碼登入](../guides/device-flow.md)。
+
+這尚未以 Okta 實測，內容取自它的文件（[ADR-014](../../adr/adr-014-device-flow.zh-TW.md)）。
+
 ## 網頁應用程式
 
 把回呼網址登記為 Web 應用程式的 Sign-in redirect URIs，再依 [ASP.NET Core](../guides/aspnetcore.md) 或

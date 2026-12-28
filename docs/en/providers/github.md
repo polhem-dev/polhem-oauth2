@@ -7,7 +7,8 @@
 
 ## Options
 
-- `ClientId` and `RedirectUri` are required. Set `ClientSecret` as well: GitHub requires it for every code exchange. The
+- `ClientId` and `RedirectUri` are required. Set `ClientSecret` as well: GitHub requires it for every code exchange,
+  though not for a [sign-in with a device code](#sign-in-with-a-device-code). The
   options shared by every provider are described in [Options](../guides/options.md).
 - The options ask for the scopes `read:user user:email`. A GitHub App ignores scopes and takes its permissions from its
   settings: give it the read-only Email addresses permission, or the user information has no email address when the user
@@ -26,11 +27,21 @@
 
 ## .NET MAUI applications
 
-Applications sign in to GitHub through the back end only, and `AppOAuth2Client` refuses `GitHubOAuth2Options` with an
+Applications sign in to GitHub through the back end, or [with a device code](#sign-in-with-a-device-code), and `AppOAuth2Client` refuses `GitHubOAuth2Options` with an
 `ArgumentException`. GitHub redirected to a custom scheme of the application, but refused
 the code exchange without the client secret, which an application cannot keep. See
 [.NET MAUI applications](../guides/maui.md#signing-in-through-the-back-end) and the tests in
 [ADR-006](../../adr/adr-006-app-sign-in.md).
+
+## Sign in with a device code
+
+Turn on Device Flow in the settings of the GitHub App or OAuth App, and sign in with `DeviceOAuth2Client`. See
+[Sign-in with a code on another device](../guides/device-flow.md).
+
+- Leave `ClientSecret` empty. GitHub asks for no client secret in this flow, nor for refreshing a token that came from it, so the
+  application ships no secret. A secret that is set is sent.
+- An application without a back end, including a mobile one, can sign in to GitHub this way, because no secret is involved.
+- This was not tested with GitHub: it follows GitHub's documentation ([ADR-014](../../adr/adr-014-device-flow.md)).
 
 ## Web applications
 

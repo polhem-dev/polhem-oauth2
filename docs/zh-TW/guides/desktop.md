@@ -3,7 +3,7 @@
 [English](../../en/guides/desktop.md) | **繁體中文**
 
 `LoopbackOAuth2Client` 會在回呼網址上監聽、用預設瀏覽器開啟授權網址、等待 provider 導回，再用授權碼換 token。
-可在 Windows、macOS、Linux 上使用。
+可在 Windows、macOS、Linux 上使用。沒有瀏覽器的終端機（例如遠端主機），則[在另一台裝置輸入代碼登入](device-flow.md)。
 
 ```csharp
 using Polhem.OAuth2;

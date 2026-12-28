@@ -42,6 +42,17 @@ with PKCE. Google refuses a desktop client that sends no client secret; use [`Go
 `AppOAuth2Client` signs in with a custom scheme that the provider has registered for the client. See
 [.NET MAUI applications](../guides/maui.md).
 
+## Sign in with a device code
+
+`OidcOAuth2Options.FromDiscoveryAsync` reads the device authorization endpoint when the discovery document lists one, and
+`DeviceOAuth2Client` signs in with it. See
+[Sign-in with a code on another device](../guides/device-flow.md).
+
+- The provider must accept a public client for this grant, because the client secret is not sent.
+- An address in the document that is not an absolute `https` URI without a fragment is treated as missing, so the other clients
+  still sign in. `DeviceAuthorizationEndpoint` can also be set by hand.
+- The ID token is checked as for every other sign-in.
+
 ## Web applications
 
 Register the callback URL with the provider, and follow the guide for [ASP.NET Core](../guides/aspnetcore.md) or

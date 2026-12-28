@@ -23,12 +23,15 @@ The settings that only one provider has, such as `Domain` of Auth0 and Okta, are
 Every options type derives from `OAuth2OptionsBase`, which holds the settings below. Use it as the type of a variable or a
 parameter that takes the options of any provider.
 
-- `ClientId` and `RedirectUri` are required. A client copies and checks the options when it is created, so later changes
+- `ClientId` and `RedirectUri` are required, except that `DeviceOAuth2Client` needs no `RedirectUri`. A client copies and checks the options when it is created, so later changes
   to them have no effect, and invalid options throw `ArgumentException` right away.
 - Every endpoint must be an absolute `https` URI without a fragment. A query is kept, so an endpoint can carry a parameter of the
   provider, such as `https://tenant.auth0.com/authorize?audience=...`.
+- `DeviceAuthorizationEndpoint` is the endpoint of a [sign-in with a device code](device-flow.md). Google, Microsoft Entra ID, Auth0,
+  Okta and GitHub have it set, and `OidcOAuth2Options.FromDiscoveryAsync` reads it. Empty means that the provider does not
+  support that sign-in, which matters to `DeviceOAuth2Client` only.
 - `UsePkce` is `true` by default.
-- `AuthorizationParameters` adds parameters to the authorization request after the provider's own, such as
+- `AuthorizationParameters` adds parameters to the authorization request, or to the request of a device code, after the provider's own, such as
   `access_type=offline` for [Google](../providers/google.md#tokens-and-users). A client refuses, when it is created, a name
   that the library or the provider sets itself, such as `state`, `redirect_uri` or `code_challenge`, whatever its case.
 - `ClientAuthentication` chooses how the client secret reaches the token endpoint: in the request body (`ClientSecretPost`, the
