@@ -191,6 +191,28 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Equal("access-7", await test.Session.GetAccessTokenAsync());
         }
 
+        [Theory]
+        [DisplayName("A request that waits for a token is not sent as somebody who signs in meanwhile, here or in another process")]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task Send_OtherUserSignsInDuringRefresh_IsNotSent(bool inOtherProcess)
+        {
+            var (test, handler, client) = await StartAsync();
+            test.Clock.Advance(TimeSpan.FromHours(1));
+            var refresh = test.Refresh.Hold();
+            var call = client.PostAsync(Api, new StringContent("note of the first user"));
+            await test.Refresh.Started.WithTimeout();
+
+            await (inOtherProcess ? test.Another() : test).Session.StartAsync(TokenSessionHarness.Token(7));
+            refresh.SetResult(TokenSessionHarness.Token(2));
+
+            await Assert.ThrowsAsync<SignInRequiredException>(() => call.WithTimeout());
+            Assert.Empty(handler.Requests);
+            handler.Respond(HttpStatusCode.OK, "accepted");
+            using var response = await client.GetAsync(Api);
+            Assert.Equal("access-7", Assert.Single(handler.Requests).Authorization!.Parameter);
+        }
+
         [Fact]
         [DisplayName("Parallel requests that are refused share one refresh, also when the clock was set back")]
         public async Task Send_ManyUnauthorized_RefreshOnce()

@@ -54,7 +54,7 @@ namespace Polhem.OAuth2.UnitTests
 
             test.Clock.Advance(s_almostExpired);
             await test.Session.GetAccessTokenAsync();
-            Assert.Equal("drive", StoredToken.Deserialize(test.Store.Value)!.Scope);
+            Assert.Equal("drive", StoredToken.Deserialize(test.Store.Value, out _)!.Scope);
             test.Clock.Advance(s_almostExpired);
             await test.Session.GetAccessTokenAsync();
 
@@ -178,7 +178,7 @@ namespace Polhem.OAuth2.UnitTests
             answer.SetResult(TokenSessionHarness.Token(2));
 
             Assert.Equal("access-2", await second.WithTimeout());
-            Assert.Equal("refresh-2", StoredToken.Deserialize(test.Store.Value)!.RefreshToken);
+            Assert.Equal("refresh-2", StoredToken.Deserialize(test.Store.Value, out _)!.RefreshToken);
         }
 
         [Fact]
@@ -219,7 +219,7 @@ namespace Polhem.OAuth2.UnitTests
 
             Assert.Empty(test.Refresh.Sent);
             Assert.True(await test.Session.IsSignedInAsync());
-            Assert.Equal("access-1", StoredToken.Deserialize(test.Store.Value)!.AccessToken);
+            Assert.Equal("access-1", StoredToken.Deserialize(test.Store.Value, out _)!.AccessToken);
         }
 
         [Fact]
@@ -393,7 +393,7 @@ namespace Polhem.OAuth2.UnitTests
             answer.SetResult(TokenSessionHarness.Token(2));
 
             Assert.Equal("access-7", await caller.WithTimeout());
-            Assert.Equal("access-7", StoredToken.Deserialize(test.Store.Value)!.AccessToken);
+            Assert.Equal("access-7", StoredToken.Deserialize(test.Store.Value, out _)!.AccessToken);
         }
 
         [Fact]

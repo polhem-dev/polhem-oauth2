@@ -71,7 +71,7 @@ namespace Polhem.OAuth2.UnitTests
             gate.SetResult(true);
 
             Assert.Equal("access-2", await caller.WithTimeout());
-            Assert.Equal("access-2", StoredToken.Deserialize(test.Store.Value)!.AccessToken);
+            Assert.Equal("access-2", StoredToken.Deserialize(test.Store.Value, out _)!.AccessToken);
         }
 
         [Fact]
@@ -87,13 +87,13 @@ namespace Polhem.OAuth2.UnitTests
 
             Assert.Equal("access-2", await test.Session.GetAccessTokenAsync());
             Assert.Same(failure, Assert.Single(test.StoreErrors));
-            Assert.Equal("access-1", StoredToken.Deserialize(test.Store.Value)!.AccessToken);
+            Assert.Equal("access-1", StoredToken.Deserialize(test.Store.Value, out _)!.AccessToken);
 
             test.Store.WriteFailure = null;
             test.Clock.Advance(s_expired);
             Assert.Equal("access-3", await test.Session.GetAccessTokenAsync());
             Assert.Equal(["refresh-1", "refresh-2"], test.Refresh.Sent);
-            Assert.Equal("access-3", StoredToken.Deserialize(test.Store.Value)!.AccessToken);
+            Assert.Equal("access-3", StoredToken.Deserialize(test.Store.Value, out _)!.AccessToken);
         }
 
         [Fact]
@@ -233,7 +233,7 @@ namespace Polhem.OAuth2.UnitTests
             var test = new TokenSessionHarness();
             await test.Session.StartAsync(TokenSessionHarness.Token(1));
             test.Clock.Advance(s_expired);
-            string kept = StoredToken.FromResponse(TokenSessionHarness.Token(2), test.Clock.GetUtcNow(), StoredToken.Deserialize(test.Store.Value)).Serialize();
+            string kept = StoredToken.FromResponse(TokenSessionHarness.Token(2), test.Clock.GetUtcNow(), StoredToken.Deserialize(test.Store.Value, out _)).Serialize();
             test.Refresh.Fail(() => test.Store.Value = kept, s_refusal);
 
             Assert.Equal("access-2", await test.Session.GetAccessTokenAsync());
@@ -249,7 +249,7 @@ namespace Polhem.OAuth2.UnitTests
             await test.Session.StartAsync(TokenSessionHarness.Token(1));
             test.Clock.Advance(s_expired);
             var old = test.Clock.GetUtcNow() - s_expired;
-            var first = StoredToken.Deserialize(test.Store.Value);
+            var first = StoredToken.Deserialize(test.Store.Value, out _);
             test.Refresh
                 .Fail(() => test.Store.Value = StoredToken.FromResponse(TokenSessionHarness.Token(2), old, first).Serialize(), s_refusal)
                 .Fail(() => test.Store.Value = StoredToken.FromResponse(TokenSessionHarness.Token(3), old, first).Serialize(), s_refusal)
@@ -310,7 +310,7 @@ namespace Polhem.OAuth2.UnitTests
             answer.SetResult(TokenSessionHarness.Token(2));
 
             Assert.Equal("access-7", await call.WithTimeout());
-            Assert.Equal("refresh-7", StoredToken.Deserialize(test.Store.Value)!.RefreshToken);
+            Assert.Equal("refresh-7", StoredToken.Deserialize(test.Store.Value, out _)!.RefreshToken);
             Assert.Equal(2, test.Changes);
         }
 
@@ -375,7 +375,7 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Equal(text, test.Store.Value);
 
             await test.Session.StartAsync(TokenSessionHarness.Token(1));
-            Assert.Equal("access-1", StoredToken.Deserialize(test.Store.Value)!.AccessToken);
+            Assert.Equal("access-1", StoredToken.Deserialize(test.Store.Value, out _)!.AccessToken);
         }
 
         [Fact]
@@ -407,7 +407,7 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Equal(
                 $$$"""{"version":1,"sign_in_id":"{{{token.SignInId}}}","access_token":"a","token_type":"Bearer","obtained_at":"2026-01-02T03:04:05+00:00","expires_at":"2026-01-02T04:04:05+00:00","refresh_token":"r","scope":"scope"}""",
                 text);
-            var read = StoredToken.Deserialize(text.Replace("{\"version\"", "{\"unknown\":[1],\"version\""))!;
+            var read = StoredToken.Deserialize(text.Replace("{\"version\"", "{\"unknown\":[1],\"version\""), out _)!;
             Assert.Equal(text, read.Serialize());
             var smallest = StoredToken.FromResponse(new TokenResponse("a"), time, previous: null);
             Assert.Equal(
@@ -419,7 +419,7 @@ namespace Polhem.OAuth2.UnitTests
         [DisplayName("A text that is not valid UTF-16 counts as signed out instead of throwing")]
         public void StoredToken_InvalidUtf16_IsNull()
         {
-            Assert.Null(StoredToken.Deserialize("""{"version":1,"sign_in_id":"i","access_token":"a?"}""".Replace('?', '\ud800')));
+            Assert.Null(StoredToken.Deserialize("""{"version":1,"sign_in_id":"i","access_token":"a?"}""".Replace('?', '\ud800'), out _));
         }
 
         [Fact]
@@ -455,7 +455,111 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Equal("access-2", await test.Session.GetAccessTokenAsync());
 
             Assert.Same(failure, Assert.Single(test.StoreErrors));
-            Assert.Equal("refresh-2", StoredToken.Deserialize(test.Store.Value)!.RefreshToken);
+            Assert.Equal("refresh-2", StoredToken.Deserialize(test.Store.Value, out _)!.RefreshToken);
+        }
+
+        [Theory]
+        [DisplayName("A damaged text before the write does not cost the new refresh token")]
+        [InlineData("")]
+        [InlineData("""{"version":1,"acc""")]
+        [InlineData("{}")]
+        public async Task GetAccessToken_DamagedBeforeWrite_Writes(string text)
+        {
+            var test = new TokenSessionHarness();
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            test.Clock.Advance(s_expired);
+            test.Refresh.Answer(() => test.Store.Value = text, TokenSessionHarness.Token(2));
+
+            Assert.Equal("access-2", await test.Session.GetAccessTokenAsync());
+
+            Assert.Equal("refresh-2", StoredToken.Deserialize(test.Store.Value, out _)!.RefreshToken);
+        }
+
+        [Fact]
+        [DisplayName("A callback that throws does not keep the new tokens from being written")]
+        public async Task GetAccessToken_OnStoreErrorThrows_WritesFirst()
+        {
+            var test = new TokenSessionHarness(configure: options => options.OnStoreError = _ => throw new InvalidOperationException("callback"));
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            test.Clock.Advance(s_expired);
+            test.Refresh.Answer(() => test.Store.ReadFailure = new InvalidOperationException("read"), TokenSessionHarness.Token(2));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => test.Session.GetAccessTokenAsync());
+
+            Assert.Equal("refresh-2", StoredToken.Deserialize(test.Store.Value, out _)!.RefreshToken);
+            Assert.Equal("access-2", await test.Session.GetAccessTokenAsync());
+        }
+
+        [Fact]
+        [DisplayName("After a failed write the session still follows another process that signed in again")]
+        public async Task GetAccessToken_FailedWriteThenOtherSignIn_TakesItOver()
+        {
+            var test = await RefreshWithFailedWriteAsync();
+            test.Clock.Advance(s_expired);
+            await test.Another().Session.StartAsync(TokenSessionHarness.Token(7));
+
+            Assert.Equal("access-7", await test.Session.GetAccessTokenAsync());
+
+            Assert.Equal("refresh-7", StoredToken.Deserialize(test.Store.Value, out _)!.RefreshToken);
+            Assert.Equal(["refresh-1"], test.Refresh.Sent);
+            Assert.Equal(2, test.Changes);
+        }
+
+        [Fact]
+        [DisplayName("After a failed write the session still follows another process that signed out")]
+        public async Task GetAccessToken_FailedWriteThenOtherSignOut_StaysSignedOut()
+        {
+            var test = await RefreshWithFailedWriteAsync();
+            await test.Another().Session.SignOutAsync();
+            test.Clock.Advance(s_expired);
+
+            await Assert.ThrowsAsync<SignInRequiredException>(() => test.Session.GetAccessTokenAsync());
+
+            Assert.Null(test.Store.Value);
+        }
+
+        [Fact]
+        [DisplayName("A failed write that left half a text behind does not end the sign-in")]
+        public async Task GetAccessToken_FailedWriteDamagedStore_Continues()
+        {
+            var test = await RefreshWithFailedWriteAsync();
+            test.Store.Value = """{"version":1,"acc""";
+            test.Clock.Advance(s_expired);
+            test.Refresh.Answer(TokenSessionHarness.Token(3));
+
+            Assert.Equal("access-3", await test.Session.GetAccessTokenAsync());
+
+            Assert.Equal(["refresh-1", "refresh-2"], test.Refresh.Sent);
+            Assert.Equal("refresh-3", StoredToken.Deserialize(test.Store.Value, out _)!.RefreshToken);
+        }
+
+        [Fact]
+        [DisplayName("When the sign-in itself could not be written, what the store held before is not taken over")]
+        public async Task GetAccessToken_SignInNotWritten_ReplacesEarlierTokens()
+        {
+            var test = new TokenSessionHarness();
+            await test.Another().Session.StartAsync(TokenSessionHarness.Token(7));
+            test.Store.WriteFailure = new InvalidOperationException();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => test.Session.StartAsync(TokenSessionHarness.Token(1)));
+            test.Store.WriteFailure = null;
+            test.Clock.Advance(s_expired);
+            test.Refresh.Answer(TokenSessionHarness.Token(2));
+
+            Assert.Equal("access-2", await test.Session.GetAccessTokenAsync());
+
+            Assert.Equal("refresh-2", StoredToken.Deserialize(test.Store.Value, out _)!.RefreshToken);
+        }
+
+        private static async Task<TokenSessionHarness> RefreshWithFailedWriteAsync()
+        {
+            var test = new TokenSessionHarness();
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            test.Clock.Advance(s_expired);
+            test.Store.WriteFailure = new InvalidOperationException();
+            test.Refresh.Answer(TokenSessionHarness.Token(2));
+            Assert.Equal("access-2", await test.Session.GetAccessTokenAsync());
+            test.Store.WriteFailure = null;
+            return test;
         }
 
         [Fact]

@@ -95,18 +95,16 @@ namespace Polhem.OAuth2
         // invalidated the old refresh token, so no step may lose the new one.
         private async Task<TokenRenewal> KeepAsync(int generation, StoredToken renewed)
         {
-            bool wasStoreCurrent;
             lock (_gate)
             {
                 if (_generation != generation)
                     return TokenRenewal.Superseded(renewed);
-                wasStoreCurrent = _isStoreCurrent;
                 _current = renewed;
                 _isStoreCurrent = false;
             }
             try
             {
-                var change = await WriteCurrentAsync(generation, expectSameSignIn: wasStoreCurrent).ConfigureAwait(false);
+                var change = await WriteCurrentAsync(generation, isRefresh: true).ConfigureAwait(false);
                 if (change != StoreChange.None)
                     return Follow(change);
             }

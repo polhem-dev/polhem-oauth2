@@ -71,24 +71,31 @@ namespace Polhem.OAuth2
         /// Reads the text of a store.
         /// </summary>
         /// <param name="text">The text, or null.</param>
+        /// <param name="isDamaged">
+        /// True when there is a text that no version of the library writes, such as the first half of one. It says nothing about the sign-in.
+        /// </param>
         /// <returns>The tokens, or null when there is no text, or one that is damaged or was written by a later version.</returns>
-        public static StoredToken? Deserialize(string? text)
+        public static StoredToken? Deserialize(string? text, out bool isDamaged)
         {
-            if (string.IsNullOrEmpty(text))
+            isDamaged = false;
+            if (text is null)
                 return null;
 
             StoredTokenContent? content;
             try
             {
-                content = JsonSerializer.Deserialize(text!, StoredTokenJsonContext.Default.StoredTokenContent);
+                content = JsonSerializer.Deserialize(text, StoredTokenJsonContext.Default.StoredTokenContent);
             }
             catch (Exception ex) when (ex is JsonException or ArgumentException)
             {
-                // `ArgumentException` is the answer to text that is not valid UTF-16.
-                // The text is damaged, or something else wrote it. The user signs in again, which replaces it.
+                // `ArgumentException` is the answer to text that is not valid UTF-16. The user signs in again, which replaces the text.
+                isDamaged = true;
                 return null;
             }
-            return content is { Version: CurrentVersion, SignInId.Length: > 0, AccessToken.Length: > 0 } ? new StoredToken(content) : null;
+            if (content is { Version: CurrentVersion, SignInId.Length: > 0, AccessToken.Length: > 0 })
+                return new StoredToken(content);
+            isDamaged = content is not { Version: > CurrentVersion };
+            return null;
         }
 
         /// <summary>

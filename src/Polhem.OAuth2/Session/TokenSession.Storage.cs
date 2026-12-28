@@ -38,7 +38,7 @@ namespace Polhem.OAuth2
                     if (_isLoaded)
                         return;
                 }
-                var stored = StoredToken.Deserialize(await _store!.ReadAsync(cancellationToken).ConfigureAwait(false));
+                var stored = StoredToken.Deserialize(await _store!.ReadAsync(cancellationToken).ConfigureAwait(false), out _);
                 lock (_gate)
                 {
                     // A sign-in or a sign-out during the read has already decided what the session holds.
@@ -47,6 +47,7 @@ namespace Polhem.OAuth2
                     _current = stored;
                     _isLoaded = true;
                     _isStoreCurrent = stored is not null;
+                    _isSignInStored = _isStoreCurrent;
                 }
             }
             finally
@@ -70,15 +71,18 @@ namespace Polhem.OAuth2
             {
                 lock (_gate)
                 {
-                    // After a failed write the store holds older tokens than the session.
-                    if (_generation != generation || !_isStoreCurrent)
+                    if (_generation != generation || !_isSignInStored)
                         return StoreChange.None;
                 }
-                var stored = StoredToken.Deserialize(await _store.ReadAsync(CancellationToken.None).ConfigureAwait(false));
+                var stored = StoredToken.Deserialize(await _store.ReadAsync(CancellationToken.None).ConfigureAwait(false), out bool isDamaged);
                 lock (_gate)
                 {
+                    // A write of this session that failed can have left half a text behind.
+                    if (isDamaged && !_isStoreCurrent)
+                        return StoreChange.None;
                     var change = TakeOver(generation, stored);
-                    if (change == StoreChange.None && _generation == generation && !stored!.HasSameTokens(_current!))
+                    // After a failed write the store holds older tokens than the session.
+                    if (change == StoreChange.None && _generation == generation && _isStoreCurrent && !stored!.HasSameTokens(_current!))
                         _current = stored;
                     return change;
                 }
@@ -93,7 +97,9 @@ namespace Polhem.OAuth2
         /// Follows another process that signed out or in. The caller holds <see cref="_gate"/>.
         /// </summary>
         /// <param name="generation">The generation that the caller works for.</param>
-        /// <param name="stored">What the store holds. When it is null, the store is left as it is, because a later version may have written it.</param>
+        /// <param name="stored">
+        /// What the store holds. When it is null, the store is left as it is, because a later version may have written it.
+        /// </param>
         /// <returns>What the other process did.</returns>
         private StoreChange TakeOver(int generation, StoredToken? stored)
         {
@@ -102,6 +108,7 @@ namespace Polhem.OAuth2
 
             Reset(stored);
             _isStoreCurrent = stored is not null;
+            _isSignInStored = _isStoreCurrent;
             return stored is null ? StoreChange.SignedOut : StoreChange.OtherSignIn;
         }
 
@@ -109,21 +116,22 @@ namespace Polhem.OAuth2
         /// Writes the tokens that the session holds by the time the store is free, which can be newer than those of the caller.
         /// </summary>
         /// <param name="generation">The generation that the caller works for.</param>
-        /// <param name="expectSameSignIn">
+        /// <param name="isRefresh">
         /// True after a refresh. When another process has signed out or in during the refresh, its change stays, and nothing is written.
         /// </param>
         /// <returns>What another process did.</returns>
-        private async Task<StoreChange> WriteCurrentAsync(int generation, bool expectSameSignIn)
+        private async Task<StoreChange> WriteCurrentAsync(int generation, bool isRefresh)
         {
             if (_store is null)
                 return StoreChange.None;
 
+            Exception? readFailure = null;
             await _storeLock.WaitAsync().ConfigureAwait(false);
             try
             {
-                if (expectSameSignIn)
+                if (isRefresh)
                 {
-                    var change = await CheckSignInAsync(generation).ConfigureAwait(false);
+                    (var change, readFailure) = await CheckSignInAsync(generation).ConfigureAwait(false);
                     if (change != StoreChange.None)
                         return change;
                 }
@@ -133,33 +141,45 @@ namespace Polhem.OAuth2
                 lock (_gate)
                 {
                     if (ReferenceEquals(_current, token))
+                    {
                         _isStoreCurrent = true;
+                        _isSignInStored = true;
+                    }
                 }
-                return StoreChange.None;
             }
             finally
             {
                 _storeLock.Release();
             }
+            // The application hears of it only now, so that nothing it does keeps the tokens from being written.
+            if (readFailure is not null)
+                _onStoreError?.Invoke(readFailure);
+            return StoreChange.None;
         }
 
-        // The caller holds `_storeLock`.
-        private async Task<StoreChange> CheckSignInAsync(int generation)
+        // The caller holds `_storeLock`. IMPORTANT: The provider may have invalidated the old refresh token, so only an answer that is clear may
+        // keep the new one from being written: no text, or a text of another sign-in or of a later version.
+        private async Task<(StoreChange Change, Exception? Failure)> CheckSignInAsync(int generation)
         {
+            lock (_gate)
+            {
+                if (!_isSignInStored)
+                    return (StoreChange.None, null);
+            }
             StoredToken? stored;
+            bool isDamaged;
             try
             {
-                stored = StoredToken.Deserialize(await _store!.ReadAsync(CancellationToken.None).ConfigureAwait(false));
+                stored = StoredToken.Deserialize(await _store!.ReadAsync(CancellationToken.None).ConfigureAwait(false), out isDamaged);
             }
             catch (Exception ex)
             {
-                // Boundary: a store can throw anything. Losing the new tokens would be worse than overwriting a change that is unlikely.
-                _onStoreError?.Invoke(ex);
-                return StoreChange.None;
+                // Boundary: a store can throw anything, and the write may still succeed.
+                return (StoreChange.None, ex);
             }
             lock (_gate)
             {
-                return TakeOver(generation, stored);
+                return (isDamaged ? StoreChange.None : TakeOver(generation, stored), null);
             }
         }
 

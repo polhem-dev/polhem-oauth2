@@ -168,7 +168,8 @@ string user = await http.GetStringAsync("https://api.github.com/user");
   can send the request again. Texts, forms, byte arrays, JSON, and multipart bodies made of these are repeated.
 - When the handler below follows a redirect, the token does not go along, and the request is not repeated. A handler of your own below this
   one that changes the address, the method or the content looks the same, so put it above this one.
-- A request is not repeated either when somebody else has signed in since it was sent.
+- A request belongs to the user who was signed in when it began. When somebody signs in while it waits for a token, it is not sent and throws
+  `SignInRequiredException`, although `IsSignedInAsync` returns true. After a 401 it is not repeated.
 - The exceptions of `GetAccessTokenAsync` come out of the request, `SignInRequiredException` among them.
 - The synchronous `HttpClient.Send` throws `NotSupportedException`.
 - Do not use this `HttpClient` for the client that signs in.
@@ -178,7 +179,7 @@ Without the handler, pass a token that an API refused with 401 to `ReplaceAccess
 
 ## Signing out
 
-- `SignOutAsync` deletes the tokens on this device. The user stays signed in at the provider, in the browser.
+- `SignOutAsync` deletes the tokens on this device, whatever the store holds by then. The user stays signed in at the provider, in the browser.
 - `RevokeAndSignOutAsync` also [revokes](results-and-errors.md#revoke-a-token) the refresh token. Set `TokenSessionOptions.Revoke` to
   `client.RevokeTokenAsync` for it. **With Google, that removes everything that the user granted to the whole project**, on every device, so use it
   when the user unlinks the account, not for an ordinary sign-out.
@@ -192,7 +193,8 @@ It takes over what the other one has written, and raises `Changed` when the othe
 does not notice.
 
 **That does not cover two processes that act at the same moment.** When both refresh, GitHub refuses the later one, and Auth0 can end the whole
-sign-in. When one signs out while the other writes, the tokens can stay in the store. Let only one
+sign-in. The process whose refresh is refused empties the store, which looks like a sign-out to the other one, so the user signs in again in
+both. When one signs out while the other writes, the tokens can stay in the store. Let only one
 process run, take a lock across processes around the calls that can refresh, or sign in once for each process with a store of its own.
 
 ## In the browser

@@ -159,7 +159,8 @@ string user = await http.GetStringAsync("https://api.github.com/user");
   文字、表單、byte 陣列、JSON，以及由它們組成的 multipart 都會再送。
 - 下層的 handler 跟隨重新導向時，token 不會跟著送出，請求也不會再送。你自己的 handler 若會更改位址、方法或內容，放在下層時看起來也一樣，
   所以請放在這個 handler 的上層。
-- 請求送出後換了別人登入時，也不會再送。
+- 請求屬於它開始時登入的使用者。等待 token 期間換了別人登入時，請求不會送出，而是擲出 `SignInRequiredException`，即使
+  `IsSignedInAsync` 回傳 true。收到 401 之後也不會再送。
 - `GetAccessTokenAsync` 的例外會從請求擲出，包括 `SignInRequiredException`。
 - 同步的 `HttpClient.Send` 會擲出 `NotSupportedException`。
 - 不要把這個 `HttpClient` 交給負責登入的 client 使用。
@@ -169,7 +170,7 @@ string user = await http.GetStringAsync("https://api.github.com/user");
 
 ## 登出
 
-- `SignOutAsync` 刪除這台裝置上的 token。使用者在瀏覽器裡仍登入著 provider。
+- `SignOutAsync` 刪除這台裝置上的 token，不論 store 當時的內容是什麼。使用者在瀏覽器裡仍登入著 provider。
 - `RevokeAndSignOutAsync` 另外會[撤銷](results-and-errors.md#撤銷-token) refresh token，使用前要把 `TokenSessionOptions.Revoke` 設為
   `client.RevokeTokenAsync`。**以 Google 來說，這會移除使用者授予整個專案的所有權限**，每一台裝置都受影響，所以請在使用者解除連結帳號時使用，
   一般登出不要用。
@@ -181,7 +182,7 @@ string user = await http.GetStringAsync("https://api.github.com/user");
 對方登出或重新登入時會觸發 `Changed`。在下一次更新之前，它不會發現這些變化。
 
 **但這無法涵蓋兩個行程在同一刻的動作。** 兩邊同時更新時，GitHub 會拒絕較晚的那次，Auth0 則可能讓整個登入失效。
-一邊登出、另一邊正在寫入時，token 可能留在 store 裡。請只允許一個行程執行、
+更新被拒的行程會清空 store，另一個行程會把它當成登出，所以使用者在兩邊都要重新登入。一邊登出、另一邊正在寫入時，token 可能留在 store 裡。請只允許一個行程執行、
 在可能更新的呼叫外加上跨行程的鎖，或讓每個行程各自登入並使用自己的 store。
 
 ## 在瀏覽器裡

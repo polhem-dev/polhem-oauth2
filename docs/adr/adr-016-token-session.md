@@ -33,7 +33,8 @@ new one**, so an application that stops at the wrong moment, or refreshes twice 
 - A sign-in or a sign-out starts a new generation, and the result of a refresh of an older one is dropped. Otherwise a refresh that ends
   after a sign-out would bring the tokens back.
 - A response without a refresh token or a scope keeps the earlier one.
-- A refresh that ends must not overwrite what another process did meanwhile, so the store is read again before the new tokens are written.
+- A refresh that ends must not overwrite what another process did meanwhile, so the store is read again before the new tokens are written. A
+  store that cannot be read then, or holds a damaged text, gets them all the same: losing the new refresh token would be worse.
 - The token is refreshed 5 minutes before it expires, but not before half of its lifetime has passed, so a token that lasts 5 minutes is
   not refreshed for every request. Without an expiration time it is used until an API refuses it.
 - `refresh_token_expires_in` is not read. The provider decides, which costs one request and does not depend on the clock of the device.
@@ -70,7 +71,9 @@ new one**, so an application that stops at the wrong moment, or refreshes twice 
 - Before a refresh, and after the provider refused the refresh token, the session reads the store again and takes over tokens that another
   process has written. When they are gone, the other process has signed out. When they come from another sign-in, `Changed` occurs, because
   the user may be another one.
-- **This makes the race shorter, not impossible.** Two processes that refresh at the same moment can still end the sign-in, and a
+- **This makes the race shorter, not impossible.** Two processes that refresh at the same moment can still end the sign-in for
+  both, because the one that is refused empties the store and the other one cannot tell that from a sign-out. Bringing tokens back after a
+  sign-out would be worse. A
   sign-out at the moment in which another process writes can leave its tokens in the store. An application
   that needs more takes a lock of its own, or signs in once for each process.
 
@@ -87,7 +90,8 @@ new one**, so an application that stops at the wrong moment, or refreshes twice 
   would go to the host that the redirect named. The handler compares the address, the method and the content before and after.
   In the browser .NET does not report the redirect. The request keeps its address there, so it is repeated at the API, and the browser leaves the
   token out of the redirect again.
-- **A request of one user is not sent again with the token of the next**, who may have signed in while the request was on its way.
+- **A request of one user is not sent with the token of the next**, who may have signed in while the request waited for a token or was on its
+  way. The first throws `SignInRequiredException`, the second returns the 401.
 - A body is sent again only when it can be read twice. The handler does not copy a stream into memory; it refreshes, and returns the 401.
 - The synchronous `HttpClient.Send` throws `NotSupportedException`, because it would leave out the token.
 
@@ -95,7 +99,7 @@ new one**, so an application that stops at the wrong moment, or refreshes twice 
 
 - `SignOutAsync` deletes the tokens on this device. It does not revoke them (ADR-015).
 - `RevokeAndSignOutAsync` signs out locally first and revokes after that, so a user without a connection can still sign out. It revokes only the
-  sign-in that it ended. When a refresh
+  sign-in that it ended. Like `SignOutAsync` it empties the store, also when another process has signed in again there. When a refresh
   is running, it waits for it and revokes the new token. When the revocation fails, no token is left to try again with.
 
 ### Time

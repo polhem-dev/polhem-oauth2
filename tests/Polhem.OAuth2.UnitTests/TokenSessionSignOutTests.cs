@@ -363,6 +363,7 @@ namespace Polhem.OAuth2.UnitTests
             await test.Session.RevokeAndSignOutAsync();
 
             Assert.Equal(["RefreshToken refresh-1"], _revoked);
+            Assert.Null(test.Store.Value);
         }
 
         [Fact]

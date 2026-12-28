@@ -14,7 +14,8 @@ namespace Polhem.OAuth2
         /// <returns>A task that completes when the store has deleted the tokens.</returns>
         /// <remarks>
         /// <para>
-        /// The tokens stay valid at the provider, and the user stays signed in to the provider in the browser. See
+        /// The store is cleared whatever is in it, also when another process that shares it has signed in again. The tokens stay valid at the
+        /// provider, and the user stays signed in to the provider in the browser. See
         /// <see cref="RevokeAndSignOutAsync"/> for an application that unlinks or deletes the account.
         /// </para>
         /// <para>
@@ -70,7 +71,9 @@ namespace Polhem.OAuth2
         /// <see cref="TokenSessionOptions.Revoke"/> is not set. The user stays signed in.
         /// </exception>
         /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled, or the request timed out.</exception>
-        /// <exception cref="AggregateException">More than one step failed, such as the store and the revocation. A single failure propagates as it is.</exception>
+        /// <exception cref="AggregateException">
+        /// More than one step failed, such as the store and the revocation. A single failure propagates as it is.
+        /// </exception>
         public async Task RevokeAndSignOutAsync(CancellationToken cancellationToken = default)
         {
             if (_revoke is null)
@@ -173,7 +176,7 @@ namespace Polhem.OAuth2
             await _storeLock.WaitAsync().ConfigureAwait(false);
             try
             {
-                var stored = StoredToken.Deserialize(await _store!.ReadAsync(CancellationToken.None).ConfigureAwait(false));
+                var stored = StoredToken.Deserialize(await _store!.ReadAsync(CancellationToken.None).ConfigureAwait(false), out _);
                 lock (_gate)
                 {
                     bool hasEnded = known is null ? stored?.HasSameSignIn(_current) == false : stored?.HasSameSignIn(known) == true;

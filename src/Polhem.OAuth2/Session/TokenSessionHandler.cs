@@ -24,8 +24,8 @@ namespace Polhem.OAuth2
     /// </para>
     /// <para>
     /// The handler returns the 401 when a new token would not help: there is no refresh token, the refused one was issued less than a
-    /// minute ago, somebody has signed in since the request, or the API refuses the second one too. The user stays signed in, because only the provider's token endpoint can say that
-    /// the sign-in has ended.
+    /// minute ago, somebody has signed in since the request, or the API refuses the second one too. The user stays signed in, because
+    /// only the provider's token endpoint can say that the sign-in has ended.
     /// </para>
     /// <para>
     /// The handler does not own the session, and disposing it leaves the session as it is.
@@ -74,7 +74,9 @@ namespace Polhem.OAuth2
         /// <param name="cancellationToken">Cancels the request. A refresh that has begun goes on for the next request.</param>
         /// <returns>The response.</returns>
         /// <exception cref="InvalidOperationException">The request goes to an origin that is not allowed.</exception>
-        /// <exception cref="SignInRequiredException">The user has to sign in again.</exception>
+        /// <exception cref="SignInRequiredException">
+        /// The user has to sign in again, or somebody else has signed in while the request waited for a token.
+        /// </exception>
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(request);
@@ -82,7 +84,7 @@ namespace Polhem.OAuth2
             HttpMethod method = request.Method;
             HttpContent? content = request.Content;
 
-            StoredToken token = await _session.GetTokenAsync(cancellationToken).ConfigureAwait(false);
+            StoredToken token = await _session.GetTokenForRequestAsync(cancellationToken).ConfigureAwait(false);
             HttpResponseMessage response = await SendAsync(request, token.AccessToken, cancellationToken).ConfigureAwait(false);
             if (response.StatusCode != HttpStatusCode.Unauthorized)
                 return response;

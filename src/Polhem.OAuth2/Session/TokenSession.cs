@@ -49,8 +49,12 @@ namespace Polhem.OAuth2
         private StoredToken? _current;
         private bool _isLoaded;
 
-        // Whether the store holds the tokens of `_current`. After a failed write it holds older ones, which must not be read again.
+        // Whether the store holds the tokens of `_current`. After a failed write it holds older ones, which must not be taken over.
         private bool _isStoreCurrent;
+
+        // Whether the store has held any tokens of the current sign-in. If so, an empty store or another sign-in in it comes from another
+        // process. If not, it holds what was there before a sign-in that could not be written.
+        private bool _isSignInStored;
 
         // Changes with every sign-in and sign-out. Work that began under an earlier number does not change the tokens or the store.
         private int _generation;
@@ -131,7 +135,7 @@ namespace Polhem.OAuth2
             }
             try
             {
-                await WaitForStoreAsync(WriteCurrentAsync(generation, expectSameSignIn: false), cancellationToken).ConfigureAwait(false);
+                await WaitForStoreAsync(WriteCurrentAsync(generation, isRefresh: false), cancellationToken).ConfigureAwait(false);
             }
             finally
             {
@@ -188,7 +192,7 @@ namespace Polhem.OAuth2
         /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled, or the refresh timed out.</exception>
         public async Task<string> GetAccessTokenAsync(CancellationToken cancellationToken = default)
         {
-            return (await GetTokenAsync(cancellationToken).ConfigureAwait(false)).AccessToken;
+            return (await GetTokenCoreAsync(rejected: null, signInId: null, cancellationToken).ConfigureAwait(false))!.AccessToken;
         }
 
         /// <summary>
@@ -226,9 +230,19 @@ namespace Polhem.OAuth2
         /// </summary>
         /// <param name="cancellationToken">Ends the wait.</param>
         /// <returns>The tokens.</returns>
-        internal async Task<StoredToken> GetTokenAsync(CancellationToken cancellationToken)
+        /// <exception cref="SignInRequiredException">
+        /// Nobody is signed in any longer, or somebody else has signed in during the wait: the request belongs to the earlier user.
+        /// </exception>
+        internal async Task<StoredToken> GetTokenForRequestAsync(CancellationToken cancellationToken)
         {
-            return (await GetTokenCoreAsync(rejected: null, signInId: null, cancellationToken).ConfigureAwait(false))!;
+            string signInId;
+            await EnsureLoadedAsync(cancellationToken).ConfigureAwait(false);
+            lock (_gate)
+            {
+                signInId = _current?.SignInId ?? throw new SignInRequiredException("Nobody is signed in.");
+            }
+            return await GetTokenCoreAsync(rejected: null, signInId, cancellationToken).ConfigureAwait(false)
+                ?? throw new SignInRequiredException("The request was not sent, because somebody has signed in again since it began.");
         }
 
         /// <summary>
@@ -245,7 +259,7 @@ namespace Polhem.OAuth2
             return GetTokenCoreAsync(rejected.AccessToken, rejected.SignInId, cancellationToken);
         }
 
-        // `signInId` is set to repeat a request, which only the sign-in that it was sent for may do.
+        // `signInId` is set for a request, which is sent and repeated only for the sign-in that it began with. The result is null otherwise.
         private async Task<StoredToken?> GetTokenCoreAsync(string? rejected, string? signInId, CancellationToken cancellationToken)
         {
             while (true)
@@ -291,8 +305,8 @@ namespace Polhem.OAuth2
         /// </summary>
         /// <param name="token">The current tokens.</param>
         /// <param name="rejected">The access token that an API refused, or null.</param>
-        /// <param name="signInId">The sign-in that a repeated request belongs to, or null when no request is repeated.</param>
-        /// <param name="isAnswer">Without a refresh: true to use the current tokens, false when the request must not be repeated.</param>
+        /// <param name="signInId">The sign-in that a request belongs to, or null when the caller takes any.</param>
+        /// <param name="isAnswer">Without a refresh: true to use the current tokens, false when the request must not be sent.</param>
         private bool NeedsRenewal(StoredToken token, string? rejected, string? signInId, out bool isAnswer)
         {
             isAnswer = false;
@@ -345,6 +359,7 @@ namespace Polhem.OAuth2
             _current = token;
             _isLoaded = true;
             _isStoreCurrent = false;
+            _isSignInStored = false;
             _renewal = null;
             _failedAt = null;
             return ++_generation;

@@ -62,7 +62,7 @@ namespace Polhem.OAuth2.UnitTests
         {
             var other = Another();
             other.Refresh.Answer(Token(number));
-            await other.Session.ReplaceAccessTokenAsync(StoredToken.Deserialize(Store.Value)!.AccessToken);
+            await other.Session.ReplaceAccessTokenAsync(StoredToken.Deserialize(Store.Value, out _)!.AccessToken);
         }
     }
 }
