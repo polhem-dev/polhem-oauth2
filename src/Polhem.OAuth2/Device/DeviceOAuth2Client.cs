@@ -37,7 +37,8 @@ namespace Polhem.OAuth2
         /// <param name="options">The OAuth2 options. Their type selects the provider.</param>
         /// <param name="httpClient">
         /// The HTTP client for requests to the provider, or null to use a shared instance. The client does not dispose it. Keep
-        /// its <see cref="HttpClient.Timeout"/> finite, because a poll that never ends keeps the sign-in from ending.
+        /// its <see cref="HttpClient.Timeout"/> finite, because a poll that never ends keeps the sign-in from ending, and turn
+        /// off redirects in its handler, because a redirected request would take the secret device code to another address.
         /// </param>
         /// <exception cref="ArgumentNullException"><paramref name="options"/> is null.</exception>
         /// <exception cref="ArgumentException">
@@ -45,7 +46,8 @@ namespace Polhem.OAuth2
         /// absolute https URI without a fragment. For <see cref="OidcOAuth2Options"/>, also: the provider name is empty, the
         /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. For
         /// <see cref="OAuth2Options"/>, also: the provider name or the user mapping is missing. The options are
-        /// <see cref="AppleOAuth2Options"/>, which only a web client can sign in with.
+        /// <see cref="AppleOAuth2Options"/>, which only a web client can sign in with. The options of a built-in provider have
+        /// the token endpoint and the device authorization endpoint on different hosts, because only one of them was replaced.
         /// Also: <see cref="OAuth2OptionsBase.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
         /// parameter that the library or the provider sets.
         /// </exception>
@@ -65,6 +67,13 @@ namespace Polhem.OAuth2
                     + $"or set {nameof(OAuth2OptionsBase.DeviceAuthorizationEndpoint)} if the provider has one.",
                     nameof(options));
             }
+            if (HasEndpointsOfTwoHosts(options))
+            {
+                throw new ArgumentException(
+                    $"{nameof(OAuth2OptionsBase.TokenEndpoint)} and {nameof(OAuth2OptionsBase.DeviceAuthorizationEndpoint)} are on different hosts. "
+                    + $"When you replace the endpoints of {client.ProviderName}, replace {nameof(OAuth2OptionsBase.DeviceAuthorizationEndpoint)} too.",
+                    nameof(options));
+            }
             _signIn = new PublicSignIn(client);
             _clock = clock;
         }
@@ -75,8 +84,8 @@ namespace Polhem.OAuth2
         /// </summary>
         /// <param name="showCode">
         /// Shows the user the code and the address to enter it at. The client starts to poll when the returned task completes, so
-        /// the task must complete once the code is shown, not when the user closes it. It is not called on the thread or the
-        /// synchronization context of the caller, so an application with a user interface dispatches to its UI thread itself.
+        /// the task must complete once the code is shown, not when the user closes it. Do not expect it to run on the thread or
+        /// the synchronization context of the caller: an application with a user interface dispatches to its UI thread itself.
         /// </param>
         /// <param name="cancellationToken">
         /// Cancels the sign-in, including the requests to the provider after the approval. It does not end a
@@ -174,6 +183,15 @@ namespace Polhem.OAuth2
         public Task<TokenResponse> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
         {
             return _signIn.Client.RefreshTokenAsync(refreshToken, cancellationToken);
+        }
+
+        // The built-in providers have both endpoints on one host. Options whose token endpoint was moved, to GitHub Enterprise Server
+        // for example, would otherwise request the code from the public provider, and send it a client secret that is not meant for it.
+        private static bool HasEndpointsOfTwoHosts(OAuth2OptionsBase options)
+        {
+            return options is not (OAuth2Options or OidcOAuth2Options)
+                && !string.Equals(
+                    new Uri(options.TokenEndpoint).Authority, new Uri(options.DeviceAuthorizationEndpoint).Authority, StringComparison.OrdinalIgnoreCase);
         }
 
         private async Task<TResult> RunAsync<TResult>(

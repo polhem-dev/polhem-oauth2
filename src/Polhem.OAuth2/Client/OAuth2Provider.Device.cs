@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
 
 namespace Polhem.OAuth2
@@ -34,7 +36,7 @@ namespace Polhem.OAuth2
                 parameters[parameter.Key] = parameter.Value;
 
             var authentication = AddClientAuthentication(parameters, publicClient);
-            var response = await PostFormAsync(Options.DeviceAuthorizationEndpoint, parameters, authentication, cancellationToken).ConfigureAwait(false);
+            var response = await PostDeviceFormAsync(Options.DeviceAuthorizationEndpoint, parameters, authentication, cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
                 throw CreateErrorResponseException(response, "device authorization endpoint");
 
@@ -66,8 +68,24 @@ namespace Polhem.OAuth2
                 [ClientIdParameter] = Options.ClientId
             };
             var authentication = AddClientAuthentication(parameters, publicClient);
-            var response = await PostFormAsync(Options.TokenEndpoint, parameters, authentication, cancellationToken).ConfigureAwait(false);
+            var response = await PostDeviceFormAsync(Options.TokenEndpoint, parameters, authentication, cancellationToken).ConfigureAwait(false);
             return ReadDeviceTokenError(response) ?? new DeviceTokenResponse(ReadTokenResponse(response.Body));
+        }
+
+        // The default handler of .NET for Android reports a connection that is lost after it was made as a `WebException`. An
+        // application is likely to lose one while the user is in the browser, and that must not end the polling.
+        private async Task<ProviderResponse> PostDeviceFormAsync(
+            string endpoint, Dictionary<string, string> parameters, AuthenticationHeaderValue? authorization, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await PostFormAsync(endpoint, parameters, authorization, cancellationToken).ConfigureAwait(false);
+            }
+            catch (WebException exception)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                throw new HttpRequestException("The connection to the provider was lost.", exception);
+            }
         }
 
         private DeviceTokenResponse? ReadDeviceTokenError(ProviderResponse response)
@@ -97,6 +115,9 @@ namespace Polhem.OAuth2
 
             string deviceCode = GetRequiredDeviceField(response, "device_code");
             string userCode = GetRequiredDeviceField(response, "user_code");
+            // An application is likely to write the code to a terminal, where a control character could change what the user sees.
+            if (userCode.Any(char.IsControl))
+                throw CreateMissingDeviceFieldException("user_code");
             // Google names the field `verification_url`, as a draft of the specification did.
             string address = OAuth2Json.GetProtocolString(response, "verification_uri") is { Length: > 0 } standard
                 ? standard

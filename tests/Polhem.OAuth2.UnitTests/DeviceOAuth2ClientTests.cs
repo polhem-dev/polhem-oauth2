@@ -122,6 +122,36 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Throws<ArgumentException>(() => new DeviceOAuth2Client(options));
         }
 
+        [Theory]
+        [DisplayName("The constructor refuses a built-in provider with only one of its two endpoints moved to another host")]
+        [InlineData("GitHub")]
+        [InlineData("Google")]
+        [InlineData("Azure")]
+        [InlineData("Auth0")]
+        [InlineData("Okta")]
+        public void Constructor_EndpointsOnTwoHosts_ThrowsArgumentException(string providerName)
+        {
+            var options = CreateOptions(providerName);
+            Assert.NotNull(new DeviceOAuth2Client(options));
+            options.TokenEndpoint = "https://login.corp.example.com/token";
+
+            var exception = Assert.Throws<ArgumentException>(() => new DeviceOAuth2Client(options));
+            options.DeviceAuthorizationEndpoint = "https://LOGIN.corp.example.com/device";
+
+            Assert.Contains(nameof(OAuth2OptionsBase.DeviceAuthorizationEndpoint), exception.Message, StringComparison.Ordinal);
+            Assert.NotNull(new DeviceOAuth2Client(options));
+        }
+
+        [Fact]
+        [DisplayName("An OAuth2 provider may have its two endpoints on different hosts")]
+        public void Constructor_OAuth2OptionsOnTwoHosts_Succeeds()
+        {
+            var options = TestOptions.CreateOAuth2(string.Empty, string.Empty);
+            options.DeviceAuthorizationEndpoint = "https://device.example.net/code";
+
+            Assert.NotNull(new DeviceOAuth2Client(options));
+        }
+
         [Fact]
         [DisplayName("The constructor refuses null options, an empty client ID and a parameter that the library sets")]
         public void Constructor_InvalidOptions_Throws()
@@ -287,6 +317,7 @@ namespace Polhem.OAuth2.UnitTests
         {
             var flow = new Flow().Code()
                 .PollFails(new HttpRequestException("offline"))
+                .PollFails(new WebException("connection reset"))
                 .PollFails(new TaskCanceledException("timed out"))
                 .Poll(HttpStatusCode.ServiceUnavailable, "<html>")
                 .Poll(HttpStatusCode.InternalServerError, """{"error":"server_error"}""")
@@ -297,7 +328,7 @@ namespace Polhem.OAuth2.UnitTests
 
             Assert.True((await flow.CreateClient(CreateOptions("GitHub")).AuthorizeAsync(flow.ShowAsync)).IsSuccess);
 
-            Assert.Equal([5, 15, 35, 75, 135, 195, 255, 260], flow.PollTimes);
+            Assert.Equal([5, 15, 35, 75, 135, 195, 255, 315, 320], flow.PollTimes);
         }
 
         [Fact]
@@ -444,10 +475,13 @@ namespace Polhem.OAuth2.UnitTests
         {
             var offline = new Flow();
             offline.Handler.Fail(new HttpRequestException("offline"));
+            var reset = new Flow();
+            reset.Handler.Fail(new WebException("connection reset"));
             var timeout = new Flow();
             timeout.Handler.Fail(new TaskCanceledException("timed out"));
 
             Assert.IsType<HttpRequestException>((await offline.CreateClient(CreateOptions("GitHub")).SignInAsync(offline.ShowAsync)).Exception);
+            Assert.IsType<HttpRequestException>((await reset.CreateClient(CreateOptions("GitHub")).SignInAsync(reset.ShowAsync)).Exception);
             Assert.IsType<TaskCanceledException>((await timeout.CreateClient(CreateOptions("GitHub")).SignInAsync(timeout.ShowAsync)).Exception);
             Assert.IsType<HttpRequestException>((await SignInWithCodeAsync("<html>", HttpStatusCode.BadGateway)).Exception);
             Assert.IsType<JsonException>((await SignInWithCodeAsync("[]")).Exception);
@@ -506,6 +540,18 @@ namespace Polhem.OAuth2.UnitTests
             var exception = Assert.IsType<OAuth2Exception>(result.Exception);
             Assert.Contains($"'{field}'", exception.Message, StringComparison.Ordinal);
             Assert.DoesNotContain(DeviceCode, exception.ToString(), StringComparison.Ordinal);
+        }
+
+        [Theory]
+        [DisplayName("A user code with a control character, which could change what a terminal shows, is not shown")]
+        [InlineData("\\u001b[2J")]
+        [InlineData("\\r\\n")]
+        [InlineData("\\u009b")]
+        public async Task SignInAsync_ControlCharacterInUserCode_ReturnsFailedResult(string characters)
+        {
+            var result = await SignInWithCodeAsync(CodeResponse.Replace("\"WDJB-MJHT\"", $"\"WDJB{characters}\""));
+
+            Assert.IsType<OAuth2Exception>(result.Exception);
         }
 
         [Fact]

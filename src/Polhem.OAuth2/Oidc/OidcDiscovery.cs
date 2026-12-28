@@ -97,8 +97,16 @@ namespace Polhem.OAuth2
         // stop a sign-in that does not need it.
         private static string GetOptionalEndpoint(JsonElement document, string name)
         {
-            string? endpoint = OAuth2Json.GetProtocolString(document, name);
-            return endpoint is not null && OAuth2OptionsBase.IsOptionalEndpointUri(endpoint) ? endpoint : string.Empty;
+            try
+            {
+                string? endpoint = OAuth2Json.GetProtocolString(document, name);
+                return endpoint is not null && OAuth2OptionsBase.IsOptionalEndpointUri(endpoint) ? endpoint : string.Empty;
+            }
+            catch (InvalidOperationException)
+            {
+                // The string has an escaped surrogate without its other half, so it is not valid text.
+                return string.Empty;
+            }
         }
 
         // Returns the strings of an array field, or null when the field is missing. A field that is not an array of strings

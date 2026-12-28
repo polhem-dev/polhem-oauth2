@@ -148,6 +148,16 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Equal("Keycloak", new OAuth2Client(options).ProviderName);
         }
 
+        [Fact]
+        [DisplayName("A device authorization endpoint that is not valid text counts as missing")]
+        public async Task FromDiscoveryAsync_DeviceAuthorizationEndpointWithLoneSurrogate_IsLeftOut()
+        {
+            string document = Document(fields => fields["device_authorization_endpoint"] = "SURROGATE").Replace("SURROGATE", "\\ud800");
+            var handler = new StubHttpMessageHandler().Respond(HttpStatusCode.OK, document);
+
+            Assert.Empty((await OidcOAuth2Options.FromDiscoveryAsync(Authority, handler.CreateClient())).DeviceAuthorizationEndpoint);
+        }
+
         [Theory]
         [DisplayName("FromDiscoveryAsync refuses a provider whose listed code challenge methods leave out S256, and accepts one that lists none")]
         [InlineData("""["plain"]""", false)]
