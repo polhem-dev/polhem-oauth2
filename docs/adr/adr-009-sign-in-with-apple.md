@@ -6,7 +6,7 @@
 
 Accepted (2026-10-20). Implemented on 2026-10-20 in pull requests [#27](https://github.com/polhem-dev/polhem-oauth2/pull/27)
 and [#28](https://github.com/polhem-dev/polhem-oauth2/pull/28), and tested with a real Apple Account on 2026-10-20, as "Test
-results" records.
+results" records. Revised on 2026-12-28: the token revocation, which was out of scope, is covered by ADR-015.
 
 ## Context
 
@@ -82,8 +82,7 @@ Apple differs from the providers before it exactly where the library made assump
 ## Out of scope
 
 - The native Sign in with Apple of iOS (`ASAuthorizationController`), whose authorization code a back end would exchange with
-  the bundle ID as the client ID, and the token revocation of `/auth/revoke`, which guideline 5.1.1(v) asks for when an
-  application deletes an account. Both need a design of their own.
+  the bundle ID as the client ID. It needs a design of its own.
 - A desktop sign-in with Apple, which needs a back end of the application's own.
 - Validating an ID token that a front end sends, as in ADR-008.
 

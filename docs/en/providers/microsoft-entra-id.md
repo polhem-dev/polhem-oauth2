@@ -56,6 +56,13 @@ Register the callback URL as a redirect URI of the web platform, and follow the 
 - `UserId` is the `sub` claim, which is different for each application the user signs in to. The `oid` claim of
   `Token.IdToken` is the same in every application, for an application that needs that; validate the token first.
 
+## Revoke a token
+
+Microsoft Entra ID has no revocation endpoint of RFC 7009, so `RevokeTokenAsync` throws `NotSupportedException`. The
+[`revokeSignInSessions`](https://learn.microsoft.com/graph/api/user-revokesigninsessions) action of Microsoft Graph is no replacement: it ends the
+refresh tokens of **every** application of the user, needs a permission of its own, and does not support personal accounts. To sign out of your
+application, delete the tokens that it stored.
+
 ## In the browser
 
 Register the single-page application platform with the callback page of `Polhem.OAuth2.Wasm`, such as

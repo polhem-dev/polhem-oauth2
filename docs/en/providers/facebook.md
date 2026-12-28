@@ -44,6 +44,12 @@ or [ASP.NET (System.Web)](../guides/aspnet-system-web.md).
 The token endpoint of Facebook reports a Graph API error instead of an OAuth2 error: `OAuth2Exception.Error` holds its
 numeric code, such as `100`, and `ErrorDescription` its message. See [Results, tokens and errors](../guides/results-and-errors.md).
 
+## Revoke a token
+
+Facebook has no revocation endpoint of RFC 7009, so `RevokeTokenAsync` throws `NotSupportedException`. Call the Graph API yourself:
+`DELETE /{user-id}/permissions` with the access token of the user removes the login, and the access tokens of the user become invalid
+([Facebook's documentation](https://developers.facebook.com/docs/facebook-login/guides/permissions/request-revoke)).
+
 ## In the browser
 
 Facebook requires the app secret for the code exchange, so a browser application signs in through a back end. Facebook's

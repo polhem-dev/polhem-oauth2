@@ -44,6 +44,16 @@ Register the callback URL as an allowed callback URL of a Regular Web Applicatio
 - Auth0 issues a refresh token when `Scopes` includes `offline_access` and the application is allowed it.
 - When Auth0 returns `name` as JSON null, the user name falls back to `nickname`.
 
+## Revoke a token
+
+`RevokeTokenAsync` revokes a refresh token. Auth0 documents no revocation of an access token, which stays valid until it expires. See
+[Revoke a token](../guides/results-and-errors.md#revoke-a-token).
+
+- The tenant setting *Refresh Token Revocation Deletes Grant* decides whether the other refresh tokens of the same user, application and
+  audience end as well.
+- A Native or single-page application sends no client secret. Set its authentication method to None.
+- This was not tested with Auth0: it follows Auth0's documentation ([ADR-015](../../adr/adr-015-token-revocation.md)).
+
 ## In the browser
 
 Register a Single Page Application with the callback page of `Polhem.OAuth2.Wasm`, such as

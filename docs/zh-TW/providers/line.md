@@ -40,6 +40,15 @@
 - LINE 只在 ID token 裡提供 email，而且要 channel 有權限讀取、使用者也同意才會有。函式庫從 token 端點回傳的 ID token
   讀出 email，會檢查這個 token 是發給這個 client 的，但不檢查簽章。
 
+## 撤銷 token
+
+`RevokeTokenAsync` 以 LINE 自己的參數撤銷 token，與標準不同。見[撤銷 token](../guides/results-and-errors.md#撤銷-token)。
+
+- LINE 的文件只說明撤銷 access token。refresh token 由函式庫以 `refresh_token` 參數送出，這個參數出現在 LINE 的錯誤訊息裡，文件沒有提到。
+- token 早已失效時，LINE 回應 `invalid_request`，與請求錯誤時相同，所以會是 `OAuth2Exception`。
+- 只有 Web app 類型的 channel，這個請求也需要 client secret。
+- 這尚未以有效的 token 實測（[ADR-015](../../adr/adr-015-token-revocation.zh-TW.md)）。
+
 ## 瀏覽器
 
 LINE 的 token 端點即使搭配 PKCE 也要求 client secret，而且只支援 `response_type=code`，所以瀏覽器應用程式要經由後端登入

@@ -1,0 +1,90 @@
+# ADR-015: Revoke a token only when the application asks
+
+**English** | [繁體中文](adr-015-token-revocation.zh-TW.md)
+
+## Status
+
+Accepted (2026-12-28) for 1.9.0 ([#103](https://github.com/polhem-dev/polhem-oauth2/issues/103)). "Test results" records what was
+tested, and what was not.
+
+## Context
+
+**Revoking one token of Google removes everything that the user granted to the whole Google Cloud project.** Every client of the project
+loses its access, on every device. A method that revokes a token can therefore do far more than its name suggests.
+
+Applications still need one. A user unlinks an account, or deletes it, and Apple asks an application to revoke the user's tokens then
+(guideline 5.1.1(v) of the App Store Review Guidelines). RFC 7009 defines an endpoint for it, but the providers differ:
+
+| Provider | Endpoint |
+|----------|----------|
+| Google, Sign in with Apple, Okta | RFC 7009. Apple requires the signed client secret |
+| Auth0 | RFC 7009, for a refresh token only |
+| LINE | Its own parameters: `access_token` instead of `token`. The documentation does not mention a refresh token; an error message names `refresh_token` |
+| GitHub | A REST API with the client secret in HTTP Basic authentication |
+| Facebook | A Graph API request that removes the permissions of the user |
+| Microsoft Entra ID | None. An action of Microsoft Graph ends the refresh tokens of every application of the user |
+
+## Decision
+
+### Only on request
+
+- No part of the library revokes a token on its own, not at a sign-out and not when a token is replaced.
+- The documentation puts the effect at Google first, and names unlinking and deleting an account as the uses.
+
+### One method on every client
+
+- `OAuth2Client`, `LoopbackOAuth2Client`, `AppOAuth2Client` and `DeviceOAuth2Client` have `RevokeTokenAsync(token, kind)`.
+- The kind is required. It becomes the `token_type_hint` of the standard request and the name of the parameter for LINE, and it makes
+  the caller decide which token to revoke. The documentation recommends the refresh token.
+- The client authenticates as it does for a refresh. A public client sends the client secret only to a provider that requires it from one
+  (ADR-004). `revocation_endpoint_auth_methods_supported` of a discovery document is not read, which is a known limitation.
+
+### The endpoint is optional
+
+- `OAuth2OptionsBase.RevocationEndpoint` follows the rules of the device authorization endpoint (ADR-014): empty by default, checked when a client
+  is created, read from a discovery document, and left out when the document has a value that is not valid.
+- Without an endpoint the method throws `NotSupportedException`, as a refresh does for Facebook.
+- When the token endpoint of a built-in provider was moved to another host and the revocation endpoint was not, the method throws
+  `InvalidOperationException` and sends nothing. The token, and perhaps the client secret, would otherwise go to the public provider. The
+  client is still created, because options written before 1.9 have to keep signing in.
+
+### GitHub, Facebook and Microsoft Entra ID are not supported
+
+- The API of GitHub needs the client secret, which the applications that use the device flow do not have, and asks the caller to choose between one
+  token and the whole grant. A back end that has the secret can call it in a few lines.
+- `/credentials/revoke` of GitHub needs no secret, but it is meant for reporting leaked credentials and notifies their owner.
+- What Microsoft Graph offers affects other applications.
+
+### Failures
+
+The method has no result type (ADR-003): it completes or throws.
+
+| Case | Behavior |
+|------|----------|
+| A status from 200 to 299 | Completes, and the body is not interpreted. RFC 7009 asks for 200 also when the token was already invalid |
+| The error code `invalid_token` | Completes, because the purpose is achieved. Google answers so for a token that is already invalid |
+| Another error code | `OAuth2Exception`. `invalid_request` of LINE and `unauthorized_client` of GitLab can mean an invalid token or a wrong setting, so they are not taken for a success |
+| No connection, status 503, or an unsuccessful status without an error code | `HttpRequestException`. The token may still be valid. Status 503 counts whatever its body says (RFC 7009, section 2.2.1) |
+| A timeout or a cancellation | `OperationCanceledException`. The token may already be revoked |
+
+- The request is not repeated. The caller knows whether it still has the token and whether trying again makes sense.
+- No message contains the token. It travels only in the body of the request.
+- `WebException`, with which .NET for Android reports a lost connection, becomes an `HttpRequestException`, as in ADR-014.
+
+## Consequences
+
+- An application revokes a token with one call, whichever of the supported providers issued it.
+- An `HttpClient` of the application should not follow redirects, because the page behind one could answer with a success.
+- A wrong endpoint that answers with status 200 looks like a success. RFC 7009 gives the response nothing to check.
+- To delete an account that signs in with Apple, the back end needs the refresh token from the sign-in, so it has to store it then.
+
+## Test results
+
+- Unit tests cover the request for each kind of provider and client, each row of the table above, and that no exception contains the
+  token.
+- The fake provider of the tests revokes a refresh token in its Auth0, OpenID Connect and OAuth2 modes and with the parameters of
+  LINE. The device tests check that the token no longer refreshes afterwards.
+- The browser tests revoke a token from another origin in Chromium, Firefox and WebKit.
+- **Not tested with a real provider yet:** every provider. Open in particular are whether LINE accepts a refresh token and whether revoking one kind
+  of token ends the other, whether Google and LINE accept the request from a browser, whether GitLab accepts a client without a
+  secret, and Apple.

@@ -51,7 +51,8 @@ public class AuthController(OAuth2Manager oauth2Manager) : ControllerBase
   needs its own: the default replaces its pooled connections regularly to follow DNS changes, which `new HttpClient()` does not.
   The default also does not follow redirects, which would resend the body of a token request; set `AllowAutoRedirect` to false
   on the handler of a client of your own for the same reason.
-- `oauth2Manager.GetClient("Google")` returns the client, for example to call `RefreshTokenAsync`.
+- `oauth2Manager.GetClient("Google")` returns the client, for example to call `RefreshTokenAsync` or
+  [`RevokeTokenAsync`](results-and-errors.md#revoke-a-token).
 - The public members of `OAuth2Manager` are virtual, and a protected constructor creates a manager with no clients. A test
   of a controller can pass a class derived from it that overrides what the test needs, without a service provider or a
   provider to sign in to.

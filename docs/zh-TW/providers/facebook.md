@@ -43,6 +43,12 @@
 Facebook 的 token 端點回傳的是 Graph API 的錯誤，而不是 OAuth2 錯誤：`OAuth2Exception.Error` 是它的數字代碼，
 例如 `100`；`ErrorDescription` 是它的訊息。見[結果、token 與錯誤](../guides/results-and-errors.md)。
 
+## 撤銷 token
+
+Facebook 沒有 RFC 7009 的撤銷端點，所以 `RevokeTokenAsync` 擲出 `NotSupportedException`。請自行呼叫 Graph API：以使用者的 access token 呼叫
+`DELETE /{user-id}/permissions` 會移除登入授權，該使用者的 access token 也會失效
+（[Facebook 的文件](https://developers.facebook.com/docs/facebook-login/guides/permissions/request-revoke)）。
+
 ## 瀏覽器
 
 Facebook 換 code 要求 app secret，所以瀏覽器應用程式要經由後端登入。Facebook 的文件也提供 `response_type=token`，

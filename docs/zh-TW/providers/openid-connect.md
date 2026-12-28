@@ -62,6 +62,15 @@ verifier。所以 provider 允許時，每個網頁 client 都要設定 client s
 `UserId` 是 `sub` claim。函式庫會檢查每次登入取得的 ID token：檢查 audience，設定了 `Issuer` 時也檢查 issuer。
 見[識別使用者](../guides/identifying-users.md)。
 
+## 撤銷 token
+
+discovery 文件列有撤銷端點時，`OidcOAuth2Options.FromDiscoveryAsync` 會讀取它，`RevokeTokenAsync` 就能向它撤銷 token。
+見[撤銷 token](../guides/results-and-errors.md#撤銷-token)。
+
+- 文件裡的網址如果不是絕對的 `https` URI 或帶有 fragment，就當作沒有這個端點，client 仍能登入。也可以自行設定 `RevocationEndpoint`。
+- client 的驗證方式與在 token 端點時相同。函式庫不讀取 `revocation_endpoint_auth_methods_supported`。
+- `LoopbackOAuth2Client`、`AppOAuth2Client` 與 `DeviceOAuth2Client` 不送 client secret，所以 provider 必須接受公開 client。GitLab 是否接受尚未測試。
+
 ## 瀏覽器
 
 provider 接受瀏覽器上以 PKCE 登入的 public client、且允許跨來源呼叫 token 與使用者資訊端點時，`AppOAuth2Client` 搭配

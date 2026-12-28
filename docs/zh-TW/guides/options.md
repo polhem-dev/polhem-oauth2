@@ -27,6 +27,9 @@
   例如 `https://tenant.auth0.com/authorize?audience=...`。
 - `DeviceAuthorizationEndpoint` 是[以裝置代碼登入](device-flow.md)的端點。Google、Microsoft Entra ID、Auth0、Okta 與 GitHub 已設好，
   `OidcOAuth2Options.FromDiscoveryAsync` 也會讀取它。空字串代表 provider 不支援這種登入，只有 `DeviceOAuth2Client` 會用到。
+- `RevocationEndpoint` 是 [`RevokeTokenAsync`](results-and-errors.md#撤銷-token) 送出 token 的端點。Google、LINE、Sign in with Apple、Auth0 與 Okta
+  已設好，`OidcOAuth2Options.FromDiscoveryAsync` 也會讀取它。空字串代表 provider 沒有這個端點。替換內建 provider 的 `TokenEndpoint` 時，
+  這個端點也要一起替換：對這些 provider，兩個端點在不同主機時，client 會拒絕送出 token。
 - `UsePkce` 預設為 `true`。
 - `AuthorizationParameters` 在 provider 自己的參數之後，替授權請求（或取得裝置代碼的請求）加上其他參數，例如 [Google](../providers/google.md)
   的 `access_type=offline`。函式庫或 provider 自己設定的參數名稱（例如 `state`、`redirect_uri`、`code_challenge`，不分大小寫），

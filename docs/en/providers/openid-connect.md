@@ -70,6 +70,18 @@ allows one, keep `UsePkce` on, as it is by default, and add only providers you t
 `UserId` is the `sub` claim. The library checks the ID token of each sign-in: its audience, and its issuer when `Issuer`
 is set. See [Identifying users](../guides/identifying-users.md).
 
+## Revoke a token
+
+`OidcOAuth2Options.FromDiscoveryAsync` reads the revocation endpoint of a discovery document that lists one, and `RevokeTokenAsync` revokes a
+token there. See [Revoke a token](../guides/results-and-errors.md#revoke-a-token).
+
+- An address in the document that is not an absolute `https` URI without a fragment counts as missing, and the clients still sign
+  in. `RevocationEndpoint` can also be set by hand.
+- The client authenticates as it does at the token endpoint. The library does not read
+  `revocation_endpoint_auth_methods_supported`.
+- `LoopbackOAuth2Client`, `AppOAuth2Client` and `DeviceOAuth2Client` send no client secret, so the provider must accept a public client. Whether
+  GitLab does was not tested.
+
 ## In the browser
 
 `AppOAuth2Client` with `BrowserPopup.AuthenticateAsync` signs in when the provider accepts a public client with PKCE from the

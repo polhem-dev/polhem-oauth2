@@ -112,6 +112,11 @@ if (await oauth2Manager.RedirectToAppAsync(HttpContext, result, HttpContext.Requ
     return new EmptyResult();
 ```
 
+## 撤銷 token
+
+provider 支援 RFC 7009 時，設定 `RevocationEndpoint` 後即可呼叫 `RevokeTokenAsync`。provider 用的是自己的撤銷 API 時不支援，請自行呼叫。
+見[撤銷 token](../guides/results-and-errors.md#撤銷-token)。
+
 ## 瀏覽器
 
 provider 接受瀏覽器上以 PKCE 登入的公開 client、且允許跨來源呼叫 token 與使用者資訊端點時，`AppOAuth2Client` 搭配

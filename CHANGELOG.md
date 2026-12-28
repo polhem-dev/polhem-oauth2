@@ -18,6 +18,8 @@ Details: [docs/en/changelogs/1.9.0.md](docs/en/changelogs/1.9.0.md)
 
 - `DeviceOAuth2Client` signs in with a code that the user enters on another device (RFC 8628), for a terminal without a browser, a remote host or a television (ADR-014).
 - `DeviceAuthorizationEndpoint` in the options holds the endpoint of that sign-in; it is set for Google, Microsoft Entra ID, Auth0, Okta and GitHub, and read from an OpenID Connect discovery document.
+- `RevokeTokenAsync` on every client revokes a token at the provider (RFC 7009); with Google, that removes the user's grant to the whole project (ADR-015).
+- `RevocationEndpoint` in the options holds its endpoint; it is set for Google, LINE, Sign in with Apple, Auth0 and Okta, and read from an OpenID Connect discovery document.
 
 ## [1.8.0] - 2026-12-28
 

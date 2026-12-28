@@ -3,7 +3,7 @@
 **English** | [繁體中文](../../zh-TW/guides/results-and-errors.md)
 
 A sign-in returns an `AuthorizationResult`, whether it succeeds or fails. This document describes what the result holds, how
-to refresh its tokens, and which errors are thrown instead.
+to refresh and [revoke](#revoke-a-token) its tokens, and which errors are thrown instead.
 
 - A successful result has `ProviderName`, `UserInfo` and `Token`; a failed result has `Exception`.
 - `AuthorizeAsync` of `LoopbackOAuth2Client`, `AppOAuth2Client` and `DeviceOAuth2Client` returns a `TokenAuthorizationResult` instead, with the
@@ -31,3 +31,52 @@ to refresh its tokens, and which errors are thrown instead.
   so encode them before showing them. Some providers report errors of their token endpoint in a form of their own, which
   becomes an `OAuth2Exception` all the same; [Facebook](../providers/facebook.md#errors) and
   [GitHub](../providers/github.md#errors) describe theirs.
+
+## Revoke a token
+
+**With Google, revoking one token removes everything that the user granted to the whole Google Cloud project.** The user has to
+authorize the application again on every device, and so does every other client of the same project. Do not revoke a token when
+a user only signs out of one device: delete the stored tokens there instead. Revoke when the user unlinks the account or deletes
+it in your application. The library never revokes a token on its own.
+
+`RevokeTokenAsync` of `OAuth2Client`, `LoopbackOAuth2Client`, `AppOAuth2Client` and `DeviceOAuth2Client` revokes a token at the
+provider (RFC 7009):
+
+```csharp
+if (token.RefreshToken is { } refreshToken)
+    await client.RevokeTokenAsync(refreshToken, TokenKind.RefreshToken);
+else
+    await client.RevokeTokenAsync(token.AccessToken, TokenKind.AccessToken);
+```
+
+Revoke the refresh token when there is one, as above. Most providers then end the access tokens that came from it as well, but some
+let an access token that was already issued work until it expires.
+
+| Provider | Support |
+|----------|---------|
+| [Google](../providers/google.md#revoke-a-token) | Both kinds, with the effect described above |
+| [LINE](../providers/line.md#revoke-a-token) | An access token. LINE does not document a refresh token |
+| [Auth0](../providers/auth0.md#revoke-a-token) | A refresh token only |
+| [Okta](../providers/okta.md#revoke-a-token) | Both kinds |
+| [Sign in with Apple](../providers/apple.md#revoke-a-token) | Both kinds, from the back end |
+| [Other OpenID Connect providers](../providers/openid-connect.md#revoke-a-token) | When the discovery document names a revocation endpoint |
+| [Other OAuth2 providers](../providers/other-oauth2.md#revoke-a-token) | When you set `RevocationEndpoint` |
+| [GitHub](../providers/github.md#revoke-a-token), [Facebook](../providers/facebook.md#revoke-a-token), [Microsoft Entra ID](../providers/microsoft-entra-id.md#revoke-a-token) | Not supported: `NotSupportedException`. Each has an API of its own that you can call |
+
+The method returns nothing. It completes when the provider accepted the request, or reported with `invalid_token` that the token
+is already invalid. Otherwise it throws:
+
+| Exception | What happened |
+|-----------|---------------|
+| `OAuth2Exception` | The provider refused the request with another error code. Some providers, LINE among them, also answer that way for a token that is already invalid, which cannot be told apart from a wrong setting |
+| `HttpRequestException` | The provider could not be reached, or answered 503 or without an error code. **The token may still be valid** |
+| `OperationCanceledException` | The request timed out or was canceled. **The token may already be revoked** |
+| `NotSupportedException` | The options have no `RevocationEndpoint` |
+| `InvalidOperationException` | The token endpoint of a built-in provider was replaced and its `RevocationEndpoint` was not, so the token would go to another host |
+
+A failed request is not repeated. Calling the method again with the same token is safe. No exception message contains a token, but
+`ErrorDescription` is the provider's text.
+
+With an `HttpClient` of your own, turn off redirects in its handler with `AllowAutoRedirect = false`. The page behind a redirect
+could answer with a success although nothing was revoked. [ADR-015](../../adr/adr-015-token-revocation.md) records the reasons and
+what was tested.

@@ -5,7 +5,7 @@
 ## 狀態
 
 已採納（2026-10-20）。2026-10-20 於 pull request [#27](https://github.com/polhem-dev/polhem-oauth2/pull/27) 與
-[#28](https://github.com/polhem-dev/polhem-oauth2/pull/28) 實作，並於同日以真實的 Apple 帳號測試，結果見「測試結果」。
+[#28](https://github.com/polhem-dev/polhem-oauth2/pull/28) 實作，並於同日以真實的 Apple 帳號測試，結果見「測試結果」。2026-12-28 修訂：原本列在範圍外的 token 撤銷，改由 ADR-015 涵蓋。
 
 ## 背景
 
@@ -62,8 +62,8 @@ Apple 和既有的 provider 不同的地方，正好落在套件原本的假設�
 
 ## 範圍外
 
-- iOS 原生的 Sign in with Apple（`ASAuthorizationController`），它的 authorization code 要由後端以 bundle ID 當 client ID 換取；
-  以及 `/auth/revoke` 的 token 撤銷，應用程式提供刪除帳號功能時，審查指南 5.1.1(v) 要求這麼做。兩者都需要另外設計。
+- iOS 原生的 Sign in with Apple（`ASAuthorizationController`），它的 authorization code 要由後端以 bundle ID 當 client ID 換取，
+  需要另外設計。
 - 桌面應用程式以 Apple 登入，這需要應用程式自己的後端。
 - 驗證前端送來的 ID token，與 ADR-008 相同。
 

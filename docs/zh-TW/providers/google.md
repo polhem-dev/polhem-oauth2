@@ -67,6 +67,19 @@ Google 的桌面、Web、iOS 與 Android client 分開登記，各自是 Google 
 - Desktop app client 刷新 token 時也必須帶 client secret，`LoopbackOAuth2Client.RefreshTokenAsync` 會送出。
 - `UserId` 是 `sub` claim，一個以字串表示的數字。
 
+## 撤銷 token
+
+**撤銷一個 token 會移除使用者授予整個 Google Cloud 專案的所有權限**，專案裡的每一個 client、每一台裝置都受影響
+（[Google 的文件](https://developers.google.com/identity/protocols/oauth2/native-app#tokenrevoke)）。如果同一個專案放了兩個應用程式的 client，
+在其中一個解除連結，另一個也會失去存取權。`RevokeTokenAsync` 適合解除連結或刪除帳號，不適合登出某一台裝置。
+
+- Google 接受 refresh token 與 access token。撤銷 access token 會連帶撤銷它的 refresh token。
+- token 早已失效時 Google 回應 `invalid_token`，視為成功。
+- 撤銷可能要過一段時間才完全生效。
+- 這尚未以 Google 實測（[ADR-015](../../adr/adr-015-token-revocation.zh-TW.md)）。
+
+見[撤銷 token](../guides/results-and-errors.md#撤銷-token)。
+
 ## 不登入使用者、只呼叫 Google API
 
 要呼叫 Google API（例如 Drive）、不需要知道使用者身分的應用程式，用 `AuthorizeAsync` 取代 `SignInAsync`。

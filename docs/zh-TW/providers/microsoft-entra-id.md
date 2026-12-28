@@ -54,6 +54,12 @@
 - `UserId` 是 `sub` claim，同一個使用者登入不同的應用程式時，這個值也不同。需要跨應用程式一致的識別時，
   `Token.IdToken` 裡的 `oid` claim 在每個應用程式都相同；使用前要先驗證這個 token。
 
+## 撤銷 token
+
+Microsoft Entra ID 沒有 RFC 7009 的撤銷端點，所以 `RevokeTokenAsync` 擲出 `NotSupportedException`。Microsoft Graph 的
+[`revokeSignInSessions`](https://learn.microsoft.com/graph/api/user-revokesigninsessions) 不能當作替代：它會讓該使用者在**所有**應用程式的
+refresh token 失效，需要額外的權限，也不支援個人帳號。要登出你的應用程式，刪除它保存的 token 即可。
+
 ## 瀏覽器
 
 登記單頁應用程式（single-page application）平台，以 `Polhem.OAuth2.Wasm` 的回呼頁作為回呼網址，例如

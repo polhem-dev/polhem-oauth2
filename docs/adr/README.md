@@ -20,3 +20,4 @@ Each record explains a design decision in Polhem.OAuth2 and the reasons behind i
 | [ADR-012](adr-012-browser-sign-in.md) | Sign in from .NET running in the browser through a popup, with Google's token flow where the code exchange needs a secret |
 | [ADR-013](adr-013-any-oauth2-provider.md) | Sign in with any OAuth2 provider through one options type and a mapping function, without opening the providers to inheritance |
 | [ADR-014](adr-014-device-flow.md) | Sign in with a device code through a client of its own, as a public client |
+| [ADR-015](adr-015-token-revocation.md) | Revoke a token only when the application asks, at a standard endpoint or that of LINE |

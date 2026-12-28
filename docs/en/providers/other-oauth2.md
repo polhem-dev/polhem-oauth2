@@ -119,6 +119,11 @@ if (await oauth2Manager.RedirectToAppAsync(HttpContext, result, HttpContext.Requ
     return new EmptyResult();
 ```
 
+## Revoke a token
+
+Set `RevocationEndpoint` when the provider supports RFC 7009, and call `RevokeTokenAsync`. A provider with a revocation API of its own is not
+supported: call that API yourself. See [Revoke a token](../guides/results-and-errors.md#revoke-a-token).
+
 ## In the browser
 
 `AppOAuth2Client` with `BrowserPopup.AuthenticateAsync` signs in when the provider accepts a public client with PKCE from the

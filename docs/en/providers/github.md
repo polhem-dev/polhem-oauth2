@@ -63,6 +63,18 @@ Register the callback URL in the settings of the GitHub App or OAuth App, and fo
 GitHub reports some errors of its token endpoint, such as `bad_verification_code`, with status 200; they become an
 `OAuth2Exception` all the same. See [Results, tokens and errors](../guides/results-and-errors.md).
 
+## Revoke a token
+
+GitHub has no revocation endpoint of RFC 7009, so `RevokeTokenAsync` throws `NotSupportedException`. A back end that has the client secret
+can call GitHub's own [REST API](https://docs.github.com/en/rest/apps/oauth-applications) with HTTP Basic authentication, the client ID as
+the user name and the client secret as the password:
+
+- `DELETE /applications/{client_id}/token` ends one token.
+- `DELETE /applications/{client_id}/grant` removes the authorization of the user, with all of the tokens.
+
+An application without the secret sends the user to
+[Applications](https://github.com/settings/applications) in the settings of GitHub instead.
+
 ## In the browser
 
 GitHub requires the client secret for every code exchange and has no implicit grant, so a browser application signs in
