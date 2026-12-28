@@ -25,6 +25,9 @@ namespace Polhem.OAuth2.FakeProvider
     /// the state and the <c>user</c> parameter to the redirect URI, and the token endpoint requires the client secret and
     /// returns the user in an ID token from the issuer of Apple.
     /// <para>
+    /// Every mode but Apple's has a device authorization endpoint, which <see cref="FakeDeviceAuthorizations"/> answers.
+    /// </para>
+    /// <para>
     /// For the browser tests, the authorization endpoint also answers <c>response_type=token</c> with an access token in the
     /// fragment, as Google does for a browser application, and keeps the client <see cref="FakeProviderValues.WaitingClientId"/>
     /// on a page that never redirects, so a test can close the popup while the user would still be signing in.
@@ -50,6 +53,7 @@ namespace Polhem.OAuth2.FakeProvider
         private static readonly string[] s_clientAuthenticationMethods = ["client_secret_post"];
 
         private readonly ConcurrentDictionary<string, FakeAuthorizationCode> _codes = new(StringComparer.Ordinal);
+        private readonly FakeDeviceAuthorizations _devices;
         private readonly string _origin;
         private readonly string _webClientId;
         private readonly string _webClientSecret;
@@ -57,6 +61,7 @@ namespace Polhem.OAuth2.FakeProvider
 
         public FakeAuthorizationServer(string origin, string webClientId, string webClientSecret, string browserOrigin)
         {
+            _devices = new FakeDeviceAuthorizations(origin);
             _origin = origin;
             _webClientId = webClientId;
             _webClientSecret = webClientSecret;
@@ -70,6 +75,12 @@ namespace Polhem.OAuth2.FakeProvider
             endpoints.MapGet("/authorize", Authorize);
             endpoints.MapPost("/oauth/token", ExchangeAsync).RequireCors(BrowserCorsPolicy);
             endpoints.MapGet("/userinfo", GetUser).RequireCors(BrowserCorsPolicy);
+
+            endpoints.MapGet(FakeProviderValues.DevicePagePath, _devices.Visit);
+            endpoints.MapPost("/oauth/device/code", _devices.CreateAsync);
+            endpoints.MapPost("/github/login/device/code", _devices.CreateAsync);
+            endpoints.MapPost(FakeProviderValues.OidcPath + "/device/code", _devices.CreateAsync);
+            endpoints.MapPost(FakeProviderValues.OAuth2Path + "/device/code", _devices.CreateAsync);
 
             endpoints.MapGet("/github/login/oauth/authorize", Authorize);
             endpoints.MapPost("/github/login/oauth/access_token", ExchangeGitHubAsync);
@@ -139,6 +150,7 @@ namespace Polhem.OAuth2.FakeProvider
                 ["issuer"] = OidcIssuer,
                 ["authorization_endpoint"] = _origin + "/authorize",
                 ["token_endpoint"] = OidcIssuer + "/token",
+                ["device_authorization_endpoint"] = OidcIssuer + "/device/code",
                 ["jwks_uri"] = OidcIssuer + "/jwks",
                 ["response_types_supported"] = s_responseTypes,
                 ["subject_types_supported"] = s_subjectTypes,
@@ -151,10 +163,13 @@ namespace Polhem.OAuth2.FakeProvider
         private async Task<IResult> ExchangeOidcAsync(HttpRequest request)
         {
             var form = await request.ReadFormAsync(request.HttpContext.RequestAborted);
-            string clientId = form[ClientIdParameter].ToString();
-            if (Redeem(form, refreshable: true) is { } error)
-                return TokenError(error);
+            if (FakeDeviceAuthorizations.IsDeviceGrant(form))
+                return _devices.Poll(request, form, CreateOidcToken, StatusCodes.Status400BadRequest);
+            return Redeem(form, refreshable: true) is { } error ? TokenError(error) : CreateOidcToken(form[ClientIdParameter].ToString());
+        }
 
+        private IResult CreateOidcToken(string clientId)
+        {
             var token = CreateToken();
             token["id_token"] = CreateIdToken(clientId, OidcIssuer, includeName: true);
             return Results.Json(token);
@@ -235,6 +250,9 @@ namespace Polhem.OAuth2.FakeProvider
         private async Task<IResult> ExchangeAsync(HttpRequest request)
         {
             var form = await request.ReadFormAsync(request.HttpContext.RequestAborted);
+            // Auth0 answers a pending sign-in with status 403.
+            if (FakeDeviceAuthorizations.IsDeviceGrant(form))
+                return _devices.Poll(request, form, _ => Results.Json(CreateToken()), StatusCodes.Status403Forbidden);
             return Redeem(form, refreshable: true) is { } error ? TokenError(error) : Results.Json(CreateToken());
         }
 
@@ -244,16 +262,23 @@ namespace Polhem.OAuth2.FakeProvider
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
 
             var form = await request.ReadFormAsync(request.HttpContext.RequestAborted);
+            if (FakeDeviceAuthorizations.IsDeviceGrant(form))
+                return _devices.Poll(request, form, _ => Results.Json(CreateGitHubToken()), StatusCodes.Status200OK);
             // GitHub's OAuth Apps issue no refresh token, so a refresh grant fails like any unknown grant.
             var fields = Redeem(form, refreshable: false) is { } error
                 ? new Dictionary<string, string?> { ["error"] = error, ["error_description"] = "The fake provider refused the request." }
-                : new Dictionary<string, string?> { ["access_token"] = AccessToken, ["token_type"] = "bearer", ["scope"] = "read:user,user:email" };
+                : CreateGitHubToken();
 
             // Status 200 in both cases, as GitHub answers.
             bool json = request.Headers.Accept.Any(value => value is not null && value.Contains("application/json", StringComparison.OrdinalIgnoreCase));
             return json
                 ? Results.Json(fields)
                 : Results.Text(QueryString.Create(fields).ToUriComponent().TrimStart('?'), "application/x-www-form-urlencoded");
+        }
+
+        private static Dictionary<string, string?> CreateGitHubToken()
+        {
+            return new Dictionary<string, string?> { ["access_token"] = AccessToken, ["token_type"] = "bearer", ["scope"] = "read:user,user:email" };
         }
 
         // Returns the error code of the token request, or null when it succeeds.
