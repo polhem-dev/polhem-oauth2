@@ -25,7 +25,8 @@ namespace Polhem.OAuth2.FakeProvider
     /// the state and the <c>user</c> parameter to the redirect URI, and the token endpoint requires the client secret and
     /// returns the user in an ID token from the issuer of Apple.
     /// <para>
-    /// Every mode but Apple's has a device authorization endpoint, which <see cref="FakeDeviceAuthorizations"/> answers.
+    /// Every mode but Apple's has a device authorization endpoint, which <see cref="FakeDeviceAuthorizations"/> answers. Every
+    /// mode but GitHub's has a revocation endpoint, which <see cref="FakeRefreshTokens"/> answers.
     /// </para>
     /// <para>
     /// For the browser tests, the authorization endpoint also answers <c>response_type=token</c> with an access token in the
@@ -54,6 +55,7 @@ namespace Polhem.OAuth2.FakeProvider
 
         private readonly ConcurrentDictionary<string, FakeAuthorizationCode> _codes = new(StringComparer.Ordinal);
         private readonly FakeDeviceAuthorizations _devices;
+        private readonly FakeRefreshTokens _refreshTokens = new(AccessToken);
         private readonly string _origin;
         private readonly string _webClientId;
         private readonly string _webClientSecret;
@@ -81,6 +83,14 @@ namespace Polhem.OAuth2.FakeProvider
             endpoints.MapPost("/github/login/device/code", _devices.CreateAsync);
             endpoints.MapPost(FakeProviderValues.OidcPath + "/device/code", _devices.CreateAsync);
             endpoints.MapPost(FakeProviderValues.OAuth2Path + "/device/code", _devices.CreateAsync);
+
+            endpoints.MapPost("/oauth/revoke", _refreshTokens.RevokeAsync).RequireCors(BrowserCorsPolicy);
+            endpoints.MapPost(FakeProviderValues.OidcPath + "/revoke", _refreshTokens.RevokeAsync);
+            endpoints.MapPost(FakeProviderValues.OAuth2Path + "/revoke", _refreshTokens.RevokeKnownAsync).RequireCors(BrowserCorsPolicy);
+            endpoints.MapPost(FakeProviderValues.LineRevocationPath, _refreshTokens.RevokeLineAsync);
+            endpoints.MapPost(
+                FakeProviderValues.ApplePath + "/auth/revoke",
+                (HttpRequest request) => _refreshTokens.RevokeAuthenticatedAsync(request, _webClientSecret));
 
             endpoints.MapGet("/github/login/oauth/authorize", Authorize);
             endpoints.MapPost("/github/login/oauth/access_token", ExchangeGitHubAsync);
@@ -151,6 +161,7 @@ namespace Polhem.OAuth2.FakeProvider
                 ["authorization_endpoint"] = _origin + "/authorize",
                 ["token_endpoint"] = OidcIssuer + "/token",
                 ["device_authorization_endpoint"] = OidcIssuer + "/device/code",
+                ["revocation_endpoint"] = OidcIssuer + "/revoke",
                 ["jwks_uri"] = OidcIssuer + "/jwks",
                 ["response_types_supported"] = s_responseTypes,
                 ["subject_types_supported"] = s_subjectTypes,
@@ -287,7 +298,7 @@ namespace Polhem.OAuth2.FakeProvider
             string grantType = form["grant_type"].ToString();
 
             if (grantType == "refresh_token" && refreshable)
-                return form["refresh_token"] == "fake-refresh-token" ? null : InvalidGrant;
+                return _refreshTokens.IsValid(form["refresh_token"].ToString()) ? null : InvalidGrant;
             // GitHub does not require grant_type for the code exchange.
             if (grantType != "authorization_code" && (refreshable || grantType.Length > 0))
                 return "unsupported_grant_type";
@@ -393,14 +404,14 @@ namespace Polhem.OAuth2.FakeProvider
                 || clientId == FakeProviderValues.WaitingClientId || clientId == _webClientId;
         }
 
-        private static Dictionary<string, object> CreateToken()
+        private Dictionary<string, object> CreateToken()
         {
             return new Dictionary<string, object>
             {
                 ["access_token"] = AccessToken,
                 ["token_type"] = "Bearer",
                 ["expires_in"] = 3600,
-                ["refresh_token"] = "fake-refresh-token"
+                ["refresh_token"] = _refreshTokens.Issue()
             };
         }
 

@@ -105,6 +105,11 @@ namespace Polhem.OAuth2.FakeProvider
         /// </summary>
         public const long OAuth2AccountId = 7654321;
 
+        /// <summary>
+        /// The path of the revocation endpoint that takes the parameters of LINE.
+        /// </summary>
+        public const string LineRevocationPath = "/line/revoke";
+
         public const string UserId = "fake-user-1";
         public const string UserName = "Fake User";
         public const string Email = "fake.user@example.com";

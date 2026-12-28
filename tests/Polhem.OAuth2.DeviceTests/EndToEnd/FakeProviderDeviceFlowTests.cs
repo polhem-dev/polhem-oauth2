@@ -20,7 +20,7 @@ public class FakeProviderDeviceFlowTests
     {
         var client = new DeviceOAuth2Client(FakeProvider.CreateOptions(FakeProviderValues.ClientId, string.Empty));
 
-        var result = await client.SignInAsync(ApproveAsync).WithTimeout(s_signInTimeout);
+        var result = await client.SignInAsync(FakeProvider.ApproveAsync).WithTimeout(s_signInTimeout);
 
         Assert.True(result.IsSuccess, result.Exception?.ToString());
         Assert.True(FakeProvider.IsKnownUser(result.UserInfo));
@@ -33,7 +33,7 @@ public class FakeProviderDeviceFlowTests
     {
         var client = new DeviceOAuth2Client(FakeProvider.CreateOptions(FakeProviderValues.UnstableClientId, string.Empty));
 
-        var result = await client.SignInAsync(ApproveAsync).WithTimeout(s_signInTimeout);
+        var result = await client.SignInAsync(FakeProvider.ApproveAsync).WithTimeout(s_signInTimeout);
 
         Assert.True(result.IsSuccess, result.Exception?.ToString());
         Assert.True(FakeProvider.IsKnownUser(result.UserInfo));
@@ -45,7 +45,7 @@ public class FakeProviderDeviceFlowTests
     {
         var client = new DeviceOAuth2Client(FakeProvider.CreateOptions(FakeProviderValues.DeniedClientId, string.Empty));
 
-        var result = await client.SignInAsync(ApproveAsync).WithTimeout(s_signInTimeout);
+        var result = await client.SignInAsync(FakeProvider.ApproveAsync).WithTimeout(s_signInTimeout);
 
         Assert.Equal("access_denied", Assert.IsType<OAuth2Exception>(result.Exception).Error);
     }
@@ -85,7 +85,7 @@ public class FakeProviderDeviceFlowTests
     {
         var options = await FakeProvider.CreateOidcOptionsAsync(FakeProviderValues.ClientId, string.Empty).WithTimeout();
 
-        var result = await new DeviceOAuth2Client(options).SignInAsync(ApproveAsync).WithTimeout(s_signInTimeout);
+        var result = await new DeviceOAuth2Client(options).SignInAsync(FakeProvider.ApproveAsync).WithTimeout(s_signInTimeout);
 
         Assert.True(result.IsSuccess, result.Exception?.ToString());
         Assert.True(FakeProvider.IsKnownUser(result.UserInfo));
@@ -97,7 +97,7 @@ public class FakeProviderDeviceFlowTests
     {
         var options = FakeProvider.CreateOAuth2Options(FakeProviderValues.ClientId, string.Empty);
 
-        var result = await new DeviceOAuth2Client(options).SignInAsync(ApproveAsync).WithTimeout(s_signInTimeout);
+        var result = await new DeviceOAuth2Client(options).SignInAsync(FakeProvider.ApproveAsync).WithTimeout(s_signInTimeout);
 
         Assert.True(result.IsSuccess, result.Exception?.ToString());
         Assert.True(FakeProvider.IsKnownOAuth2Account(result.UserInfo));
@@ -115,18 +115,10 @@ public class FakeProviderDeviceFlowTests
             UserInfoEndpoint = FakeProvider.GetUri("github/user").AbsoluteUri
         };
 
-        var result = await new DeviceOAuth2Client(options).SignInAsync(ApproveAsync).WithTimeout(s_signInTimeout);
+        var result = await new DeviceOAuth2Client(options).SignInAsync(FakeProvider.ApproveAsync).WithTimeout(s_signInTimeout);
 
         Assert.True(result.IsSuccess, result.Exception?.ToString());
         Assert.Equal(FakeProviderValues.GitHubUserId.ToString(CultureInfo.InvariantCulture), result.UserInfo!.UserId);
         Assert.Equal(FakeProviderValues.Email, result.UserInfo.Email);
-    }
-
-    // Opens the verification page, which the fake provider takes as the decision of the user.
-    private static async Task ApproveAsync(DeviceCodeInfo code)
-    {
-        using var http = new HttpClient();
-        using var response = await http.GetAsync(code.VerificationUriComplete).WithTimeout();
-        response.EnsureSuccessStatusCode();
     }
 }
