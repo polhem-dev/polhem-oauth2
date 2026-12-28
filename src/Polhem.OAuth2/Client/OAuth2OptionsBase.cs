@@ -83,6 +83,18 @@ namespace Polhem.OAuth2
         public string UserInfoEndpoint { get; set; } = string.Empty;
 
         /// <summary>
+        /// Gets or sets the device authorization endpoint, where a device requests a code for the user to
+        /// enter on another device (RFC 8628). It must be an absolute https URI without a fragment, or empty, which means that
+        /// the provider has none. A query is kept.
+        /// </summary>
+        /// <remarks>
+        /// It is set for Google, Microsoft Entra ID, Auth0, Okta and GitHub, and
+        /// <see cref="OidcOAuth2Options.FromDiscoveryAsync"/> reads it from the discovery document. Set it yourself for another
+        /// provider, or for one that has the endpoint but does not list it.
+        /// </remarks>
+        public string DeviceAuthorizationEndpoint { get; set; } = string.Empty;
+
+        /// <summary>
         /// Gets or sets a value indicating whether the flow uses PKCE. The default is <see langword="true"/>.
         /// </summary>
         /// <remarks>
@@ -170,7 +182,7 @@ namespace Polhem.OAuth2
         /// adds. The client secret, authorization codes and tokens travel to these endpoints, so none of them may be sent
         /// unencrypted, and RFC 6749, section 3.1, allows an endpoint a query but no fragment, which would swallow the
         /// parameters added after it. An empty <see cref="UserInfoEndpoint"/> passes when <see cref="RequiresUserInfoEndpoint"/>
-        /// is false.
+        /// is false, and an optional endpoint may always be empty.
         /// </summary>
         /// <returns>A message that names the first property that is not valid, or null if every one is valid.</returns>
         internal string? GetEndpointError()
@@ -181,6 +193,8 @@ namespace Polhem.OAuth2
                 return GetEndpointError(nameof(TokenEndpoint));
             if (!(string.IsNullOrEmpty(UserInfoEndpoint) && !RequiresUserInfoEndpoint) && !IsEndpointUri(UserInfoEndpoint))
                 return GetEndpointError(nameof(UserInfoEndpoint));
+            if (!IsOptionalEndpointUri(DeviceAuthorizationEndpoint))
+                return GetEndpointError(nameof(DeviceAuthorizationEndpoint));
             return GetProviderSettingsError();
 
             static string GetEndpointError(string endpoint) => $"{endpoint} must be an absolute https URI without a fragment.";
@@ -206,6 +220,16 @@ namespace Polhem.OAuth2
                 && Uri.TryCreate(endpoint, UriKind.Absolute, out var uri)
                 && string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal)
                 && endpoint.IndexOf('#') < 0;
+        }
+
+        /// <summary>
+        /// Checks an endpoint that a provider need not have: empty, or a value that passes the rule for every endpoint.
+        /// </summary>
+        /// <param name="endpoint">The value to check, or null.</param>
+        /// <returns>True if the value is null, empty, or an absolute https URI without a fragment; otherwise, false.</returns>
+        internal static bool IsOptionalEndpointUri(string? endpoint)
+        {
+            return string.IsNullOrEmpty(endpoint) || IsEndpointUri(endpoint);
         }
 
         /// <summary>

@@ -57,7 +57,7 @@ namespace Polhem.OAuth2
 
         /// <summary>
         /// Creates options from the discovery document of a provider, <c>/.well-known/openid-configuration</c> under the
-        /// authority: the authorization, token and user information endpoints, <see cref="Issuer"/>, and
+        /// authority: the authorization, token, user information and device authorization endpoints, <see cref="Issuer"/>, and
         /// <see cref="OAuth2OptionsBase.ClientAuthentication"/>. Set <see cref="ProviderName"/>, <see cref="OAuth2OptionsBase.ClientId"/>,
         /// <see cref="OAuth2OptionsBase.RedirectUri"/> and the other settings of the application on the result.
         /// </summary>
@@ -80,8 +80,9 @@ namespace Polhem.OAuth2
         /// Entra ID, cannot be read this way.
         /// </para>
         /// <para>
-        /// The document must name an authorization endpoint and a token endpoint, and every endpoint must be an absolute https
-        /// URI without a fragment. When it lists <c>code_challenge_methods_supported</c>, the list must contain <c>S256</c>.
+        /// The document must name an authorization endpoint and a token endpoint, and these and the user information endpoint
+        /// must be absolute https URIs without a fragment. A device authorization endpoint that is not one is left out, as if the
+        /// document did not list it. When it lists <c>code_challenge_methods_supported</c>, the list must contain <c>S256</c>.
         /// <see cref="OAuth2OptionsBase.ClientAuthentication"/> is <see cref="ClientAuthenticationMethod.ClientSecretPost"/> when
         /// <c>token_endpoint_auth_methods_supported</c> lists <c>client_secret_post</c>, and
         /// <see cref="ClientAuthenticationMethod.ClientSecretBasic"/> otherwise, the default of the specification.

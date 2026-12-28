@@ -55,7 +55,7 @@ namespace Polhem.OAuth2.UnitTests
             okta.Domain = domain;
 
             Assert.All(
-                new[] { auth0.AuthorizationEndpoint, auth0.TokenEndpoint, auth0.UserInfoEndpoint, okta.AuthorizationEndpoint, okta.TokenEndpoint, okta.UserInfoEndpoint },
+                new[] { auth0.AuthorizationEndpoint, auth0.TokenEndpoint, auth0.UserInfoEndpoint, auth0.DeviceAuthorizationEndpoint, okta.AuthorizationEndpoint, okta.TokenEndpoint, okta.UserInfoEndpoint, okta.DeviceAuthorizationEndpoint },
                 Assert.Empty);
         }
 
@@ -179,6 +179,61 @@ namespace Polhem.OAuth2.UnitTests
 
             string version = Assert.Single(versions);
             Assert.StartsWith("v", version, StringComparison.Ordinal);
+        }
+
+        [Theory]
+        [DisplayName("The device authorization endpoint is set for the providers that have one and empty for the others")]
+        [InlineData("Google", "https://oauth2.googleapis.com/device/code")]
+        [InlineData("Azure", "https://login.microsoftonline.com/common/oauth2/v2.0/devicecode")]
+        [InlineData("Auth0", "https://tenant.auth0.com/oauth/device/code")]
+        [InlineData("Okta", "https://dev-123456.okta.com/oauth2/default/v1/device/authorize")]
+        [InlineData("GitHub", "https://github.com/login/device/code")]
+        [InlineData("Facebook", "")]
+        [InlineData("LINE", "")]
+        [InlineData("OpenID Connect", "")]
+        public void DeviceAuthorizationEndpoint_Provider_HasDocumentedValue(string providerName, string expected)
+        {
+            Assert.Equal(expected, TestOptions.Create(providerName, "https://app.example.com/callback").DeviceAuthorizationEndpoint);
+        }
+
+        [Fact]
+        [DisplayName("The device authorization endpoint follows the tenant of Entra ID and the authorization server of Okta")]
+        public void DeviceAuthorizationEndpoint_TenantSettings_AreFollowed()
+        {
+            Assert.Equal(
+                "https://login.microsoftonline.com/contoso.onmicrosoft.com/oauth2/v2.0/devicecode",
+                new AzureOAuth2Options { Tenant = "contoso.onmicrosoft.com" }.DeviceAuthorizationEndpoint);
+            Assert.Equal(
+                "https://dev-123456.okta.com/oauth2/v1/device/authorize",
+                new OktaOAuth2Options { Domain = "dev-123456.okta.com", AuthorizationServerId = "" }.DeviceAuthorizationEndpoint);
+        }
+
+        [Theory]
+        [DisplayName("Every client refuses a device authorization endpoint that is set but is not an absolute https URI without a fragment")]
+        [InlineData("http://idp.example.com/device")]
+        [InlineData("/device")]
+        [InlineData("https://idp.example.com/device#x")]
+        [InlineData(" ")]
+        public void DeviceAuthorizationEndpoint_Invalid_IsRefused(string endpoint)
+        {
+            var options = TestOptions.CreateOAuth2("https://app.example.com/callback");
+            options.DeviceAuthorizationEndpoint = endpoint;
+
+            var exception = Assert.Throws<ArgumentException>(() => new OAuth2Client(options));
+
+            Assert.Contains(nameof(OAuth2OptionsBase.DeviceAuthorizationEndpoint), exception.Message, StringComparison.Ordinal);
+        }
+
+        [Theory]
+        [DisplayName("A client accepts options without a device authorization endpoint")]
+        [InlineData("")]
+        [InlineData(null)]
+        public void DeviceAuthorizationEndpoint_Missing_IsAccepted(string? endpoint)
+        {
+            var options = TestOptions.CreateOAuth2("https://app.example.com/callback");
+            options.DeviceAuthorizationEndpoint = endpoint!;
+
+            Assert.Equal("Example", new OAuth2Client(options).ProviderName);
         }
     }
 }

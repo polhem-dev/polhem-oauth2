@@ -1,1 +1,3 @@
 #nullable enable
+Polhem.OAuth2.OAuth2OptionsBase.DeviceAuthorizationEndpoint.get -> string!
+Polhem.OAuth2.OAuth2OptionsBase.DeviceAuthorizationEndpoint.set -> void

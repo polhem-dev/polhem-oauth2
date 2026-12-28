@@ -34,6 +34,8 @@ namespace Polhem.OAuth2
                 SharedHttpClient.UseEndpoint(options.TokenEndpoint);
                 if (!string.IsNullOrEmpty(options.UserInfoEndpoint))
                     SharedHttpClient.UseEndpoint(options.UserInfoEndpoint);
+                if (!string.IsNullOrEmpty(options.DeviceAuthorizationEndpoint))
+                    SharedHttpClient.UseEndpoint(options.DeviceAuthorizationEndpoint);
             }
         }
 
