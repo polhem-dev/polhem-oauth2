@@ -19,7 +19,7 @@ Applications still need one. A user unlinks an account, or deletes it, and Apple
 |----------|----------|
 | Google, Sign in with Apple, Okta | RFC 7009. Apple requires the signed client secret |
 | Auth0 | RFC 7009, for a refresh token only |
-| LINE | Its own parameters: `access_token` instead of `token`. The documentation does not mention a refresh token; an error message names `refresh_token` |
+| LINE | Its own parameters: `access_token` instead of `token`. It accepts `refresh_token` as well, which its documentation does not mention |
 | GitHub | A REST API with the client secret in HTTP Basic authentication |
 | Facebook | A Graph API request that removes the permissions of the user |
 | Microsoft Entra ID | None. An action of Microsoft Graph ends the refresh tokens of every application of the user |
@@ -63,7 +63,7 @@ The method has no result type (ADR-003): it completes or throws.
 |------|----------|
 | A status from 200 to 299 without an error code | Completes. RFC 7009 asks for 200 also when the token was already invalid |
 | A status from 200 to 299 or status 400, with the error code `invalid_token` | Completes, because the purpose is achieved. Google answers so for a token that is already invalid. With another status the code can come from a gateway that refused the request (RFC 6750) |
-| Another error code, also with a status from 200 to 299 | `OAuth2Exception`. RFC 7009 gives the body of a success no meaning, but the application must not report a token as revoked that may still be valid. `invalid_request` of LINE and `unauthorized_client` of GitLab can mean an invalid token or a wrong setting, so they are not taken for a success |
+| Another error code, also with a status from 200 to 299 | `OAuth2Exception`. RFC 7009 gives the body of a success no meaning, but the application must not report a token as revoked that may still be valid. `invalid_grant` and `invalid_request` of LINE and `unauthorized_client` of GitLab can mean an invalid token or a wrong setting, so they are not taken for a success |
 | No connection, a response that broke off or is too large, status 503, or an unsuccessful status without an error code | `HttpRequestException`. The token may still be valid. Status 503 counts whatever its body says (RFC 7009, section 2.2.1) |
 | A timeout or a cancellation | `OperationCanceledException`. The token may already be revoked |
 
@@ -90,6 +90,17 @@ The method has no result type (ADR-003): it completes or throws.
 - The fake provider of the tests revokes a refresh token in its Auth0, OpenID Connect and OAuth2 modes and with the parameters of
   LINE. The device tests check that the token no longer refreshes afterwards.
 - The browser tests revoke a token from another origin in Chromium, Firefox and WebKit.
-- **Not tested with a real provider yet:** every provider. Open in particular are whether LINE accepts a refresh token and whether revoking one kind
-  of token ends the other, whether the answers of Google and LINE can be read in a browser, whether GitLab accepts a client without a
-  secret, and Apple.
+- LINE was tested on 2026-12-28 with two sign-ins of one user, from .NET 10 on macOS, with `LoopbackOAuth2Client` and a client secret:
+
+  | Revoked | Result |
+  |---------|--------|
+  | The refresh token | Completed. The access token (401 from the profile endpoint) and the refresh token (`invalid_grant`) no longer worked, and the other sign-in did |
+  | The access token | Completed. The access token no longer worked, and the refresh token still returned a new one |
+  | The same refresh token again | `OAuth2Exception` with `invalid_grant` |
+  | The same access token again | Completed |
+  | A text that is not a token, as either kind | `OAuth2Exception` with `invalid_request` |
+
+  The endpoint sends `Access-Control-Allow-Origin: *`, also in the answer to a preflight request. No browser was used.
+- **Not tested with a real provider yet:** Google, Sign in with Apple, Auth0, Okta and every other provider. Open in particular are the
+  effect at Google on other clients of the project, whether its answer can be read in a browser, and whether GitLab accepts a client
+  without a secret.

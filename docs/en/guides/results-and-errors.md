@@ -56,7 +56,7 @@ happens to an access token sent there.
 | Provider | Support |
 |----------|---------|
 | [Google](../providers/google.md#revoke-a-token) | Both kinds, with the effect described above. In a browser, the answer may be [unreadable](../providers/google.md#revoke-a-token) |
-| [LINE](../providers/line.md#revoke-a-token) | An access token. LINE does not document a refresh token |
+| [LINE](../providers/line.md#revoke-a-token) | Both kinds. Revoking an access token leaves the refresh token valid |
 | [Auth0](../providers/auth0.md#revoke-a-token) | A refresh token only |
 | [Okta](../providers/okta.md#revoke-a-token) | Both kinds |
 | [Sign in with Apple](../providers/apple.md#revoke-a-token) | Both kinds, from the back end |

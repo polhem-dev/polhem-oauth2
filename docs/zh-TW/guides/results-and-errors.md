@@ -45,7 +45,7 @@ else
 | Provider | 支援情況 |
 |----------|----------|
 | [Google](../providers/google.md#撤銷-token) | 兩種都可以，影響如上所述。在瀏覽器裡可能[讀不到回應](../providers/google.md#撤銷-token) |
-| [LINE](../providers/line.md#撤銷-token) | access token；LINE 的文件沒有提到 refresh token |
+| [LINE](../providers/line.md#撤銷-token) | 兩種都可以；只撤銷 access token 時，refresh token 仍然有效 |
 | [Auth0](../providers/auth0.md#撤銷-token) | 只有 refresh token |
 | [Okta](../providers/okta.md#撤銷-token) | 兩種都可以 |
 | [Sign in with Apple](../providers/apple.md#撤銷-token) | 兩種都可以，要在後端進行 |

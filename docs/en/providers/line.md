@@ -48,11 +48,16 @@ callback URLs.
 `RevokeTokenAsync` revokes a token with the parameters of LINE, which differ from the standard. See
 [Revoke a token](../guides/results-and-errors.md#revoke-a-token).
 
-- LINE documents the revocation of an access token only. The library sends a refresh token as `refresh_token`, a parameter that LINE's
-  error message names and its documentation does not.
-- LINE answers `invalid_request` for a token that is already invalid, as it does for a wrong request, so that is an `OAuth2Exception`.
+- Revoke the refresh token: LINE then ends its access token as well. Its documentation describes an access token only, but it accepts
+  a refresh token, which the library sends as `refresh_token`.
+- Revoking an access token leaves its refresh token valid, so the application could still get a new one.
+- The tokens of another sign-in of the same user stay valid.
+- LINE answers `invalid_grant` for a refresh token that was already revoked, so that is an `OAuth2Exception`. An access token that was
+  already revoked completes.
 - A channel of the Web app type alone needs the client secret for this request as well.
-- This was not tested with a valid token yet ([ADR-015](../../adr/adr-015-token-revocation.md)).
+- LINE allows cross-origin requests to this endpoint. That was read from its response headers, not tried in a browser.
+
+This was tested on 2026-12-28 with a desktop client ([ADR-015](../../adr/adr-015-token-revocation.md)).
 
 ## In the browser
 

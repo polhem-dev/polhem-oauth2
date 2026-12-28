@@ -44,10 +44,15 @@
 
 `RevokeTokenAsync` 以 LINE 自己的參數撤銷 token，與標準不同。見[撤銷 token](../guides/results-and-errors.md#撤銷-token)。
 
-- LINE 的文件只說明撤銷 access token。refresh token 由函式庫以 `refresh_token` 參數送出，這個參數出現在 LINE 的錯誤訊息裡，文件沒有提到。
-- token 早已失效時，LINE 回應 `invalid_request`，與請求錯誤時相同，所以會是 `OAuth2Exception`。
+- 請撤銷 refresh token：LINE 會連帶讓它的 access token 失效。LINE 的文件只說明 access token，但它也接受 refresh token，函式庫以
+  `refresh_token` 參數送出。
+- 只撤銷 access token 時，refresh token 仍然有效，應用程式還能取得新的 access token。
+- 同一個使用者在另一次登入取得的 token 不受影響。
+- refresh token 早已撤銷時，LINE 回應 `invalid_grant`，所以會是 `OAuth2Exception`；access token 早已撤銷時則算完成。
 - 只有 Web app 類型的 channel，這個請求也需要 client secret。
-- 這尚未以有效的 token 實測（[ADR-015](../../adr/adr-015-token-revocation.zh-TW.md)）。
+- LINE 允許對這個端點的跨來源請求。這是從回應標頭得知，沒有在瀏覽器裡實際試過。
+
+以上於 2026-12-28 以桌面 client 實測（[ADR-015](../../adr/adr-015-token-revocation.zh-TW.md)）。
 
 ## 瀏覽器
 

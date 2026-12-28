@@ -18,7 +18,7 @@ RFC 7009 定義了這種端點，但各 provider 的做法不同：
 |----------|------|
 | Google、Sign in with Apple、Okta | RFC 7009。Apple 要求簽署的 client secret |
 | Auth0 | RFC 7009，只能撤銷 refresh token |
-| LINE | 自己的參數：以 `access_token` 取代 `token`。文件沒有提到 refresh token，錯誤訊息則列出 `refresh_token` |
+| LINE | 自己的參數：以 `access_token` 取代 `token`。也接受 `refresh_token`，但文件沒有提到 |
 | GitHub | REST API，以 HTTP Basic 驗證帶 client secret |
 | Facebook | 以 Graph API 請求移除使用者的權限 |
 | Microsoft Entra ID | 沒有。Microsoft Graph 的動作會讓該使用者在每個應用程式的 refresh token 失效 |
@@ -60,7 +60,7 @@ RFC 7009 定義了這種端點，但各 provider 的做法不同：
 |------|------|
 | 狀態碼 200 到 299，沒有錯誤代碼 | 完成。RFC 7009 規定 token 早已失效時也回 200 |
 | 狀態碼 200 到 299 或 400，且錯誤代碼是 `invalid_token` | 完成，因為目的已經達成。token 早已失效時 Google 會這樣回應。狀態碼不同時，這個代碼可能來自拒絕請求的閘道（RFC 6750） |
-| 其他錯誤代碼，包括狀態碼 200 到 299 時 | `OAuth2Exception`。RFC 7009 沒有賦予成功回應的內容任何意義，但 token 可能還有效時，不能讓應用程式以為已經撤銷。LINE 的 `invalid_request` 與 GitLab 的 `unauthorized_client` 可能是 token 失效，也可能是設定錯誤，所以不當作成功 |
+| 其他錯誤代碼，包括狀態碼 200 到 299 時 | `OAuth2Exception`。RFC 7009 沒有賦予成功回應的內容任何意義，但 token 可能還有效時，不能讓應用程式以為已經撤銷。LINE 的 `invalid_grant`、`invalid_request` 與 GitLab 的 `unauthorized_client` 可能是 token 失效，也可能是設定錯誤，所以不當作成功 |
 | 連不上、回應中途中斷或過大、狀態碼 503，或不成功且沒有錯誤代碼 | `HttpRequestException`，token 可能還有效。503 不論內容為何都算這一類（RFC 7009 第 2.2.1 節） |
 | 逾時或取消 | `OperationCanceledException`，token 可能已經撤銷 |
 
@@ -82,5 +82,16 @@ RFC 7009 定義了這種端點，但各 provider 的做法不同：
 - 單元測試涵蓋各種 provider 與 client 的請求、上表的每一列，以及例外不含 token。
 - 測試用的模擬 provider 在 Auth0、OpenID Connect 與 OAuth2 模式，以及以 LINE 的參數，都能撤銷 refresh token。裝置測試會確認 token 之後不能再刷新。
 - 瀏覽器測試在 Chromium、Firefox 與 WebKit 從另一個來源撤銷 token。
-- **尚未以真實 provider 測試：** 全部。其中尚待確認的是：LINE 是否接受 refresh token、撤銷其中一種 token 後另一種是否失效；在瀏覽器裡能否讀到 Google 與
-  LINE 的回應；GitLab 是否接受沒有 secret 的 client；以及 Apple。
+- LINE 於 2026-12-28 實測：同一個使用者登入兩次，在 macOS 的 .NET 10 上使用 `LoopbackOAuth2Client`，並設定 client secret：
+
+  | 撤銷的對象 | 結果 |
+  |------------|------|
+  | refresh token | 完成。access token（profile 端點回應 401）與 refresh token（`invalid_grant`）都不能再用，另一次登入不受影響 |
+  | access token | 完成。access token 不能再用，refresh token 仍能取得新的 access token |
+  | 再次撤銷同一個 refresh token | `OAuth2Exception`，代碼 `invalid_grant` |
+  | 再次撤銷同一個 access token | 完成 |
+  | 以任一種類送出不是 token 的文字 | `OAuth2Exception`，代碼 `invalid_request` |
+
+  端點會送出 `Access-Control-Allow-Origin: *`，預檢請求的回應也有。沒有使用瀏覽器測試。
+- **尚未以真實 provider 測試：** Google、Sign in with Apple、Auth0、Okta 與其他所有 provider。其中尚待確認的是：對 Google 專案裡其他 client 的影響、
+  在瀏覽器裡能否讀到 Google 的回應，以及 GitLab 是否接受沒有 secret 的 client。

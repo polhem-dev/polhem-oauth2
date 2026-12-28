@@ -31,7 +31,7 @@ namespace Polhem.OAuth2
         /// <inheritdoc/>
         /// <remarks>
         /// LINE refuses the standard <c>token</c> parameter. Its documentation names only <c>access_token</c>; that it takes
-        /// <c>refresh_token</c> as well is known from its error message (ADR-015).
+        /// <c>refresh_token</c> as well was tested (ADR-015).
         /// </remarks>
         protected override void AddRevokedToken(Dictionary<string, string> parameters, string token, TokenKind kind)
         {
