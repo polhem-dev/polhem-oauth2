@@ -553,6 +553,24 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Equal(["refresh-1"], test.Refresh.Sent);
         }
 
+        [Fact]
+        [DisplayName("After a failed write the old tokens in the store are not taken for newer ones when the clock was set back")]
+        public async Task GetAccessToken_FailedWriteClockSetBack_KeepsNewToken()
+        {
+            var test = new TokenSessionHarness();
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            test.Clock.Advance(TimeSpan.FromHours(-2));
+            test.Store.WriteFailure = new InvalidOperationException();
+            test.Refresh.Answer(TokenSessionHarness.Token(2)).Answer(TokenSessionHarness.Token(3));
+            Assert.Equal("access-2", await test.Session.ReplaceAccessTokenAsync("access-1"));
+            test.Store.WriteFailure = null;
+            test.Clock.Advance(s_expired);
+
+            Assert.Equal("access-3", await test.Session.GetAccessTokenAsync());
+
+            Assert.Equal(["refresh-1", "refresh-2"], test.Refresh.Sent);
+        }
+
         [Theory]
         [DisplayName("The text of a later version is never overwritten by a refresh, also when it changes the type of a field")]
         [InlineData("""{"version":2,"access_token":"a"}""", false)]

@@ -49,7 +49,11 @@ namespace Polhem.OAuth2
                 {
                     // Boundary: a store can throw anything. Without its answer the refresh token may be one that another process has
                     // used already, so it is not sent. One that never reached the store is safe to send.
-                    bool canGoOn = !IsStoreCurrent();
+                    bool canGoOn;
+                    lock (_gate)
+                    {
+                        canGoOn = !IsStoreCurrent();
+                    }
                     if (canGoOn || !start.IsExpired(_timeProvider.GetUtcNow()))
                         _onStoreError?.Invoke(ex);
                     if (!canGoOn)
@@ -103,9 +107,8 @@ namespace Polhem.OAuth2
             {
                 if (_generation != generation)
                     return TokenRenewal.Superseded(renewed);
-                wasStoreCurrent = _isStoreCurrent;
+                wasStoreCurrent = IsStoreCurrent();
                 _current = renewed;
-                _isStoreCurrent = false;
             }
             try
             {
@@ -159,14 +162,6 @@ namespace Polhem.OAuth2
             lock (_gate)
             {
                 return _generation == generation ? _current : null;
-            }
-        }
-
-        private bool IsStoreCurrent()
-        {
-            lock (_gate)
-            {
-                return _isStoreCurrent;
             }
         }
 

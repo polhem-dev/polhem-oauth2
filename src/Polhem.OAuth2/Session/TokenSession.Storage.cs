@@ -46,8 +46,7 @@ namespace Polhem.OAuth2
                         return;
                     _current = stored;
                     _isLoaded = true;
-                    _isStoreCurrent = stored is not null;
-                    _isSignInStored = _isStoreCurrent;
+                    _lastStored = stored;
                 }
             }
             finally
@@ -71,19 +70,20 @@ namespace Polhem.OAuth2
             {
                 lock (_gate)
                 {
-                    if (_generation != generation || !_isSignInStored)
+                    if (_generation != generation || _lastStored is null)
                         return StoreChange.None;
                 }
                 var stored = StoredToken.Deserialize(await _store.ReadAsync(CancellationToken.None).ConfigureAwait(false), out var kind);
                 lock (_gate)
                 {
-                    var change = TakeOver(generation, stored, kind, _isStoreCurrent);
-                    // After a failed write the store usually holds older tokens than the session.
-                    if (change == StoreChange.None && _generation == generation && stored is not null
-                        && (_isStoreCurrent || stored.ObtainedAt > _current!.ObtainedAt) && !stored.HasSameTokens(_current!))
+                    var change = TakeOver(generation, stored, kind, IsStoreCurrent());
+                    // After a failed write the store usually still holds the tokens from before it. Any others come from another process. The
+                    // times do not tell which are newer, because the clock can have been set back.
+                    if (change == StoreChange.None && _generation == generation && stored is not null && !stored.HasSameTokens(_lastStored!))
                     {
-                        _current = stored;
-                        _isStoreCurrent = true;
+                        if (!stored.HasSameTokens(_current!))
+                            _current = stored;
+                        _lastStored = _current;
                     }
                     return change;
                 }
@@ -114,9 +114,14 @@ namespace Polhem.OAuth2
                 return StoreChange.None;
 
             Reset(stored);
-            _isStoreCurrent = stored is not null;
-            _isSignInStored = _isStoreCurrent;
+            _lastStored = stored;
             return stored is null ? StoreChange.SignedOut : StoreChange.OtherSignIn;
+        }
+
+        // The caller holds `_gate`.
+        private bool IsStoreCurrent()
+        {
+            return _current is not null && ReferenceEquals(_lastStored, _current);
         }
 
         /// <summary>
@@ -148,11 +153,8 @@ namespace Polhem.OAuth2
                 await _store.WriteAsync(token.Serialize(), CancellationToken.None).ConfigureAwait(false);
                 lock (_gate)
                 {
-                    if (ReferenceEquals(_current, token))
-                    {
-                        _isStoreCurrent = true;
-                        _isSignInStored = true;
-                    }
+                    if (_generation == generation)
+                        _lastStored = token;
                 }
             }
             finally
@@ -171,7 +173,7 @@ namespace Polhem.OAuth2
         {
             lock (_gate)
             {
-                if (!_isSignInStored)
+                if (_lastStored is null)
                     return (StoreChange.None, null);
             }
             StoredToken? stored;

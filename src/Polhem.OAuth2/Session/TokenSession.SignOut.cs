@@ -90,7 +90,7 @@ namespace Polhem.OAuth2
                 token = _current;
                 renewal = _renewal;
                 // After a failed write the store holds older tokens than the session.
-                readsStore = !_isLoaded || _isStoreCurrent;
+                readsStore = !_isLoaded || IsStoreCurrent();
                 generation = Reset(token: null);
             }
 
