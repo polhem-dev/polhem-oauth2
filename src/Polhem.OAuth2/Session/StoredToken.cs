@@ -14,6 +14,7 @@ namespace Polhem.OAuth2
 
         private StoredToken(StoredTokenContent content)
         {
+            SignInId = content.SignInId!;
             AccessToken = content.AccessToken!;
             TokenType = content.TokenType;
             ObtainedAt = content.ObtainedAt;
@@ -21,6 +22,12 @@ namespace Polhem.OAuth2
             RefreshToken = string.IsNullOrEmpty(content.RefreshToken) ? null : content.RefreshToken;
             Scope = content.Scope;
         }
+
+        /// <summary>
+        /// Gets the random identifier of the sign-in that the tokens come from. Refreshed tokens keep it, so it tells new tokens of the same
+        /// user from those of a new sign-in, which can be another user.
+        /// </summary>
+        public string SignInId { get; }
 
         public string AccessToken { get; }
 
@@ -50,6 +57,7 @@ namespace Polhem.OAuth2
         {
             return new StoredToken(new StoredTokenContent
             {
+                SignInId = previous?.SignInId ?? Guid.NewGuid().ToString("N"),
                 AccessToken = response.AccessToken,
                 TokenType = response.TokenType,
                 ObtainedAt = obtainedAt,
@@ -74,12 +82,13 @@ namespace Polhem.OAuth2
             {
                 content = JsonSerializer.Deserialize(text!, StoredTokenJsonContext.Default.StoredTokenContent);
             }
-            catch (JsonException)
+            catch (Exception ex) when (ex is JsonException or ArgumentException)
             {
+                // `ArgumentException` is the answer to text that is not valid UTF-16.
                 // The text is damaged, or something else wrote it. The user signs in again, which replaces it.
                 return null;
             }
-            return content is { Version: CurrentVersion } && !string.IsNullOrEmpty(content.AccessToken) ? new StoredToken(content) : null;
+            return content is { Version: CurrentVersion, SignInId.Length: > 0, AccessToken.Length: > 0 } ? new StoredToken(content) : null;
         }
 
         /// <summary>
@@ -91,6 +100,7 @@ namespace Polhem.OAuth2
             var content = new StoredTokenContent
             {
                 Version = CurrentVersion,
+                SignInId = SignInId,
                 AccessToken = AccessToken,
                 TokenType = TokenType,
                 ObtainedAt = ObtainedAt,
@@ -121,6 +131,15 @@ namespace Polhem.OAuth2
                 return false;
             var halfLifetime = TimeSpan.FromTicks(Math.Max(0, (expiresAt - ObtainedAt).Ticks / 2));
             return expiresAt - now <= (margin < halfLifetime ? margin : halfLifetime);
+        }
+
+        /// <summary>
+        /// Gets a value indicating whether another instance comes from the same sign-in.
+        /// </summary>
+        /// <param name="other">The other instance, or null.</param>
+        public bool HasSameSignIn(StoredToken? other)
+        {
+            return string.Equals(SignInId, other?.SignInId, StringComparison.Ordinal);
         }
 
         /// <summary>

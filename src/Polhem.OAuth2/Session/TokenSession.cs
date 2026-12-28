@@ -97,7 +97,7 @@ namespace Polhem.OAuth2
 
         /// <summary>
         /// Occurs after <see cref="StartAsync"/>, <see cref="SignOutAsync"/> and <see cref="RevokeAndSignOutAsync"/> changed who is signed
-        /// in, and when the session finds that the sign-in has ended.
+        /// in, and when the session finds that the sign-in has ended or that another process with the same store has signed in again.
         /// </summary>
         /// <remarks>
         /// It does not occur when the tokens are refreshed. The handlers can run on any thread, so an application with a user interface
@@ -131,7 +131,7 @@ namespace Polhem.OAuth2
             }
             try
             {
-                await WaitForStoreAsync(WriteCurrentAsync(generation), cancellationToken).ConfigureAwait(false);
+                await WaitForStoreAsync(WriteCurrentAsync(generation, expectSameSignIn: false), cancellationToken).ConfigureAwait(false);
             }
             finally
             {
@@ -188,7 +188,7 @@ namespace Polhem.OAuth2
         /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled, or the refresh timed out.</exception>
         public async Task<string> GetAccessTokenAsync(CancellationToken cancellationToken = default)
         {
-            return (await GetAccessTokenCoreAsync(rejected: null, isRetry: false, cancellationToken).ConfigureAwait(false))!;
+            return (await GetTokenAsync(cancellationToken).ConfigureAwait(false)).AccessToken;
         }
 
         /// <summary>
@@ -202,7 +202,8 @@ namespace Polhem.OAuth2
         /// </returns>
         /// <remarks>
         /// The failures are those of <see cref="GetAccessTokenAsync"/>, but the refused token is not returned after a
-        /// failed refresh. Send the request again only once: an API can answer 401 for other reasons than the age of the token.
+        /// failed refresh. Send the request again only once: an API can answer 401 for other reasons than the age of the token. When somebody
+        /// has signed in since the request, the token is that of the new user, so do not send a request of the earlier one again.
         /// </remarks>
         /// <exception cref="ArgumentNullException"><paramref name="rejectedAccessToken"/> is null.</exception>
         /// <exception cref="ArgumentException"><paramref name="rejectedAccessToken"/> is empty.</exception>
@@ -217,24 +218,35 @@ namespace Polhem.OAuth2
             if (rejectedAccessToken.Length == 0)
                 throw new ArgumentException("The access token cannot be empty.", nameof(rejectedAccessToken));
 
-            return (await GetAccessTokenCoreAsync(rejectedAccessToken, isRetry: false, cancellationToken).ConfigureAwait(false))!;
+            return (await GetTokenCoreAsync(rejectedAccessToken, signInId: null, cancellationToken).ConfigureAwait(false))!.AccessToken;
         }
 
         /// <summary>
-        /// Gets the access token to repeat a request with after an API refused one, for <see cref="TokenSessionHandler"/>.
+        /// Gets the tokens to send with a request, for <see cref="TokenSessionHandler"/>.
         /// </summary>
-        /// <param name="rejectedAccessToken">The access token that the API refused.</param>
         /// <param name="cancellationToken">Ends the wait.</param>
-        /// <returns>
-        /// The access token, or null when a refresh is not possible or would not help, because the refused token was issued less than a
-        /// minute ago.
-        /// </returns>
-        internal Task<string?> GetAccessTokenForRetryAsync(string rejectedAccessToken, CancellationToken cancellationToken)
+        /// <returns>The tokens.</returns>
+        internal async Task<StoredToken> GetTokenAsync(CancellationToken cancellationToken)
         {
-            return GetAccessTokenCoreAsync(rejectedAccessToken, isRetry: true, cancellationToken);
+            return (await GetTokenCoreAsync(rejected: null, signInId: null, cancellationToken).ConfigureAwait(false))!;
         }
 
-        private async Task<string?> GetAccessTokenCoreAsync(string? rejected, bool isRetry, CancellationToken cancellationToken)
+        /// <summary>
+        /// Gets the tokens to repeat a request with after an API refused some, for <see cref="TokenSessionHandler"/>.
+        /// </summary>
+        /// <param name="rejected">The tokens that the request was sent with.</param>
+        /// <param name="cancellationToken">Ends the wait.</param>
+        /// <returns>
+        /// The tokens, or null when a refresh is not possible or would not help, because the refused token was issued less than a
+        /// minute ago, or when somebody has signed in since: the request belongs to the earlier user.
+        /// </returns>
+        internal Task<StoredToken?> GetTokenForRetryAsync(StoredToken rejected, CancellationToken cancellationToken)
+        {
+            return GetTokenCoreAsync(rejected.AccessToken, rejected.SignInId, cancellationToken);
+        }
+
+        // `signInId` is set to repeat a request, which only the sign-in that it was sent for may do.
+        private async Task<StoredToken?> GetTokenCoreAsync(string? rejected, string? signInId, CancellationToken cancellationToken)
         {
             while (true)
             {
@@ -247,20 +259,8 @@ namespace Polhem.OAuth2
                 {
                     if (_current is not { } token)
                         throw new SignInRequiredException("Nobody is signed in.");
-                    var now = _timeProvider.GetUtcNow();
-                    if (!IsRejected(token, rejected))
-                    {
-                        if (IsUsable(token, now) || (IsPaused(now) && !token.IsExpired(now)))
-                            return token.AccessToken;
-                    }
-                    else if (isRetry && !CanRetry(token, now))
-                    {
-                        return null;
-                    }
-                    else if (token.RefreshToken is null && !token.IsExpired(now))
-                    {
-                        throw new SignInRequiredException("The access token was refused, and there is no refresh token to obtain another one.");
-                    }
+                    if (!NeedsRenewal(token, rejected, signInId, out bool isAnswer))
+                        return isAnswer ? token : null;
 
                     generation = _generation;
                     renewal = _renewal ??= Task.Run(() => RunRenewalAsync(generation, token), CancellationToken.None);
@@ -270,7 +270,7 @@ namespace Polhem.OAuth2
                 if (result.IsSuperseded)
                     continue;
                 if (result.Token is { } renewed)
-                    return renewed.AccessToken;
+                    return signInId is not null && IsRejected(renewed, rejected) ? null : renewed;
 
                 lock (_gate)
                 {
@@ -279,11 +279,37 @@ namespace Polhem.OAuth2
                     if (generation == _generation && result.IsTemporary && _current is { } token
                         && !token.IsExpired(_timeProvider.GetUtcNow()) && !IsRejected(token, rejected))
                     {
-                        return token.AccessToken;
+                        return token;
                     }
                 }
                 ExceptionDispatchInfo.Capture(result.Failure!).Throw();
             }
+        }
+
+        /// <summary>
+        /// Decides whether a caller has to wait for a refresh. The caller holds <see cref="_gate"/>.
+        /// </summary>
+        /// <param name="token">The current tokens.</param>
+        /// <param name="rejected">The access token that an API refused, or null.</param>
+        /// <param name="signInId">The sign-in that a repeated request belongs to, or null when no request is repeated.</param>
+        /// <param name="isAnswer">Without a refresh: true to use the current tokens, false when the request must not be repeated.</param>
+        private bool NeedsRenewal(StoredToken token, string? rejected, string? signInId, out bool isAnswer)
+        {
+            isAnswer = false;
+            if (signInId is not null && !string.Equals(token.SignInId, signInId, StringComparison.Ordinal))
+                return false;
+
+            var now = _timeProvider.GetUtcNow();
+            if (!IsRejected(token, rejected))
+            {
+                isAnswer = IsUsable(token, now) || (IsPaused(now) && !token.IsExpired(now));
+                return !isAnswer;
+            }
+            if (signInId is not null)
+                return CanRetry(token, now);
+            if (token.RefreshToken is null && !token.IsExpired(now))
+                throw new SignInRequiredException("The access token was refused, and there is no refresh token to obtain another one.");
+            return true;
         }
 
         private static bool IsRejected(StoredToken token, string? rejected)

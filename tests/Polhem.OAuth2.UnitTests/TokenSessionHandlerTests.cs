@@ -175,6 +175,60 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Equal(2, handler.Requests.Count);
         }
 
+        [Fact]
+        [DisplayName("A request of one user is not repeated with the token of the next")]
+        public async Task Send_OtherUserSignsInMeanwhile_IsNotRepeated()
+        {
+            var (test, handler, client) = await StartAsync();
+            Task? signIn = null;
+            handler.Respond(HttpStatusCode.Unauthorized, "first", () => signIn = test.Session.StartAsync(TokenSessionHarness.Token(7)));
+
+            using var response = await client.PostAsync(Api, new StringContent("note of the first user"));
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Single(handler.Requests);
+            await signIn!;
+            Assert.Equal("access-7", await test.Session.GetAccessTokenAsync());
+        }
+
+        [Fact]
+        [DisplayName("Parallel requests that are refused share one refresh, also when the clock was set back")]
+        public async Task Send_ManyUnauthorized_RefreshOnce()
+        {
+            var (test, handler, client) = await StartAsync();
+            test.Clock.Advance(TimeSpan.FromHours(-1));
+            var refresh = test.Refresh.Hold();
+            for (int i = 0; i < 3; i++)
+                handler.Respond(HttpStatusCode.Unauthorized, "refused");
+            for (int i = 0; i < 3; i++)
+                handler.Respond(HttpStatusCode.OK, "accepted");
+
+            var calls = Enumerable.Range(0, 3).Select(_ => client.GetAsync(Api)).ToArray();
+            await test.Refresh.Started.WithTimeout();
+            refresh.SetResult(TokenSessionHarness.Token(2));
+
+            foreach (var response in await Task.WhenAll(calls).WithTimeout())
+            {
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+                response.Dispose();
+            }
+            Assert.Equal(["refresh-1"], test.Refresh.Sent);
+        }
+
+        [Fact]
+        [DisplayName("When a refresh brings the refused token again, the request is not repeated")]
+        public async Task Send_RefreshReturnsSameToken_Returns401()
+        {
+            var (test, handler, client) = await StartAsync();
+            test.Refresh.Answer(TokenSessionHarness.Token(1));
+            handler.Respond(HttpStatusCode.Unauthorized, "first");
+
+            using var response = await client.GetAsync(Api);
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Single(handler.Requests);
+        }
+
         [Theory]
         [DisplayName("A 401 to a request that the inner handler redirected is returned without a refresh")]
         [InlineData("https://evil.example/", false)]

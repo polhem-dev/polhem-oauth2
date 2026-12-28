@@ -40,10 +40,10 @@ namespace Polhem.OAuth2
             string? refusedToken = null;
             for (int refreshes = 0; ; refreshes++)
             {
-                bool isKept;
+                StoreChange change;
                 try
                 {
-                    isKept = await ReadStoreAgainAsync(generation).ConfigureAwait(false);
+                    change = await ReadStoreAgainAsync(generation).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
@@ -53,13 +53,8 @@ namespace Polhem.OAuth2
                         _onStoreError?.Invoke(ex);
                     return TokenRenewal.Failed(ex, isTemporary: true);
                 }
-                if (!isKept)
-                {
-                    RaiseChanged();
-                    return TokenRenewal.Failed(
-                        new SignInRequiredException("The token store no longer holds tokens that can be read, so another process has signed out."),
-                        isTemporary: false);
-                }
+                if (change != StoreChange.None)
+                    return Follow(change);
 
                 if (GetCurrent(generation) is not { } token)
                     return TokenRenewal.Superseded(token: null);
@@ -100,16 +95,20 @@ namespace Polhem.OAuth2
         // invalidated the old refresh token, so no step may lose the new one.
         private async Task<TokenRenewal> KeepAsync(int generation, StoredToken renewed)
         {
+            bool wasStoreCurrent;
             lock (_gate)
             {
                 if (_generation != generation)
                     return TokenRenewal.Superseded(renewed);
+                wasStoreCurrent = _isStoreCurrent;
                 _current = renewed;
                 _isStoreCurrent = false;
             }
             try
             {
-                await WriteCurrentAsync(generation).ConfigureAwait(false);
+                var change = await WriteCurrentAsync(generation, expectSameSignIn: wasStoreCurrent).ConfigureAwait(false);
+                if (change != StoreChange.None)
+                    return Follow(change);
             }
             catch (Exception ex)
             {
@@ -117,6 +116,17 @@ namespace Polhem.OAuth2
                 _onStoreError?.Invoke(ex);
             }
             return GetCurrent(generation) is null ? TokenRenewal.Superseded(renewed) : TokenRenewal.Succeeded(renewed);
+        }
+
+        // The session already holds what the other process left. The callers of a refresh ask again after a new sign-in.
+        private TokenRenewal Follow(StoreChange change)
+        {
+            RaiseChanged();
+            return change == StoreChange.OtherSignIn
+                ? TokenRenewal.Superseded(token: null)
+                : TokenRenewal.Failed(
+                    new SignInRequiredException("The token store no longer holds tokens that can be read, so another process has signed out."),
+                    isTemporary: false);
         }
 
         private async Task<TokenRenewal> EndAsync(int generation, string message, OAuth2Exception? refusal)

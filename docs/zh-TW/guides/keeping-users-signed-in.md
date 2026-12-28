@@ -51,7 +51,7 @@ catch (Exception ex) when (ex is HttpRequestException or OperationCanceledExcept
 - 其他失敗都會保留 token。舊的 access token 還有效時，session 會回傳它，不擲出例外。
 - `invalid_grant` 與 GitHub 的 `bad_refresh_token` 代表登入已失效。provider 使用其他代碼時，請設定
   `TokenSessionOptions.IsSignInRequired`，例如 `ex => ex.Error == "expired_session"`。
-- `Changed` 可能在任何執行緒觸發，更新畫面前要先切回 UI 執行緒。
+- 有人登入或登出（包括共用 store 的其他行程），以及登入失效時，都會觸發 `Changed`。它可能在任何執行緒觸發，更新畫面前要先切回 UI 執行緒。
 
 ## 保存 token
 
@@ -105,6 +105,8 @@ internal sealed class ProtectedFileTokenStore(string path) : ITokenStore
     public Task DeleteAsync(CancellationToken cancellationToken)
     {
         File.Delete(path);
+        // A write that could not replace the file leaves this one, which has tokens too.
+        File.Delete(path + ".tmp");
         return Task.CompletedTask;
     }
 }
@@ -122,7 +124,8 @@ internal sealed class ProtectedFileTokenStore(string path) : ITokenStore
 - **每個 client 使用自己的存放位置。** 兩個 client 共用時，會把其中一個 provider 的 refresh token 送給另一個。
 - 沒有內容時回傳 null，真正的失敗就讓例外擲出。讀取時的例外會傳給 session 的呼叫端，下次呼叫會再讀一次。
 - store 沒有存成更新後的 token 時，session 會繼續使用新的 token，並把例外交給 `TokenSessionOptions.OnStoreError`。重新啟動後，
-  使用者可能要再登入一次。
+  使用者可能要再登入一次。這個函式不可以停下來等 session 的方法完成。
+- 每個操作最後都必須完成或失敗，因為下一個操作與下一次更新都會等它。
 - 金鑰儲存區可能跳出對話框徵求使用者同意。它的 API 若會阻塞，請用 `Task.Run` 執行，不要放在 UI 執行緒。
 - `StartAsync` 與 `SignOutAsync` 會先變更 session，再擲出 store 的例外。`SignOutAsync` 擲出例外時，store 裡可能還有 token。
 
@@ -154,12 +157,15 @@ string user = await http.GetStringAsync("https://api.github.com/user");
 - 第二次仍是 401 時會回傳給你，使用者維持登入。沒有 refresh token，或 token 取得還不到 1 分鐘時，401 也直接回傳。
 - 本文是 stream 的請求不會再送，因為 stream 已經讀過了。token 仍會更新，你會收到那個 401，可以自行重送。
   文字、表單、byte 陣列、JSON，以及由它們組成的 multipart 都會再送。
-- 下層的 handler 跟隨重新導向時，token 不會跟著送出，請求也不會再送。
+- 下層的 handler 跟隨重新導向時，token 不會跟著送出，請求也不會再送。你自己的 handler 若會更改位址、方法或內容，放在下層時看起來也一樣，
+  所以請放在這個 handler 的上層。
+- 請求送出後換了別人登入時，也不會再送。
 - `GetAccessTokenAsync` 的例外會從請求擲出，包括 `SignInRequiredException`。
 - 同步的 `HttpClient.Send` 會擲出 `NotSupportedException`。
 - 不要把這個 `HttpClient` 交給負責登入的 client 使用。
 
 不使用 handler 時，把被 API 以 401 拒絕的 token 傳給 `ReplaceAccessTokenAsync`，再以結果重送一次請求。
+如果送出請求後觸發過 `Changed`，就不要重送，因為 token 可能已經是另一位使用者的。
 
 ## 登出
 
@@ -171,9 +177,11 @@ string user = await http.GetStringAsync("https://api.github.com/user");
 
 ## 多個行程
 
-使用同一個 store 的兩個行程共用同一次登入。session 每次更新前都會重讀 store，採用另一個行程寫入的內容，也會發現對方已登出。
+使用同一個 store 的兩個行程共用同一次登入。session 在每次更新前，以及寫入結果前，都會重讀 store，採用另一個行程寫入的內容；
+對方登出或重新登入時會觸發 `Changed`。在下一次更新之前，它不會發現這些變化。
 
-**但這無法涵蓋在同一刻發生的兩次更新。** 這時 GitHub 會拒絕較晚的那次，Auth0 則可能讓整個登入失效。請只允許一個行程執行、
+**但這無法涵蓋兩個行程在同一刻的動作。** 兩邊同時更新時，GitHub 會拒絕較晚的那次，Auth0 則可能讓整個登入失效。
+一邊登出、另一邊正在寫入時，token 可能留在 store 裡。請只允許一個行程執行、
 在可能更新的呼叫外加上跨行程的鎖，或讓每個行程各自登入並使用自己的 store。
 
 ## 在瀏覽器裡
@@ -184,6 +192,8 @@ string user = await http.GetStringAsync("https://api.github.com/user");
 - Google 不發 refresh token 給瀏覽器。session 會一直回傳 access token 到它過期為止，之後擲出 `SignInRequiredException`，
   這時請使用者再點擊一次。
 - API 必須允許你的來源送出 `Authorization` 標頭（CORS）。
+- 在瀏覽器裡，.NET 不會讓 handler 知道請求被重新導向過，所以重新導向後收到 401 的請求仍會對原本的位址再送一次。
+  瀏覽器不會把 token 帶到另一個來源。
 
 ## 網頁應用程式
 

@@ -34,7 +34,10 @@ namespace Polhem.OAuth2
         /// session keeps working, but after a restart the user may have to sign in again. An exception that a method of the session
         /// throws is not reported here.
         /// </para>
-        /// <para>The function can run on any thread. It must not throw.</para>
+        /// <para>
+        /// The function can run on any thread. It must not throw, and it must not block until a method of the session completes: that
+        /// method may wait for the function.
+        /// </para>
         /// </remarks>
         public Action<Exception>? OnStoreError { get; set; }
 

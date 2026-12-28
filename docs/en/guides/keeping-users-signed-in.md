@@ -54,7 +54,8 @@ catch (Exception ex) when (ex is HttpRequestException or OperationCanceledExcept
 - After any other failure the tokens stay. While the old access token is still valid, the session returns that one instead of throwing.
 - `invalid_grant`, and `bad_refresh_token` of GitHub, end a sign-in. For a provider with another code, set
   `TokenSessionOptions.IsSignInRequired`, for example to `ex => ex.Error == "expired_session"`.
-- `Changed` can occur on any thread. Go to the UI thread before you change the user interface.
+- `Changed` occurs when somebody signs in or out, also in another process that shares the store, and when the sign-in has ended. It can occur
+  on any thread. Go to the UI thread before you change the user interface.
 
 ## Storing the tokens
 
@@ -109,6 +110,8 @@ internal sealed class ProtectedFileTokenStore(string path) : ITokenStore
     public Task DeleteAsync(CancellationToken cancellationToken)
     {
         File.Delete(path);
+        // A write that could not replace the file leaves this one, which has tokens too.
+        File.Delete(path + ".tmp");
         return Task.CompletedTask;
     }
 }
@@ -127,7 +130,9 @@ internal sealed class ProtectedFileTokenStore(string path) : ITokenStore
 - Return null when there is nothing, and let real failures throw. An exception while reading reaches the caller of the session, and the next
   call reads again.
 - When the store fails to write refreshed tokens, the session goes on with the new ones and gives the exception to
-  `TokenSessionOptions.OnStoreError`. After a restart the user may have to sign in again.
+  `TokenSessionOptions.OnStoreError`. After a restart the user may have to sign in again. That function must not block until a method of the
+  session completes.
+- Every operation has to complete or fail in the end. The next one waits for it, and so does the next refresh.
 - A key store can ask the user for permission in a dialog. If its API blocks, run it with `Task.Run`, not on the UI thread.
 - `StartAsync` and `SignOutAsync` throw the exceptions of the store after they changed the session. When `SignOutAsync` throws, the store may
   still have the tokens.
@@ -161,12 +166,15 @@ string user = await http.GetStringAsync("https://api.github.com/user");
   minute old.
 - A request with a stream as its body is not repeated, because the stream has been read. The token is refreshed, and you get the 401 and
   can send the request again. Texts, forms, byte arrays, JSON, and multipart bodies made of these are repeated.
-- When the handler below follows a redirect, the token does not go along, and the request is not repeated.
+- When the handler below follows a redirect, the token does not go along, and the request is not repeated. A handler of your own below this
+  one that changes the address, the method or the content looks the same, so put it above this one.
+- A request is not repeated either when somebody else has signed in since it was sent.
 - The exceptions of `GetAccessTokenAsync` come out of the request, `SignInRequiredException` among them.
 - The synchronous `HttpClient.Send` throws `NotSupportedException`.
 - Do not use this `HttpClient` for the client that signs in.
 
-Without the handler, pass a token that an API refused with 401 to `ReplaceAccessTokenAsync`, and repeat the request once with the result.
+Without the handler, pass a token that an API refused with 401 to `ReplaceAccessTokenAsync`, and repeat the request once with the result. When
+`Changed` has occurred since the request, do not repeat it: the token may be that of another user.
 
 ## Signing out
 
@@ -179,10 +187,12 @@ Without the handler, pass a token that an API refused with 401 to `ReplaceAccess
 
 ## Several processes
 
-Two processes that use the same store share one sign-in. Before each refresh a session reads the store again and takes over what the
-other one has written, and it notices when the other one signed out.
+Two processes that use the same store share one sign-in. Before each refresh, and before it writes the result, a session reads the store again.
+It takes over what the other one has written, and raises `Changed` when the other one signed out or signed in again. Until its next refresh it
+does not notice.
 
-**That does not cover two refreshes at the same moment.** GitHub then refuses the later one, and Auth0 can end the whole sign-in. Let only one
+**That does not cover two processes that act at the same moment.** When both refresh, GitHub refuses the later one, and Auth0 can end the whole
+sign-in. When one signs out while the other writes, the tokens can stay in the store. Let only one
 process run, take a lock across processes around the calls that can refresh, or sign in once for each process with a store of its own.
 
 ## In the browser
@@ -193,6 +203,8 @@ process run, take a lock across processes around the calls that can refresh, or 
 - Google issues no refresh token to a browser. The session returns the access token until it expires and then throws
   `SignInRequiredException`; ask the user to click again.
 - The API must allow the `Authorization` header from your origin (CORS).
+- .NET in the browser does not tell the handler about a redirect. A redirected request that ends with a 401 is therefore repeated, at its own
+  address. The browser does not pass the token on to another origin.
 
 ## Web applications
 

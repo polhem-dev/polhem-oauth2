@@ -29,8 +29,12 @@ namespace OAuthDesktop
 
         public Task DeleteAsync(CancellationToken cancellationToken)
         {
-            if (File.Exists(path))
+            if (Directory.Exists(Path.GetDirectoryName(path)))
+            {
                 File.Delete(path);
+                // A write that could not replace the file leaves this one, which has tokens too.
+                File.Delete(path + ".tmp");
+            }
             return Task.CompletedTask;
         }
     }

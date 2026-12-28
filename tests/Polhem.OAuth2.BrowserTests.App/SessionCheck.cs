@@ -23,6 +23,8 @@ namespace Polhem.OAuth2.BrowserTests.App
             await client.RevokeTokenAsync(await session.GetAccessTokenAsync(), TokenKind.AccessToken);
             string second = await PostAsync(http, api, "second");
             string redirected = await FollowAsync(http, provider, string.Empty);
+            // Without this the token would be too new to be refreshed after a 401, whether the redirect is noticed or not.
+            clock.Offset += TimeSpan.FromMinutes(10);
             string refused = await FollowAsync(http, provider, "401");
             await session.RevokeAndSignOutAsync();
             string end = await session.IsSignedInAsync() ? "still signed in" : "signed out";
@@ -35,14 +37,14 @@ namespace Polhem.OAuth2.BrowserTests.App
             return response.IsSuccessStatusCode ? await response.Content.ReadAsStringAsync() : response.StatusCode.ToString();
         }
 
-        // Reports the status and what the other host received. It gets a request for each attempt, and "none" must be all it says.
+        // Reports the status and what the other host received: one "none" for each request without a token.
         private static async Task<string> FollowAsync(HttpClient http, Uri provider, string status)
         {
             string id = Guid.NewGuid().ToString("N");
             using var response = await http.GetAsync(new Uri(provider, $"{FakeProviderValues.SessionPath}/redirect?id={id}&status={status}"));
             using var plain = new HttpClient();
             string received = await plain.GetStringAsync(new Uri(provider, $"{FakeProviderValues.SessionPath}/received?id={id}"));
-            return $"redirect {response.StatusCode} {string.Join(' ', received.Split(' ').Distinct())}";
+            return $"redirect {response.StatusCode} {received}";
         }
 
         private sealed class ShiftedClock : TimeProvider

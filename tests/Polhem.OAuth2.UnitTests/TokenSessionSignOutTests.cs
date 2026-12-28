@@ -281,7 +281,7 @@ namespace Polhem.OAuth2.UnitTests
         {
             var test = Create();
             await test.Session.StartAsync(TokenSessionHarness.Token(1));
-            await test.Another().Session.StartAsync(TokenSessionHarness.Token(2));
+            await test.RefreshElsewhereAsync(2);
 
             await test.Session.RevokeAndSignOutAsync();
 
@@ -332,6 +332,133 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Same(failure, Assert.Single(test.StoreErrors));
         }
 
+        [Fact]
+        [DisplayName("Somebody who signs in while the earlier user is revoked stays signed in, and only the earlier token is revoked")]
+        public async Task Revoke_OtherUserSignsInMeanwhile_KeepsNewSignIn()
+        {
+            var test = Create();
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            test.Store.ReadGate = gate.Task;
+
+            var revocation = test.Session.RevokeAndSignOutAsync();
+            var signIn = test.Session.StartAsync(TokenSessionHarness.Token(2));
+            gate.SetResult(true);
+            await signIn.WithTimeout();
+            await revocation.WithTimeout();
+
+            Assert.Equal(["RefreshToken refresh-1"], _revoked);
+            Assert.Equal("access-2", await test.Session.GetAccessTokenAsync());
+            Assert.Equal("access-2", await test.Another().Session.GetAccessTokenAsync());
+        }
+
+        [Fact]
+        [DisplayName("The tokens of a user who signed in in another process are not revoked")]
+        public async Task Revoke_OtherProcessSignedInAgain_RevokesOwnToken()
+        {
+            var test = Create();
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            await test.Another().Session.StartAsync(TokenSessionHarness.Token(2));
+
+            await test.Session.RevokeAndSignOutAsync();
+
+            Assert.Equal(["RefreshToken refresh-1"], _revoked);
+        }
+
+        [Fact]
+        [DisplayName("Revoking while a refresh reads the store finds the token that another process obtained")]
+        public async Task Revoke_WhileRefreshReadsStore_RevokesLatestToken()
+        {
+            var test = Create();
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            await test.RefreshElsewhereAsync(2);
+            test.Clock.Advance(s_expired);
+            var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            test.Store.ReadGate = gate.Task;
+            int reads = test.Store.Reads;
+            var call = test.Session.GetAccessTokenAsync();
+            while (test.Store.Reads == reads)
+                await Task.Delay(5);
+
+            var revocation = test.Session.RevokeAndSignOutAsync();
+            gate.SetResult(true);
+            await revocation.WithTimeout();
+
+            await Assert.ThrowsAsync<SignInRequiredException>(() => call.WithTimeout());
+            Assert.Equal(["RefreshToken refresh-2"], _revoked);
+            Assert.Null(test.Store.Value);
+        }
+
+        [Fact]
+        [DisplayName("A store that hangs does not keep the user signed in, and the caller can stop waiting")]
+        public async Task Revoke_StoreHangs_IsSignedOutAndCancelable()
+        {
+            var test = Create();
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            test.Store.ReadGate = gate.Task;
+            test.Store.DeleteFailure = new InvalidOperationException();
+            using var cancellation = new CancellationTokenSource();
+
+            var revocation = test.Session.RevokeAndSignOutAsync(cancellation.Token);
+            Assert.False(await test.Session.IsSignedInAsync().WithTimeout());
+            cancellation.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => revocation.WithTimeout());
+
+            Assert.Empty(_revoked);
+            Assert.Equal(2, test.Changes);
+            gate.SetResult(true);
+            for (int i = 0; i < 200 && test.StoreErrors.Count == 0; i++)
+                await Task.Delay(10);
+            Assert.Same(test.Store.DeleteFailure, Assert.Single(test.StoreErrors));
+        }
+
+        [Fact]
+        [DisplayName("Callbacks that throw do not keep the tokens from being deleted and revoked")]
+        public async Task Revoke_CallbacksThrow_DeletesAndRevokes()
+        {
+            var callback = new InvalidOperationException("callback");
+            var handler = new InvalidOperationException("handler");
+            var test = new TokenSessionHarness(configure: options =>
+            {
+                options.Revoke = (token, _, _) =>
+                {
+                    _revoked.Add(token);
+                    return Task.CompletedTask;
+                };
+                options.OnStoreError = _ => throw callback;
+            });
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            test.Store.ReadFailure = new InvalidOperationException("read");
+            test.Session.Changed += (_, _) => throw handler;
+
+            var exception = await Assert.ThrowsAsync<AggregateException>(() => test.Session.RevokeAndSignOutAsync());
+
+            Assert.Equal([callback, handler], exception.InnerExceptions);
+            Assert.Equal(["refresh-1"], _revoked);
+            Assert.Null(test.Store.Value);
+        }
+
+        [Fact]
+        [DisplayName("A store that fails at the moment of the cancellation is still reported")]
+        public async Task SignOut_FailureRacesWithCancellation_IsNeverLost()
+        {
+            for (int i = 0; i < 200; i++)
+            {
+                var gate = new TaskCompletionSource<bool>();
+                var reported = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+                var session = new TokenSession(
+                    (_, _) => throw new InvalidOperationException(), new DeletingStore(gate.Task), new TokenSessionOptions { OnStoreError = ex => reported.TrySetResult(ex) });
+                using var cancellation = new CancellationTokenSource();
+                var signOut = session.SignOutAsync(cancellation.Token);
+
+                await Task.WhenAll(Task.Run(cancellation.Cancel), Task.Run(() => gate.SetException(new InvalidOperationException())));
+
+                if (await Record.ExceptionAsync(() => signOut) is OperationCanceledException)
+                    Assert.IsType<InvalidOperationException>(await reported.Task.WithTimeout());
+            }
+        }
+
         private TokenSessionHarness Create(Action? onRevoke = null)
         {
             return new TokenSessionHarness(configure: options => options.Revoke = (token, kind, _) =>
@@ -340,6 +467,15 @@ namespace Polhem.OAuth2.UnitTests
                 _revoked.Add($"{kind} {token}");
                 return Task.CompletedTask;
             });
+        }
+
+        private sealed class DeletingStore(Task deletion) : ITokenStore
+        {
+            public Task<string?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+
+            public Task WriteAsync(string value, CancellationToken cancellationToken) => Task.CompletedTask;
+
+            public Task DeleteAsync(CancellationToken cancellationToken) => deletion;
         }
     }
 }

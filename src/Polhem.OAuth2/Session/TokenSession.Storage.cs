@@ -14,6 +14,22 @@ namespace Polhem.OAuth2
                     return;
             }
 
+            Task load = LoadAsync(cancellationToken);
+            try
+            {
+                await load.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // A store can go on after the cancellation. Its failure is of no interest, because the next call reads it again.
+                _ = load.ContinueWith(
+                    static task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+                throw;
+            }
+        }
+
+        private async Task LoadAsync(CancellationToken cancellationToken)
+        {
             await _storeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
@@ -40,17 +56,14 @@ namespace Polhem.OAuth2
         }
 
         /// <summary>
-        /// Reads the store again and takes over tokens that another process has written.
+        /// Reads the store again and takes over what another process has written.
         /// </summary>
         /// <param name="generation">The generation that the caller works for.</param>
-        /// <returns>
-        /// False when the store no longer has tokens that can be read. The session is then signed out, and the store is left as it is,
-        /// because a later version may have written it.
-        /// </returns>
-        private async Task<bool> ReadStoreAgainAsync(int generation)
+        /// <returns>What the other process did. After anything but <see cref="StoreChange.None"/> the session has a new generation.</returns>
+        private async Task<StoreChange> ReadStoreAgainAsync(int generation)
         {
             if (_store is null)
-                return true;
+                return StoreChange.None;
 
             await _storeLock.WaitAsync().ConfigureAwait(false);
             try
@@ -59,21 +72,15 @@ namespace Polhem.OAuth2
                 {
                     // After a failed write the store holds older tokens than the session.
                     if (_generation != generation || !_isStoreCurrent)
-                        return true;
+                        return StoreChange.None;
                 }
                 var stored = StoredToken.Deserialize(await _store.ReadAsync(CancellationToken.None).ConfigureAwait(false));
                 lock (_gate)
                 {
-                    if (_generation != generation)
-                        return true;
-                    if (stored is null)
-                    {
-                        Reset(token: null);
-                        return false;
-                    }
-                    if (!stored.HasSameTokens(_current!))
+                    var change = TakeOver(generation, stored);
+                    if (change == StoreChange.None && _generation == generation && !stored!.HasSameTokens(_current!))
                         _current = stored;
-                    return true;
+                    return change;
                 }
             }
             finally
@@ -83,29 +90,76 @@ namespace Polhem.OAuth2
         }
 
         /// <summary>
+        /// Follows another process that signed out or in. The caller holds <see cref="_gate"/>.
+        /// </summary>
+        /// <param name="generation">The generation that the caller works for.</param>
+        /// <param name="stored">What the store holds. When it is null, the store is left as it is, because a later version may have written it.</param>
+        /// <returns>What the other process did.</returns>
+        private StoreChange TakeOver(int generation, StoredToken? stored)
+        {
+            if (_generation != generation || stored?.HasSameSignIn(_current) == true)
+                return StoreChange.None;
+
+            Reset(stored);
+            _isStoreCurrent = stored is not null;
+            return stored is null ? StoreChange.SignedOut : StoreChange.OtherSignIn;
+        }
+
+        /// <summary>
         /// Writes the tokens that the session holds by the time the store is free, which can be newer than those of the caller.
         /// </summary>
         /// <param name="generation">The generation that the caller works for.</param>
-        private async Task WriteCurrentAsync(int generation)
+        /// <param name="expectSameSignIn">
+        /// True after a refresh. When another process has signed out or in during the refresh, its change stays, and nothing is written.
+        /// </param>
+        /// <returns>What another process did.</returns>
+        private async Task<StoreChange> WriteCurrentAsync(int generation, bool expectSameSignIn)
         {
             if (_store is null)
-                return;
+                return StoreChange.None;
 
             await _storeLock.WaitAsync().ConfigureAwait(false);
             try
             {
+                if (expectSameSignIn)
+                {
+                    var change = await CheckSignInAsync(generation).ConfigureAwait(false);
+                    if (change != StoreChange.None)
+                        return change;
+                }
                 if (GetCurrent(generation) is not { } token)
-                    return;
+                    return StoreChange.None;
                 await _store.WriteAsync(token.Serialize(), CancellationToken.None).ConfigureAwait(false);
                 lock (_gate)
                 {
                     if (ReferenceEquals(_current, token))
                         _isStoreCurrent = true;
                 }
+                return StoreChange.None;
             }
             finally
             {
                 _storeLock.Release();
+            }
+        }
+
+        // The caller holds `_storeLock`.
+        private async Task<StoreChange> CheckSignInAsync(int generation)
+        {
+            StoredToken? stored;
+            try
+            {
+                stored = StoredToken.Deserialize(await _store!.ReadAsync(CancellationToken.None).ConfigureAwait(false));
+            }
+            catch (Exception ex)
+            {
+                // Boundary: a store can throw anything. Losing the new tokens would be worse than overwriting a change that is unlikely.
+                _onStoreError?.Invoke(ex);
+                return StoreChange.None;
+            }
+            lock (_gate)
+            {
+                return TakeOver(generation, stored);
             }
         }
 
@@ -138,8 +192,9 @@ namespace Polhem.OAuth2
             {
                 await operation.WaitAsync(cancellationToken).ConfigureAwait(false);
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested && !operation.IsCompleted)
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
+                // It may have ended in the meantime. The caller sees the cancellation all the same, so a failure is still reported.
                 _ = ReportFailureAsync(operation);
                 throw;
             }

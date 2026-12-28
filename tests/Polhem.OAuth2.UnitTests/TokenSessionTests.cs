@@ -397,6 +397,48 @@ namespace Polhem.OAuth2.UnitTests
         }
 
         [Fact]
+        [DisplayName("The end of a refresh from before a sign-in does not start a second refresh for the new one")]
+        public async Task StartAsync_DuringRefresh_NewRefreshIsStillShared()
+        {
+            var test = new TokenSessionHarness();
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            test.Clock.Advance(s_expired);
+            var old = test.Refresh.Hold();
+            var next = test.Refresh.Hold();
+            var first = test.Session.GetAccessTokenAsync();
+            await test.Refresh.Started.WithTimeout();
+            await test.Session.StartAsync(TokenSessionHarness.Token(5));
+            test.Clock.Advance(s_expired);
+            var second = test.Session.GetAccessTokenAsync();
+            while (test.Refresh.Sent.Count < 2)
+                await Task.Delay(5);
+
+            old.SetResult(TokenSessionHarness.Token(2));
+            // The first caller asks again once the old refresh has ended, and joins the new one.
+            await Task.Delay(50);
+            next.SetResult(TokenSessionHarness.Token(6));
+
+            Assert.Equal("access-6", await first.WithTimeout());
+            Assert.Equal("access-6", await second.WithTimeout());
+            Assert.Equal(["refresh-1", "refresh-5"], test.Refresh.Sent);
+        }
+
+        [Fact]
+        [DisplayName("A token counts from before the request, so a device that slept during it does not use the token too long")]
+        public async Task GetAccessToken_ClockAdvancesDuringRefresh_TokenIsNotYounger()
+        {
+            var test = new TokenSessionHarness();
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            test.Clock.Advance(s_expired);
+            test.Refresh
+                .Answer(() => test.Clock.Advance(TimeSpan.FromMinutes(56)), TokenSessionHarness.Token(2))
+                .Answer(TokenSessionHarness.Token(3));
+
+            Assert.Equal("access-2", await test.Session.GetAccessTokenAsync());
+            Assert.Equal("access-3", await test.Session.GetAccessTokenAsync());
+        }
+
+        [Fact]
         [DisplayName("A refused refresh token of an earlier sign-in does not end the new one")]
         public async Task StartAsync_DuringRefusedRefresh_KeepsNewSignIn()
         {

@@ -18,11 +18,13 @@ namespace Polhem.OAuth2
     /// from it, such as <see cref="StringContent"/> and <see cref="FormUrlEncodedContent"/>, on .NET also <c>JsonContent</c> and
     /// <c>ReadOnlyMemoryContent</c>, and a <see cref="MultipartContent"/> made of these. After a 401 to another request, such as one with a
     /// <see cref="StreamContent"/>, the handler refreshes the token and returns the answer, so that the application can send the request again.
-    /// The answer to a request that was redirected is returned as it is.
+    /// The answer to a request that was redirected is returned as it is, and so is one to a request that a handler below changed.
+    /// In the browser .NET does not report a redirect. The request is then repeated at its own address, and the browser does not
+    /// pass the token on to another origin.
     /// </para>
     /// <para>
     /// The handler returns the 401 when a new token would not help: there is no refresh token, the refused one was issued less than a
-    /// minute ago, or the API refuses the second one too. The user stays signed in, because only the provider's token endpoint can say that
+    /// minute ago, somebody has signed in since the request, or the API refuses the second one too. The user stays signed in, because only the provider's token endpoint can say that
     /// the sign-in has ended.
     /// </para>
     /// <para>
@@ -80,8 +82,8 @@ namespace Polhem.OAuth2
             HttpMethod method = request.Method;
             HttpContent? content = request.Content;
 
-            string accessToken = await _session.GetAccessTokenAsync(cancellationToken).ConfigureAwait(false);
-            HttpResponseMessage response = await SendAsync(request, accessToken, cancellationToken).ConfigureAwait(false);
+            StoredToken token = await _session.GetTokenAsync(cancellationToken).ConfigureAwait(false);
+            HttpResponseMessage response = await SendAsync(request, token.AccessToken, cancellationToken).ConfigureAwait(false);
             if (response.StatusCode != HttpStatusCode.Unauthorized)
                 return response;
 
@@ -90,21 +92,21 @@ namespace Polhem.OAuth2
             if (WasRedirected(request, address, method, content) || WasRedirected(response.RequestMessage, address, method, content))
                 return response;
 
-            string? newAccessToken;
+            StoredToken? newToken;
             try
             {
-                newAccessToken = await _session.GetAccessTokenForRetryAsync(accessToken, cancellationToken).ConfigureAwait(false);
+                newToken = await _session.GetTokenForRetryAsync(token, cancellationToken).ConfigureAwait(false);
             }
             catch
             {
                 response.Dispose();
                 throw;
             }
-            if (newAccessToken is null || !CanSendAgain(content))
+            if (newToken is null || !CanSendAgain(content))
                 return response;
 
             response.Dispose();
-            return await SendAsync(request, newAccessToken, cancellationToken).ConfigureAwait(false);
+            return await SendAsync(request, newToken.AccessToken, cancellationToken).ConfigureAwait(false);
         }
 
         private Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, string accessToken, CancellationToken cancellationToken)

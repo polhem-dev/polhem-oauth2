@@ -233,7 +233,7 @@ namespace Polhem.OAuth2.UnitTests
             var test = new TokenSessionHarness();
             await test.Session.StartAsync(TokenSessionHarness.Token(1));
             test.Clock.Advance(s_expired);
-            string kept = StoredToken.FromResponse(TokenSessionHarness.Token(2), test.Clock.GetUtcNow(), previous: null).Serialize();
+            string kept = StoredToken.FromResponse(TokenSessionHarness.Token(2), test.Clock.GetUtcNow(), StoredToken.Deserialize(test.Store.Value)).Serialize();
             test.Refresh.Fail(() => test.Store.Value = kept, s_refusal);
 
             Assert.Equal("access-2", await test.Session.GetAccessTokenAsync());
@@ -249,9 +249,10 @@ namespace Polhem.OAuth2.UnitTests
             await test.Session.StartAsync(TokenSessionHarness.Token(1));
             test.Clock.Advance(s_expired);
             var old = test.Clock.GetUtcNow() - s_expired;
+            var first = StoredToken.Deserialize(test.Store.Value);
             test.Refresh
-                .Fail(() => test.Store.Value = StoredToken.FromResponse(TokenSessionHarness.Token(2), old, previous: null).Serialize(), s_refusal)
-                .Fail(() => test.Store.Value = StoredToken.FromResponse(TokenSessionHarness.Token(3), old, previous: null).Serialize(), s_refusal)
+                .Fail(() => test.Store.Value = StoredToken.FromResponse(TokenSessionHarness.Token(2), old, first).Serialize(), s_refusal)
+                .Fail(() => test.Store.Value = StoredToken.FromResponse(TokenSessionHarness.Token(3), old, first).Serialize(), s_refusal)
                 .Answer(TokenSessionHarness.Token(4));
 
             Assert.Same(s_refusal, await Assert.ThrowsAsync<OAuth2Exception>(() => test.Session.GetAccessTokenAsync()));
@@ -274,6 +275,85 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Equal(2, test.Changes);
         }
 
+        [Fact]
+        [DisplayName("When another process signs out during a refresh, the new tokens do not bring the sign-in back")]
+        public async Task GetAccessToken_OtherProcessSignsOutDuringRefresh_StaysSignedOut()
+        {
+            var test = new TokenSessionHarness();
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            test.Clock.Advance(s_expired);
+            var answer = test.Refresh.Hold();
+            var call = test.Session.GetAccessTokenAsync();
+            await test.Refresh.Started.WithTimeout();
+
+            await test.Another().Session.SignOutAsync();
+            answer.SetResult(TokenSessionHarness.Token(2));
+
+            await Assert.ThrowsAsync<SignInRequiredException>(() => call.WithTimeout());
+            Assert.Null(test.Store.Value);
+            Assert.False(await test.Session.IsSignedInAsync());
+            Assert.Equal(2, test.Changes);
+        }
+
+        [Fact]
+        [DisplayName("When another process signs in again during a refresh, its tokens are kept and taken over")]
+        public async Task GetAccessToken_OtherProcessSignsInDuringRefresh_TakesItOver()
+        {
+            var test = new TokenSessionHarness();
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            test.Clock.Advance(s_expired);
+            var answer = test.Refresh.Hold();
+            var call = test.Session.GetAccessTokenAsync();
+            await test.Refresh.Started.WithTimeout();
+
+            await test.Another().Session.StartAsync(TokenSessionHarness.Token(7));
+            answer.SetResult(TokenSessionHarness.Token(2));
+
+            Assert.Equal("access-7", await call.WithTimeout());
+            Assert.Equal("refresh-7", StoredToken.Deserialize(test.Store.Value)!.RefreshToken);
+            Assert.Equal(2, test.Changes);
+        }
+
+        [Fact]
+        [DisplayName("A sign-in in another process is noticed before the next refresh, and Changed occurs")]
+        public async Task GetAccessToken_OtherProcessSignedInAgain_RaisesChanged()
+        {
+            var test = new TokenSessionHarness();
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            test.Clock.Advance(s_expired);
+            await test.Another().Session.StartAsync(TokenSessionHarness.Token(7));
+
+            Assert.Equal("access-7", await test.Session.GetAccessTokenAsync());
+
+            Assert.Empty(test.Refresh.Sent);
+            Assert.Equal(2, test.Changes);
+        }
+
+        [Fact]
+        [DisplayName("A sign-out while the store is read before a refresh is not undone by what was read")]
+        public async Task SignOut_DuringReadBeforeRefresh_StaysSignedOut()
+        {
+            var test = new TokenSessionHarness();
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            await test.RefreshElsewhereAsync(2);
+            test.Clock.Advance(s_expired);
+            var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            test.Store.ReadGate = gate.Task;
+            int reads = test.Store.Reads;
+            var call = test.Session.GetAccessTokenAsync();
+            while (test.Store.Reads == reads)
+                await Task.Delay(5);
+
+            var signOut = test.Session.SignOutAsync();
+            gate.SetResult(true);
+            await signOut.WithTimeout();
+
+            await Assert.ThrowsAsync<SignInRequiredException>(() => call.WithTimeout());
+            Assert.False(await test.Session.IsSignedInAsync());
+            Assert.Null(test.Store.Value);
+            Assert.Empty(test.Refresh.Sent);
+        }
+
         [Theory]
         [DisplayName("A text that is damaged or from a later version counts as signed out, and stays until the next sign-in")]
         [InlineData("not JSON")]
@@ -281,9 +361,10 @@ namespace Polhem.OAuth2.UnitTests
         [InlineData("null")]
         [InlineData("{}")]
         [InlineData("""{"version":1}""")]
-        [InlineData("""{"version":1,"access_token":""}""")]
-        [InlineData("""{"version":1,"access_token":"a","expires_at":"soon"}""")]
-        [InlineData("""{"version":2,"access_token":"a","something":{"new":true}}""")]
+        [InlineData("""{"version":1,"access_token":"a"}""")]
+        [InlineData("""{"version":1,"sign_in_id":"i","access_token":""}""")]
+        [InlineData("""{"version":1,"sign_in_id":"i","access_token":"a","expires_at":"soon"}""")]
+        [InlineData("""{"version":2,"sign_in_id":"i","access_token":"a","something":{"new":true}}""")]
         public async Task GetAccessToken_UnreadableText_IsLeftAlone(string text)
         {
             var test = new TokenSessionHarness();
@@ -324,12 +405,72 @@ namespace Polhem.OAuth2.UnitTests
             string text = token.Serialize();
 
             Assert.Equal(
-                """{"version":1,"access_token":"a","token_type":"Bearer","obtained_at":"2026-01-02T03:04:05+00:00","expires_at":"2026-01-02T04:04:05+00:00","refresh_token":"r","scope":"scope"}""",
+                $$$"""{"version":1,"sign_in_id":"{{{token.SignInId}}}","access_token":"a","token_type":"Bearer","obtained_at":"2026-01-02T03:04:05+00:00","expires_at":"2026-01-02T04:04:05+00:00","refresh_token":"r","scope":"scope"}""",
                 text);
             var read = StoredToken.Deserialize(text.Replace("{\"version\"", "{\"unknown\":[1],\"version\""))!;
             Assert.Equal(text, read.Serialize());
-            Assert.Equal("""{"version":1,"access_token":"a","obtained_at":"2026-01-02T03:04:05+00:00"}""",
-                StoredToken.FromResponse(new TokenResponse("a"), time, previous: null).Serialize());
+            var smallest = StoredToken.FromResponse(new TokenResponse("a"), time, previous: null);
+            Assert.Equal(
+                $$$"""{"version":1,"sign_in_id":"{{{smallest.SignInId}}}","access_token":"a","obtained_at":"2026-01-02T03:04:05+00:00"}""", smallest.Serialize());
+            Assert.NotEqual(token.SignInId, smallest.SignInId);
+        }
+
+        [Fact]
+        [DisplayName("A text that is not valid UTF-16 counts as signed out instead of throwing")]
+        public void StoredToken_InvalidUtf16_IsNull()
+        {
+            Assert.Null(StoredToken.Deserialize("""{"version":1,"sign_in_id":"i","access_token":"a?"}""".Replace('?', '\ud800')));
+        }
+
+        [Fact]
+        [DisplayName("Canceling the first read ends the wait even when the store ignores the cancellation")]
+        public async Task GetAccessToken_CanceledDuringHungRead_EndsWait()
+        {
+            var test = new TokenSessionHarness();
+            await test.Another().Session.StartAsync(TokenSessionHarness.Token(1));
+            var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            test.Store.ReadGate = gate.Task;
+            using var cancellation = new CancellationTokenSource();
+            var call = test.Session.GetAccessTokenAsync(cancellation.Token);
+
+            cancellation.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call.WithTimeout());
+
+            gate.SetResult(true);
+            Assert.Equal("access-1", await test.Session.GetAccessTokenAsync().WithTimeout());
+            Assert.Empty(test.StoreErrors);
+            Assert.False(test.Store.Overlapped);
+        }
+
+        [Fact]
+        [DisplayName("When the store cannot be read before refreshed tokens are written, they are written all the same")]
+        public async Task GetAccessToken_ReadBeforeWriteFails_Writes()
+        {
+            var test = new TokenSessionHarness();
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            test.Clock.Advance(s_expired);
+            var failure = new InvalidOperationException();
+            test.Refresh.Answer(() => test.Store.ReadFailure = failure, TokenSessionHarness.Token(2));
+
+            Assert.Equal("access-2", await test.Session.GetAccessTokenAsync());
+
+            Assert.Same(failure, Assert.Single(test.StoreErrors));
+            Assert.Equal("refresh-2", StoredToken.Deserialize(test.Store.Value)!.RefreshToken);
+        }
+
+        [Fact]
+        [DisplayName("A store that fails to delete an ended sign-in is reported")]
+        public async Task GetAccessToken_DeleteAfterRefusalFails_Reports()
+        {
+            var test = new TokenSessionHarness();
+            await test.Session.StartAsync(TokenSessionHarness.Token(1));
+            test.Clock.Advance(s_expired);
+            test.Store.DeleteFailure = new InvalidOperationException();
+            test.Refresh.Fail(s_refusal);
+
+            await Assert.ThrowsAsync<SignInRequiredException>(() => test.Session.GetAccessTokenAsync());
+
+            Assert.Same(test.Store.DeleteFailure, Assert.Single(test.StoreErrors));
         }
 
         [Fact]

@@ -33,6 +33,7 @@ new one**, so an application that stops at the wrong moment, or refreshes twice 
 - A sign-in or a sign-out starts a new generation, and the result of a refresh of an older one is dropped. Otherwise a refresh that ends
   after a sign-out would bring the tokens back.
 - A response without a refresh token or a scope keeps the earlier one.
+- A refresh that ends must not overwrite what another process did meanwhile, so the store is read again before the new tokens are written.
 - The token is refreshed 5 minutes before it expires, but not before half of its lifetime has passed, so a token that lasts 5 minutes is
   not refreshed for every request. Without an expiration time it is used until an API refuses it.
 - `refresh_token_expires_in` is not read. The provider decides, which costs one request and does not depend on the clock of the device.
@@ -51,7 +52,7 @@ new one**, so an application that stops at the wrong moment, or refreshes twice 
 | The store cannot be read at first | The exception of the store. The next call reads it again | Unchanged |
 | The store cannot be read again before a refresh | As for no connection, because another process may have used the refresh token | Kept |
 
-- An access token that an API has just refused is never returned again.
+- After a failed refresh, an access token that an API has just refused is not returned again.
 - `IsSignInRequired` adds the error codes of other providers.
 - `SignInRequiredException` derives from `OAuth2Exception`, so code that catches that one still works.
 
@@ -59,15 +60,18 @@ new one**, so an application that stops at the wrong moment, or refreshes twice 
 
 - `ITokenStore` reads, writes and deletes one text. The library ships no implementation: a key store of each platform would be a dependency to
   maintain, and the documentation has short examples instead.
-- The library owns the format, JSON with a version. The ID token is left out: it is large, holds personal data, and a refresh does not need it.
+- The library owns the format, JSON with a version. A random identifier stays the same while the tokens of one sign-in are refreshed, which
+  tells newer tokens of a user from the sign-in of somebody else. The ID token is left out: it is large, holds personal data, and a refresh does not need it.
 - Text that is damaged or comes from a later version counts as signed out and is left alone until the next sign-in, so going back to an
   earlier version of the application destroys nothing.
 
 ### Several processes
 
 - Before a refresh, and after the provider refused the refresh token, the session reads the store again and takes over tokens that another
-  process has written. When they are gone, the other process has signed out.
-- **This makes the race shorter, not impossible.** Two processes that refresh at the same moment can still end the sign-in. An application
+  process has written. When they are gone, the other process has signed out. When they come from another sign-in, `Changed` occurs, because
+  the user may be another one.
+- **This makes the race shorter, not impossible.** Two processes that refresh at the same moment can still end the sign-in, and a
+  sign-out at the moment in which another process writes can leave its tokens in the store. An application
   that needs more takes a lock of its own, or signs in once for each process.
 
 ### The handler sends the token only to named origins
@@ -81,13 +85,17 @@ new one**, so an application that stops at the wrong moment, or refreshes twice 
   would cause a refresh for each request.
 - **A request that was redirected is not sent again.** .NET changes the address of the request when it follows a redirect, so the new token
   would go to the host that the redirect named. The handler compares the address, the method and the content before and after.
+  In the browser .NET does not report the redirect. The request keeps its address there, so it is repeated at the API, and the browser leaves the
+  token out of the redirect again.
+- **A request of one user is not sent again with the token of the next**, who may have signed in while the request was on its way.
 - A body is sent again only when it can be read twice. The handler does not copy a stream into memory; it refreshes, and returns the 401.
 - The synchronous `HttpClient.Send` throws `NotSupportedException`, because it would leave out the token.
 
 ### Signing out
 
 - `SignOutAsync` deletes the tokens on this device. It does not revoke them (ADR-015).
-- `RevokeAndSignOutAsync` signs out locally first and revokes after that, so a user without a connection can still sign out. When a refresh
+- `RevokeAndSignOutAsync` signs out locally first and revokes after that, so a user without a connection can still sign out. It revokes only the
+  sign-in that it ended. When a refresh
   is running, it waits for it and revokes the new token. When the revocation fails, no token is left to try again with.
 
 ### Time
@@ -109,7 +117,7 @@ the package `Microsoft.Bcl.TimeProvider`, a new dependency there.
   damaged and later stored text, and that no exception and no `ToString` contains a token. They use each of the four clients and
   `OAuth2Options`.
 - Redirects were tested with the default handler of each platform, to another host and to another port, with a 200 and a 401 behind the
-  redirect. **None of them sent the token along**, and the handler sent no new token there:
+  redirect. **None of them sent the token along**, and no new token reached the other host after a refresh:
 
   | Where | How |
   |-------|-----|

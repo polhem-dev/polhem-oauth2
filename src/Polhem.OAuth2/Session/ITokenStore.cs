@@ -15,8 +15,9 @@ namespace Polhem.OAuth2
     /// </para>
     /// <para>
     /// The session calls the store for one operation at a time, on any thread. A store that blocks, for example because the platform
-    /// asks the user for permission in a dialog, must do its work on another thread. It must return what was written: a text that
-    /// is missing later means to the session that another process has signed out.
+    /// asks the user for permission in a dialog, must do its work on another thread. Each operation must complete or fail in the end,
+    /// because the next one waits for it, and with it the next refresh. The store must return what was written: a text that is missing
+    /// later means to the session that another process has signed out.
     /// </para>
     /// </remarks>
     public interface ITokenStore

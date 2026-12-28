@@ -10,6 +10,9 @@ namespace Polhem.OAuth2
         [JsonPropertyName("version")]
         public int Version { get; set; }
 
+        [JsonPropertyName("sign_in_id")]
+        public string? SignInId { get; set; }
+
         [JsonPropertyName("access_token")]
         public string? AccessToken { get; set; }
 

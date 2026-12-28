@@ -72,11 +72,16 @@ namespace Polhem.OAuth2.UnitTests
             // The products of User-Agent are separated by spaces on the wire, not by commas.
             if (request.Headers.UserAgent.Count > 0)
                 headers["User-Agent"] = request.Headers.UserAgent.ToString();
-            Requests.Add(new RecordedRequest(request.Method, request.RequestUri!, request.Headers.Authorization, body, headers));
-
-            if (_responses.Count == 0)
-                throw new InvalidOperationException("No response is queued for this request.");
-            return await _responses.Dequeue()(cancellationToken);
+            Func<CancellationToken, Task<HttpResponseMessage>> response;
+            // Requests can arrive in parallel.
+            lock (_responses)
+            {
+                Requests.Add(new RecordedRequest(request.Method, request.RequestUri!, request.Headers.Authorization, body, headers));
+                if (_responses.Count == 0)
+                    throw new InvalidOperationException("No response is queued for this request.");
+                response = _responses.Dequeue();
+            }
+            return await response(cancellationToken);
         }
 
         public sealed class RecordedRequest

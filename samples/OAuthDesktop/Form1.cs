@@ -94,6 +94,20 @@ namespace OAuthDesktop
             }
         }
 
+        private async Task<bool> SignOutAsync(string clientName, TokenSession session)
+        {
+            try
+            {
+                await session.SignOutAsync();
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                edtUserInfo.Text = $"The tokens of {clientName} could not be deleted and are still in the file: {ex.Message}";
+                return false;
+            }
+        }
+
         /// <summary>
         /// Continues an earlier sign-in, also one of an earlier run, when the user agrees.
         /// </summary>
@@ -107,10 +121,7 @@ namespace OAuthDesktop
                 if (!await session.IsSignedInAsync())
                     return false;
                 if (MessageBox.Show(this, $"Continue the earlier sign-in to {clientName}? Choose No to sign out of it.", Text, MessageBoxButtons.YesNo) == DialogResult.No)
-                {
-                    await session.SignOutAsync();
-                    return false;
-                }
+                    return !await SignOutAsync(clientName, session);
                 string accessToken = await session.GetAccessTokenAsync();
                 edtUserInfo.Text = $"Still signed in to {clientName}. The access token has {accessToken.Length} characters and works without a new sign-in.";
                 return true;

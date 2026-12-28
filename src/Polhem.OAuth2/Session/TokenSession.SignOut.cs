@@ -47,7 +47,8 @@ namespace Polhem.OAuth2
         /// when the user unlinks or deletes the account, not to sign out of one device.
         /// </summary>
         /// <param name="cancellationToken">
-        /// Cancels the revocation. It does not interrupt the sign-out from this application, once that has begun.
+        /// Cancels the revocation, and ends the wait for the store. Once the method has begun, the session is signed out and still deletes the
+        /// tokens.
         /// </param>
         /// <returns>A task that completes when the provider has accepted the request. It completes at once when nobody is signed in.</returns>
         /// <remarks>
@@ -69,74 +70,47 @@ namespace Polhem.OAuth2
         /// <see cref="TokenSessionOptions.Revoke"/> is not set. The user stays signed in.
         /// </exception>
         /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled, or the request timed out.</exception>
-        /// <exception cref="AggregateException">Both the store and the revocation failed. A single failure propagates as it is.</exception>
+        /// <exception cref="AggregateException">More than one step failed, such as the store and the revocation. A single failure propagates as it is.</exception>
         public async Task RevokeAndSignOutAsync(CancellationToken cancellationToken = default)
         {
             if (_revoke is null)
                 throw new InvalidOperationException($"Set {nameof(TokenSessionOptions)}.{nameof(TokenSessionOptions.Revoke)} to revoke tokens.");
             cancellationToken.ThrowIfCancellationRequested();
 
-            var failures = new List<Exception>();
-            StoredToken? token = null;
-            Exception? readFailure = null;
-            try
-            {
-                await EnsureLoadedAsync(CancellationToken.None).ConfigureAwait(false);
-                int before;
-                bool isRenewing;
-                lock (_gate)
-                {
-                    token = _current;
-                    before = _generation;
-                    isRenewing = _renewal is not null;
-                }
-                // Another process may have replaced the refresh token. A renewal that is running finds that out itself.
-                if (!isRenewing)
-                    await ReadStoreAgainAsync(before).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                // Boundary: a store can throw anything, and the user is signed out all the same.
-                readFailure = ex;
-            }
-
-            int generation;
+            // The user is signed out before anything that can fail or take long.
+            StoredToken? token;
             Task<TokenRenewal>? renewal;
+            bool readsStore;
+            int generation;
             lock (_gate)
             {
-                token = _current ?? token;
+                token = _current;
                 renewal = _renewal;
+                // After a failed write the store holds older tokens than the session.
+                readsStore = !_isLoaded || _isStoreCurrent;
                 generation = Reset(token: null);
             }
-            if (readFailure is not null)
-            {
-                if (token is null)
-                    failures.Add(readFailure);
-                else
-                    _onStoreError?.Invoke(readFailure);
-            }
 
+            var clearing = ClearStoreAsync(generation, token, readsStore);
+            List<Exception> failures;
             try
             {
-                await DeleteAsync(generation).ConfigureAwait(false);
+                (token, failures) = await clearing.WaitAsync(cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception ex)
+            catch (OperationCanceledException)
             {
-                // Boundary: a store can throw anything. The exception is thrown after the revocation, which is tried all the same.
-                failures.Add(ex);
+                // The store is still cleared, and nobody else would see what fails there.
+                _ = ReportFailuresAsync(clearing);
+                RaiseChanged();
+                throw;
             }
-            RaiseChanged();
+            Collect(failures, RaiseChanged);
 
             if (token is not null)
             {
                 try
                 {
-                    // The old token may be invalid already, while the one that the refresh brings is not.
-                    if (renewal is not null)
-                        token = (await renewal.WaitAsync(cancellationToken).ConfigureAwait(false)).Token ?? token;
-                    await (token.RefreshToken is { } refreshToken
-                        ? _revoke(refreshToken, TokenKind.RefreshToken, cancellationToken)
-                        : _revoke(token.AccessToken, TokenKind.AccessToken, cancellationToken)).ConfigureAwait(false);
+                    await RevokeAsync(token, renewal, cancellationToken).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
@@ -149,6 +123,96 @@ namespace Polhem.OAuth2
                 ExceptionDispatchInfo.Capture(failures[0]).Throw();
             if (failures.Count > 1)
                 throw new AggregateException("Signing out and revoking the tokens failed.", failures);
+        }
+
+        /// <summary>
+        /// Deletes the tokens from the store. It never throws, so that the caller can still revoke them.
+        /// </summary>
+        /// <param name="generation">The generation of the sign-out.</param>
+        /// <param name="known">The tokens that the session held, or null when it held none or had not read the store yet.</param>
+        /// <param name="readsStore">Whether the store can have newer tokens, which another process has written.</param>
+        /// <returns>The newest tokens of the sign-in that ended, and what failed.</returns>
+        private async Task<(StoredToken? Newest, List<Exception> Failures)> ClearStoreAsync(int generation, StoredToken? known, bool readsStore)
+        {
+            var newest = known;
+            var failures = new List<Exception>();
+            Exception? readFailure = null;
+            if (_store is not null && readsStore)
+            {
+                try
+                {
+                    newest = await ReadEndedSignInAsync(known).ConfigureAwait(false) ?? known;
+                }
+                catch (Exception ex)
+                {
+                    // Boundary: a store can throw anything, and it is cleared all the same.
+                    readFailure = ex;
+                }
+            }
+            try
+            {
+                await DeleteAsync(generation).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                // Boundary: a store can throw anything. The exception is thrown after the revocation, which is tried all the same.
+                failures.Add(ex);
+            }
+
+            // Without the read, the tokens that the session held are revoked. Without those either, nothing can be.
+            if (readFailure is not null && known is null)
+                failures.Insert(0, readFailure);
+            else if (readFailure is not null)
+                Collect(failures, () => _onStoreError?.Invoke(readFailure));
+            return (newest, failures);
+        }
+
+        // Somebody may have signed in since the sign-out, here or in another process. Those tokens are not the ones to revoke.
+        private async Task<StoredToken?> ReadEndedSignInAsync(StoredToken? known)
+        {
+            await _storeLock.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                var stored = StoredToken.Deserialize(await _store!.ReadAsync(CancellationToken.None).ConfigureAwait(false));
+                lock (_gate)
+                {
+                    bool hasEnded = known is null ? stored?.HasSameSignIn(_current) == false : stored?.HasSameSignIn(known) == true;
+                    return hasEnded ? stored : null;
+                }
+            }
+            finally
+            {
+                _storeLock.Release();
+            }
+        }
+
+        private async Task RevokeAsync(StoredToken token, Task<TokenRenewal>? renewal, CancellationToken cancellationToken)
+        {
+            // The old token may be invalid already, while the one that the refresh brings is not.
+            if (renewal is not null)
+                token = (await renewal.WaitAsync(cancellationToken).ConfigureAwait(false)).Token ?? token;
+            await (token.RefreshToken is { } refreshToken
+                ? _revoke!(refreshToken, TokenKind.RefreshToken, cancellationToken)
+                : _revoke!(token.AccessToken, TokenKind.AccessToken, cancellationToken)).ConfigureAwait(false);
+        }
+
+        private async Task ReportFailuresAsync(Task<(StoredToken? Newest, List<Exception> Failures)> clearing)
+        {
+            foreach (var failure in (await clearing.ConfigureAwait(false)).Failures)
+                _onStoreError?.Invoke(failure);
+        }
+
+        private static void Collect(List<Exception> failures, Action callback)
+        {
+            try
+            {
+                callback();
+            }
+            catch (Exception ex)
+            {
+                // Boundary: a callback must not throw. One that does must not keep the tokens from being deleted and revoked.
+                failures.Add(ex);
+            }
         }
     }
 }

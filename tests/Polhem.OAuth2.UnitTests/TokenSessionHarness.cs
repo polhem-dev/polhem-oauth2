@@ -53,5 +53,16 @@ namespace Polhem.OAuth2.UnitTests
         {
             return new TokenSessionHarness(Clock, Store);
         }
+
+        /// <summary>
+        /// Refreshes the tokens in another session on the same store, as a second process does.
+        /// </summary>
+        /// <param name="number">The number of the new tokens.</param>
+        public async Task RefreshElsewhereAsync(int number)
+        {
+            var other = Another();
+            other.Refresh.Answer(Token(number));
+            await other.Session.ReplaceAccessTokenAsync(StoredToken.Deserialize(Store.Value)!.AccessToken);
+        }
     }
 }
