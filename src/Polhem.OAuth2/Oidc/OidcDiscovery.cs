@@ -81,6 +81,7 @@ namespace Polhem.OAuth2
                 TokenEndpoint = OAuth2Json.GetProtocolString(document, "token_endpoint") ?? throw MissingField("token_endpoint"),
                 UserInfoEndpoint = OAuth2Json.GetProtocolString(document, "userinfo_endpoint") ?? string.Empty,
                 DeviceAuthorizationEndpoint = GetOptionalEndpoint(document, "device_authorization_endpoint"),
+                RevocationEndpoint = GetOptionalEndpoint(document, "revocation_endpoint"),
                 // Section 3: a document that lists no methods supports client_secret_basic only.
                 ClientAuthentication = GetStrings(document, "token_endpoint_auth_methods_supported") is { } methods
                     && methods.Contains("client_secret_post", StringComparer.Ordinal)

@@ -14,6 +14,7 @@ namespace Polhem.OAuth2
             AuthorizationEndpoint = "https://access.line.me/oauth2/v2.1/authorize";
             TokenEndpoint = "https://api.line.me/oauth2/v2.1/token";
             UserInfoEndpoint = "https://api.line.me/v2/profile";
+            RevocationEndpoint = "https://api.line.me/oauth2/v2.1/revoke";
         }
 
         internal override OAuth2Provider CreateProvider(Func<HttpClient>? httpClientFactory)

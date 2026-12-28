@@ -178,6 +178,56 @@ namespace Polhem.OAuth2
             return _signIn.Client.RefreshTokenAsync(refreshToken, cancellationToken);
         }
 
+        /// <summary>
+        /// Revokes a token at the provider (RFC 7009), for example when the user unlinks the account or deletes it in the
+        /// application.
+        /// </summary>
+        /// <param name="token">The refresh token or the access token of an earlier <see cref="TokenResponse"/>.</param>
+        /// <param name="kind">The kind of <paramref name="token"/>.</param>
+        /// <param name="cancellationToken">Cancels the request.</param>
+        /// <returns>
+        /// A task that completes when the provider has accepted the request, or has reported that the token is already invalid.
+        /// </returns>
+        /// <remarks>
+        /// <para>
+        /// IMPORTANT: Revoking one token of Google removes everything that the user granted to the whole Google Cloud project: the
+        /// user has to authorize the application again on every device, and every other client of the project as well. Do not
+        /// revoke a token for an ordinary sign-out from one device. The library never revokes a token on its own.
+        /// </para>
+        /// <para>
+        /// Revoke the refresh token when there is one. Most providers then stop accepting the access tokens that came from it as
+        /// well, but one that was already issued may work until it expires. Auth0 revokes only refresh tokens.
+        /// </para>
+        /// <para>
+        /// The client authenticates as it does for <see cref="RefreshTokenAsync"/>. The request is not repeated when it fails.
+        /// After a cancellation or a timeout the token may already be revoked, and after an
+        /// <see cref="HttpRequestException"/> it may still be valid.
+        /// </para>
+        /// <para>
+        /// Turn off redirects in the handler of an <see cref="HttpClient"/> that you pass to the client. The page behind a
+        /// redirect could answer with a success although nothing was revoked.
+        /// </para>
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="token"/> is null.</exception>
+        /// <exception cref="ArgumentException"><paramref name="token"/> is empty.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="kind"/> is not a defined value.</exception>
+        /// <exception cref="NotSupportedException">
+        /// The options have no <see cref="OAuth2OptionsBase.RevocationEndpoint"/>, as with GitHub, Facebook and Microsoft Entra ID.
+        /// </exception>
+        /// <exception cref="InvalidOperationException">
+        /// The options of a built-in provider have the token endpoint and the revocation endpoint on different hosts, because only
+        /// one of them was replaced.
+        /// </exception>
+        /// <exception cref="OAuth2Exception">The provider returned an error other than <c>invalid_token</c>.</exception>
+        /// <exception cref="HttpRequestException">
+        /// The request failed, or the provider returned status code 503 or an unsuccessful status code without an error code.
+        /// </exception>
+        /// <exception cref="OperationCanceledException">The request was canceled or timed out.</exception>
+        public Task RevokeTokenAsync(string token, TokenKind kind, CancellationToken cancellationToken = default)
+        {
+            return _signIn.Client.RevokeTokenAsync(token, kind, cancellationToken);
+        }
+
         private async Task<TResult> RunAsync<TResult>(
             Func<AuthorizationRequest> createRequest,
             Func<AuthorizationCallback, PendingAuthorization, Task<TResult>> complete,

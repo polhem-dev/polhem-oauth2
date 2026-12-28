@@ -18,8 +18,8 @@ namespace Polhem.OAuth2
 
         /// <summary>
         /// Gets or sets the Okta domain, for example <c>dev-123456.okta.com</c>. An <c>https://</c> prefix and a trailing slash
-        /// are accepted and removed. Setting it updates the authorization, token, user information and device authorization
-        /// endpoints, and an empty value clears them.
+        /// are accepted and removed. Setting it updates the authorization, token, user information, device authorization
+        /// and revocation endpoints, and an empty value clears them.
         /// </summary>
         /// <exception cref="ArgumentException">
         /// The value has a scheme other than https, or includes user information, a path, a query or a fragment.
@@ -56,6 +56,7 @@ namespace Polhem.OAuth2
                 TokenEndpoint = string.Empty;
                 UserInfoEndpoint = string.Empty;
                 DeviceAuthorizationEndpoint = string.Empty;
+                RevocationEndpoint = string.Empty;
                 return;
             }
 
@@ -67,6 +68,7 @@ namespace Polhem.OAuth2
             TokenEndpoint = baseUrl + "/token";
             UserInfoEndpoint = baseUrl + "/userinfo";
             DeviceAuthorizationEndpoint = baseUrl + "/device/authorize";
+            RevocationEndpoint = baseUrl + "/revoke";
         }
 
         internal override OAuth2Provider CreateProvider(Func<HttpClient>? httpClientFactory)

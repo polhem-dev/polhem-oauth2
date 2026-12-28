@@ -38,6 +38,7 @@ namespace Polhem.OAuth2
             Scopes = new[] { "name", "email" };
             AuthorizationEndpoint = "https://appleid.apple.com/auth/authorize";
             TokenEndpoint = "https://appleid.apple.com/auth/token";
+            RevocationEndpoint = "https://appleid.apple.com/auth/revoke";
         }
 
         /// <summary>

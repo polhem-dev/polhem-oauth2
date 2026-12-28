@@ -30,8 +30,8 @@ namespace Polhem.OAuth2
         public string ClientSecret { get; set; } = string.Empty;
 
         /// <summary>
-        /// Gets or sets how the client secret is sent to the token endpoint. The default is
-        /// <see cref="ClientAuthenticationMethod.ClientSecretPost"/>.
+        /// Gets or sets how the client secret is sent to the token endpoint, and to the device authorization and revocation
+        /// endpoints. The default is <see cref="ClientAuthenticationMethod.ClientSecretPost"/>.
         /// </summary>
         /// <remarks>
         /// It applies whenever the client secret is sent: by <see cref="OAuth2Client"/>, and by a public client for a provider
@@ -93,6 +93,20 @@ namespace Polhem.OAuth2
         /// provider, or for one that has the endpoint but does not list it. The other clients do not use it.
         /// </remarks>
         public string DeviceAuthorizationEndpoint { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets the revocation endpoint, where <see cref="OAuth2Client.RevokeTokenAsync"/> and the same method of the
+        /// other clients revoke a token (RFC 7009). It must be an absolute https URI without a fragment, or empty, which means
+        /// that the provider has none. A query is kept.
+        /// </summary>
+        /// <remarks>
+        /// It is set for Google, LINE, Sign in with Apple, Auth0 and Okta, and
+        /// <see cref="OidcOAuth2Options.FromDiscoveryAsync"/> reads it from the discovery document. Set it yourself for another
+        /// provider that follows RFC 7009. GitHub, Facebook and Microsoft Entra ID have APIs of their own instead, which the
+        /// library does not call. When you replace the token endpoint of a provider that has it set, replace it too, or
+        /// <see cref="OAuth2Client.RevokeTokenAsync"/> refuses to send the token to another host.
+        /// </remarks>
+        public string RevocationEndpoint { get; set; } = string.Empty;
 
         /// <summary>
         /// Gets or sets a value indicating whether the flow uses PKCE. The default is <see langword="true"/>.
@@ -194,6 +208,8 @@ namespace Polhem.OAuth2
                 return GetEndpointError(nameof(UserInfoEndpoint));
             if (!IsOptionalEndpointUri(DeviceAuthorizationEndpoint))
                 return GetEndpointError(nameof(DeviceAuthorizationEndpoint));
+            if (!IsOptionalEndpointUri(RevocationEndpoint))
+                return GetEndpointError(nameof(RevocationEndpoint));
             return GetProviderSettingsError();
 
             static string GetEndpointError(string endpoint) => $"{endpoint} must be an absolute https URI without a fragment.";
@@ -229,6 +245,20 @@ namespace Polhem.OAuth2
         internal static bool IsOptionalEndpointUri(string? endpoint)
         {
             return string.IsNullOrEmpty(endpoint) || IsEndpointUri(endpoint);
+        }
+
+        /// <summary>
+        /// Checks whether an optional endpoint of a built-in provider is on another host than its token endpoint. The built-in
+        /// providers have both on one host, so options whose token endpoint was moved, to GitHub Enterprise Server for example,
+        /// would otherwise send a token or a client secret to the public provider that it is not meant for. The options for any
+        /// provider name every endpoint themselves, so a different host is intended there.
+        /// </summary>
+        /// <param name="endpoint">The optional endpoint, which is valid and not empty.</param>
+        /// <returns>True if the options are of a built-in provider and the hosts or ports differ; otherwise, false.</returns>
+        internal bool IsOnUnexpectedHost(string endpoint)
+        {
+            return this is not (OAuth2Options or OidcOAuth2Options)
+                && !string.Equals(new Uri(TokenEndpoint).Authority, new Uri(endpoint).Authority, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
