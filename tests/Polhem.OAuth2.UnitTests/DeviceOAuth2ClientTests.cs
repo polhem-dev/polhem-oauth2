@@ -414,14 +414,14 @@ namespace Polhem.OAuth2.UnitTests
         [InlineData("access_denied", 403)]
         [InlineData("access_denied", 200)]
         [InlineData("authorization_declined", 400)]
-        public async Task SignInAsync_Declined_ReturnsProviderError(string error, int statusCode)
+        public async Task SignInAsync_Declined_ReturnsProviderError(string code, int statusCode)
         {
-            var flow = new Flow().Code().Poll((HttpStatusCode)statusCode, $$"""{"error":"{{error}}","error_description":"No."}""");
+            var flow = new Flow().Code().Poll((HttpStatusCode)statusCode, $$"""{"error":"{{code}}","error_description":"No."}""");
 
             var result = await flow.CreateClient(CreateOptions("Azure")).SignInAsync(flow.ShowAsync);
 
             var exception = Assert.IsType<OAuth2Exception>(result.Exception);
-            Assert.Equal(error, exception.Error);
+            Assert.Equal(code, exception.Error);
             Assert.Equal("No.", exception.ErrorDescription);
         }
 
@@ -432,13 +432,15 @@ namespace Polhem.OAuth2.UnitTests
         [InlineData("""{"error":"incorrect_device_code"}""", 200, "incorrect_device_code")]
         [InlineData("""{"token_type":"Bearer"}""", 200, null)]
         [InlineData("""{"access_token":"access","token_type":"mac"}""", 200, null)]
-        public async Task SignInAsync_OtherError_StopsPolling(string body, int statusCode, string? error)
+        // No parameter is named `error`: its name and value in the test output read as an MSBuild error, which fails the device
+        // test run on Windows although each test passes.
+        public async Task SignInAsync_OtherError_StopsPolling(string body, int statusCode, string? code)
         {
             var flow = new Flow().Code().Poll((HttpStatusCode)statusCode, body);
 
             var result = await flow.CreateClient(CreateOptions("GitHub")).SignInAsync(flow.ShowAsync);
 
-            Assert.Equal(error, Assert.IsType<OAuth2Exception>(result.Exception).Error);
+            Assert.Equal(code, Assert.IsType<OAuth2Exception>(result.Exception).Error);
             Assert.Equal([5], flow.PollTimes);
         }
 
