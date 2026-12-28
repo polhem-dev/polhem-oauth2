@@ -41,13 +41,13 @@ namespace Polhem.OAuth2
         public ClientAuthenticationMethod ClientAuthentication { get; set; } = ClientAuthenticationMethod.ClientSecretPost;
 
         /// <summary>
-        /// Gets or sets the URI the provider sends the user back to after sign-in. It is required, and must match a redirect URI
-        /// registered with the provider.
+        /// Gets or sets the URI the provider sends the user back to after sign-in. It is required by every client that has a
+        /// redirect, and must match a redirect URI registered with the provider.
         /// </summary>
         /// <remarks>
         /// <see cref="OAuth2Client"/> requires an absolute http or https URI, and <see cref="LoopbackOAuth2Client"/> an http URI
         /// on a loopback address. <see cref="AppOAuth2Client"/> requires an absolute https URI or a custom scheme URI, such as
-        /// <c>com.example.app:/oauth2redirect</c>, without a fragment.
+        /// <c>com.example.app:/oauth2redirect</c>, without a fragment. <see cref="DeviceOAuth2Client"/> does not use it.
         /// </remarks>
         public string RedirectUri { get; set; } = string.Empty;
 
@@ -83,14 +83,14 @@ namespace Polhem.OAuth2
         public string UserInfoEndpoint { get; set; } = string.Empty;
 
         /// <summary>
-        /// Gets or sets the device authorization endpoint, where a device requests a code for the user to
+        /// Gets or sets the device authorization endpoint, where <see cref="DeviceOAuth2Client"/> requests a code for the user to
         /// enter on another device (RFC 8628). It must be an absolute https URI without a fragment, or empty, which means that
         /// the provider has none. A query is kept.
         /// </summary>
         /// <remarks>
         /// It is set for Google, Microsoft Entra ID, Auth0, Okta and GitHub, and
         /// <see cref="OidcOAuth2Options.FromDiscoveryAsync"/> reads it from the discovery document. Set it yourself for another
-        /// provider, or for one that has the endpoint but does not list it.
+        /// provider, or for one that has the endpoint but does not list it. The other clients do not use it.
         /// </remarks>
         public string DeviceAuthorizationEndpoint { get; set; } = string.Empty;
 
@@ -115,9 +115,10 @@ namespace Polhem.OAuth2
         /// <c>request</c> and <c>request_uri</c>, which would let a request object replace those values; <c>client_secret</c>
         /// and <c>code_verifier</c>, which must not travel through the browser; and a name with leading or trailing white space.
         /// The constructors of
-        /// <see cref="OAuth2Client"/>, <see cref="LoopbackOAuth2Client"/> and <see cref="AppOAuth2Client"/> throw
-        /// <see cref="ArgumentException"/> for it.
+        /// <see cref="OAuth2Client"/>, <see cref="LoopbackOAuth2Client"/>, <see cref="AppOAuth2Client"/> and
+        /// <see cref="DeviceOAuth2Client"/> throw <see cref="ArgumentException"/> for it.
         /// </para>
+        /// <para><see cref="DeviceOAuth2Client"/> adds the parameters to the request to <see cref="DeviceAuthorizationEndpoint"/>.</para>
         /// <para>The parameters are copied with the options when the client is created.</para>
         /// </remarks>
         public IDictionary<string, string> AuthorizationParameters { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -153,17 +154,15 @@ namespace Polhem.OAuth2
         /// <summary>
         /// Checks the settings that every client needs.
         /// </summary>
-        /// <param name="appRedirectUri">
-        /// Whether the redirect URI is checked with the rules of <see cref="AppOAuth2Client"/> instead of those of a web client.
-        /// </param>
+        /// <param name="redirectUriRule">The rule that the redirect URI must pass.</param>
         /// <returns>A message that describes the first invalid setting, or null if the settings are valid.</returns>
-        internal string? GetValidationError(bool appRedirectUri = false)
+        internal string? GetValidationError(RedirectUriRule redirectUriRule)
         {
             if (string.IsNullOrWhiteSpace(ClientId))
                 return $"{nameof(ClientId)} is required.";
-            if (appRedirectUri && !IsAppRedirectUri(RedirectUri))
+            if (redirectUriRule == RedirectUriRule.App && !IsAppRedirectUri(RedirectUri))
                 return $"{nameof(RedirectUri)} must be an absolute https URI or a custom scheme URI, without a fragment.";
-            if (!appRedirectUri && !IsWebUri(RedirectUri))
+            if (redirectUriRule == RedirectUriRule.Web && !IsWebUri(RedirectUri))
                 return $"{nameof(RedirectUri)} must be an absolute http or https URI.";
             if (Scopes is null || Scopes.Any(string.IsNullOrWhiteSpace))
                 return $"{nameof(Scopes)} cannot be null or contain an empty scope.";

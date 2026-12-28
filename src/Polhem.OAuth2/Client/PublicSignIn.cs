@@ -1,8 +1,8 @@
 namespace Polhem.OAuth2
 {
     /// <summary>
-    /// The parts of a sign-in that <see cref="LoopbackOAuth2Client"/> and <see cref="AppOAuth2Client"/> share: one sign-in
-    /// at a time, and the mapping of cancellation to a failed result (ADR-004, ADR-006).
+    /// The parts of a sign-in that <see cref="LoopbackOAuth2Client"/>, <see cref="AppOAuth2Client"/> and
+    /// <see cref="DeviceOAuth2Client"/> share: one sign-in at a time, and the mapping of cancellation to a failed result (ADR-004, ADR-006).
     /// </summary>
     internal sealed class PublicSignIn
     {

@@ -8,9 +8,10 @@ namespace Polhem.OAuth2
     /// The base class for the supported providers. It builds the authorization URL, requests tokens from the token endpoint,
     /// and retrieves user information.
     /// </summary>
-    internal abstract class OAuth2Provider
+    internal abstract partial class OAuth2Provider
     {
         private const string ClientIdParameter = "client_id";
+        private const string TokenEndpointName = "token endpoint";
 
         private readonly Func<HttpClient> _httpClientFactory;
 
@@ -532,22 +533,35 @@ namespace Polhem.OAuth2
         private async Task<TokenResponse> RequestTokenAsync(
             Dictionary<string, string> parameters, AuthenticationHeaderValue? authorization, CancellationToken cancellationToken)
         {
-            using (var request = new HttpRequestMessage(HttpMethod.Post, Options.TokenEndpoint))
+            var response = await PostFormAsync(Options.TokenEndpoint, parameters, authorization, cancellationToken).ConfigureAwait(false);
+            return response.IsSuccessStatusCode
+                ? ReadTokenResponse(response.Body)
+                : throw CreateErrorResponseException(response, TokenEndpointName);
+        }
+
+        private async Task<ProviderResponse> PostFormAsync(
+            string endpoint, Dictionary<string, string> parameters, AuthenticationHeaderValue? authorization, CancellationToken cancellationToken)
+        {
+            using (var request = new HttpRequestMessage(HttpMethod.Post, endpoint))
             {
                 request.Content = new FormUrlEncodedContent(parameters);
                 request.Headers.Authorization = authorization;
                 // RFC 6749, section 5.1, has the token endpoint answer in JSON, but GitHub answers in form encoding unless
                 // the request asks for JSON.
                 request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-                var response = await SendAsync(request, cancellationToken).ConfigureAwait(false);
-                string body = response.Body;
-                if (!response.IsSuccessStatusCode)
-                {
-                    throw (Exception?)ReadErrorResponse(body)
-                        ?? new HttpRequestException($"The token endpoint returned status code {(int)response.StatusCode}.");
-                }
-                return ReadTokenResponse(body);
+                return await SendAsync(request, cancellationToken).ConfigureAwait(false);
             }
+        }
+
+        // The error that an unsuccessful response names, or its status code when it names none.
+        private Exception CreateErrorResponseException(ProviderResponse response, string endpointName)
+        {
+            return (Exception?)ReadErrorResponse(response.Body) ?? CreateStatusException(response, endpointName);
+        }
+
+        private static HttpRequestException CreateStatusException(ProviderResponse response, string endpointName)
+        {
+            return new HttpRequestException($"The {endpointName} returned status code {(int)response.StatusCode}.");
         }
 
         private OAuth2Exception? ReadErrorResponse(string body)

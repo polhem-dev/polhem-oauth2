@@ -56,7 +56,8 @@ namespace Polhem.OAuth2
         /// </summary>
         /// <remarks>
         /// <see cref="LoopbackOAuth2Client"/> and <see cref="AppOAuth2Client"/> fill it from the redirect they receive.
-        /// <see cref="OAuth2Client"/> leaves it empty, because the application reads the redirect itself. The values come from
+        /// <see cref="OAuth2Client"/> leaves it empty, because the application reads the redirect itself, and so does
+        /// <see cref="DeviceOAuth2Client"/>, which has no redirect. The values come from
         /// the redirect, after its state matched the sign-in, and are not checked by the provider's responses. Read the granted scopes from <see cref="TokenResponse.Scope"/>, not from a <c>scope</c>
         /// parameter here.
         /// </remarks>
