@@ -219,7 +219,10 @@ namespace Polhem.OAuth2
         /// The options of a built-in provider have the token endpoint and the revocation endpoint on different hosts, because only
         /// one of them was replaced.
         /// </exception>
-        /// <exception cref="OAuth2Exception">The provider returned an error other than <c>invalid_token</c> with status code 400.</exception>
+        /// <exception cref="OAuth2Exception">
+        /// The provider returned an error, also with a success status code. The error <c>invalid_token</c> is one only when the
+        /// status code is neither a success nor 400.
+        /// </exception>
         /// <exception cref="HttpRequestException">
         /// The request failed, or the provider returned status code 503 or an unsuccessful status code without an error code.
         /// </exception>

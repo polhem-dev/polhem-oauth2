@@ -17,7 +17,10 @@ namespace Polhem.OAuth2
         /// <returns>A task that completes when the token is revoked or was already invalid.</returns>
         /// <exception cref="NotSupportedException">The options have no revocation endpoint.</exception>
         /// <exception cref="InvalidOperationException">The revocation endpoint of a built-in provider is on another host than its token endpoint.</exception>
-        /// <exception cref="OAuth2Exception">The endpoint returned an error other than <c>invalid_token</c> with status code 400.</exception>
+        /// <exception cref="OAuth2Exception">
+        /// The endpoint returned an error, also with a success status code. The error <c>invalid_token</c> is one only when the
+        /// status code is neither a success nor 400.
+        /// </exception>
         /// <exception cref="HttpRequestException">The request failed, or the endpoint returned status code 503 or an unsuccessful status code without an error code.</exception>
         /// <exception cref="OperationCanceledException">The request was canceled or timed out.</exception>
         public async Task RevokeTokenAsync(string token, TokenKind kind, bool publicClient, CancellationToken cancellationToken)
@@ -40,7 +43,13 @@ namespace Polhem.OAuth2
             var authentication = AddClientAuthentication(parameters, publicClient);
             var response = await PostFormOrThrowHttpAsync(Options.RevocationEndpoint, parameters, authentication, cancellationToken).ConfigureAwait(false);
             if (response.IsSuccessStatusCode)
+            {
+                // RFC 7009 gives the body of a success no meaning, but a provider can report an error with a success status, as
+                // GitHub does at its token endpoint. The token may then still be valid, so the error is not taken for a success.
+                if (ReadErrorResponse(response.Body) is { Error: not "invalid_token" } error)
+                    throw error;
                 return;
+            }
             // RFC 7009, section 2.2.1: after status 503 the client must assume that the token still exists, whatever the body says.
             if (response.StatusCode == HttpStatusCode.ServiceUnavailable)
                 throw CreateStatusException(response, EndpointName);

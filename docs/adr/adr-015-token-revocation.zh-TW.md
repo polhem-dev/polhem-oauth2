@@ -58,9 +58,9 @@ RFC 7009 定義了這種端點，但各 provider 的做法不同：
 
 | 情況 | 行為 |
 |------|------|
-| 狀態碼 200 到 299 | 完成，不解析內容。RFC 7009 規定 token 早已失效時也回 200 |
-| 狀態碼 400 且錯誤代碼是 `invalid_token` | 完成，因為目的已經達成。token 早已失效時 Google 會這樣回應。狀態碼不同時，這個代碼可能來自拒絕請求的閘道（RFC 6750） |
-| 其他錯誤代碼 | `OAuth2Exception`。LINE 的 `invalid_request` 與 GitLab 的 `unauthorized_client` 可能是 token 失效，也可能是設定錯誤，所以不當作成功 |
+| 狀態碼 200 到 299，沒有錯誤代碼 | 完成。RFC 7009 規定 token 早已失效時也回 200 |
+| 狀態碼 200 到 299 或 400，且錯誤代碼是 `invalid_token` | 完成，因為目的已經達成。token 早已失效時 Google 會這樣回應。狀態碼不同時，這個代碼可能來自拒絕請求的閘道（RFC 6750） |
+| 其他錯誤代碼，包括狀態碼 200 到 299 時 | `OAuth2Exception`。RFC 7009 沒有賦予成功回應的內容任何意義，但 token 可能還有效時，不能讓應用程式以為已經撤銷。LINE 的 `invalid_request` 與 GitLab 的 `unauthorized_client` 可能是 token 失效，也可能是設定錯誤，所以不當作成功 |
 | 連不上、回應中途中斷或過大、狀態碼 503，或不成功且沒有錯誤代碼 | `HttpRequestException`，token 可能還有效。503 不論內容為何都算這一類（RFC 7009 第 2.2.1 節） |
 | 逾時或取消 | `OperationCanceledException`，token 可能已經撤銷 |
 
@@ -74,7 +74,7 @@ RFC 7009 定義了這種端點，但各 provider 的做法不同：
 - 應用程式自己的 `HttpClient` 不應跟隨重新導向，否則 token 與 client secret 可能被送到別的網址，而對方的回應可能看似成功。
 - 在瀏覽器裡，Google 的端點可能已經撤銷 token，應用程式卻得到 `HttpRequestException`。Google 的文件說它不支援跨來源請求，而瀏覽器會直接
   送出這種請求，只是不讓網頁讀取回應。
-- 端點設錯、對方卻回應 200 時，看起來會像成功。RFC 7009 的回應沒有任何可供檢查的內容。
+- 端點設錯、對方卻回應 200 且沒有錯誤代碼時，看起來會像成功。RFC 7009 的回應沒有其他可供檢查的內容。
 - 要刪除以 Apple 登入的帳號，後端需要登入時的 refresh token，所以登入時就要存下來。
 
 ## 測試結果

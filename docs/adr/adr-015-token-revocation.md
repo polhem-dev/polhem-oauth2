@@ -61,9 +61,9 @@ The method has no result type (ADR-003): it completes or throws.
 
 | Case | Behavior |
 |------|----------|
-| A status from 200 to 299 | Completes, and the body is not interpreted. RFC 7009 asks for 200 also when the token was already invalid |
-| Status 400 with the error code `invalid_token` | Completes, because the purpose is achieved. Google answers so for a token that is already invalid. With another status the code can come from a gateway that refused the request (RFC 6750) |
-| Another error code | `OAuth2Exception`. `invalid_request` of LINE and `unauthorized_client` of GitLab can mean an invalid token or a wrong setting, so they are not taken for a success |
+| A status from 200 to 299 without an error code | Completes. RFC 7009 asks for 200 also when the token was already invalid |
+| A status from 200 to 299 or status 400, with the error code `invalid_token` | Completes, because the purpose is achieved. Google answers so for a token that is already invalid. With another status the code can come from a gateway that refused the request (RFC 6750) |
+| Another error code, also with a status from 200 to 299 | `OAuth2Exception`. RFC 7009 gives the body of a success no meaning, but the application must not report a token as revoked that may still be valid. `invalid_request` of LINE and `unauthorized_client` of GitLab can mean an invalid token or a wrong setting, so they are not taken for a success |
 | No connection, a response that broke off or is too large, status 503, or an unsuccessful status without an error code | `HttpRequestException`. The token may still be valid. Status 503 counts whatever its body says (RFC 7009, section 2.2.1) |
 | A timeout or a cancellation | `OperationCanceledException`. The token may already be revoked |
 
@@ -79,7 +79,8 @@ The method has no result type (ADR-003): it completes or throws.
   address, whose answer could look like a success.
 - In a browser, Google's endpoint can revoke the token and the application still gets an `HttpRequestException`. Google documents no
   cross-origin support, and the browser sends such a request without asking first but keeps the answer from the page.
-- A wrong endpoint that answers with status 200 looks like a success. RFC 7009 gives the response nothing to check.
+- A wrong endpoint that answers with status 200 and no error code looks like a success. RFC 7009 gives the response nothing else to
+  check.
 - To delete an account that signs in with Apple, the back end needs the refresh token from the sign-in, so it has to store it then.
 
 ## Test results

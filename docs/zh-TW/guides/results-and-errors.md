@@ -53,11 +53,11 @@ else
 | [其他 OAuth2 provider](../providers/other-oauth2.md#撤銷-token) | 有設定 `RevocationEndpoint` 時 |
 | [GitHub](../providers/github.md#撤銷-token)、[Facebook](../providers/facebook.md#撤銷-token)、[Microsoft Entra ID](../providers/microsoft-entra-id.md#撤銷-token) | 不支援，擲出 `NotSupportedException`。它們各有自己的 API，可由你自行呼叫 |
 
-這個方法沒有回傳值。provider 接受請求，或以狀態碼 400 與 `invalid_token` 表示 token 早已失效時，就算完成；其他情況擲出例外：
+這個方法沒有回傳值。provider 接受請求，或以 `invalid_token`（狀態碼 400 或成功的狀態碼）表示 token 早已失效時，就算完成；其他情況擲出例外：
 
 | 例外 | 發生了什麼事 |
 |------|--------------|
-| `OAuth2Exception` | provider 以其他錯誤代碼拒絕。LINE 等 provider 對已失效的 token 也這樣回應，無法與設定錯誤區分 |
+| `OAuth2Exception` | provider 回應其他錯誤代碼，即使狀態碼是成功。LINE 等 provider 對已失效的 token 也這樣回應，無法與設定錯誤區分 |
 | `HttpRequestException` | 連不上 provider、回應中途中斷、回應 503，或回應沒有錯誤代碼。**token 可能還有效** |
 | `OperationCanceledException` | 請求逾時或被取消。**token 可能已經撤銷** |
 | `NotSupportedException` | options 沒有 `RevocationEndpoint` |

@@ -175,10 +175,13 @@ namespace Polhem.OAuth2.UnitTests
         }
 
         [Theory]
-        [DisplayName("A success status completes the task whatever the body is")]
+        [DisplayName("A success status completes the task when the body names no error")]
         [InlineData(200, "")]
         [InlineData(200, "<html>")]
         [InlineData(200, "{}")]
+        [InlineData(200, "[]")]
+        [InlineData(200, """{"error":null}""")]
+        [InlineData(200, """{"error":""}""")]
         [InlineData(204, "")]
         public async Task RevokeTokenAsync_SuccessStatus_Completes(int status, string body)
         {
@@ -189,11 +192,13 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Single(handler.Requests);
         }
 
-        [Fact]
-        [DisplayName("The code invalid_token with status 400 completes the task, because the token is already invalid")]
-        public async Task RevokeTokenAsync_InvalidToken_Completes()
+        [Theory]
+        [DisplayName("The code invalid_token with status 400 or a success status completes the task, because the token is already invalid")]
+        [InlineData(400)]
+        [InlineData(200)]
+        public async Task RevokeTokenAsync_InvalidToken_Completes(int status)
         {
-            var handler = new StubHttpMessageHandler().Respond(HttpStatusCode.BadRequest, """{"error":"invalid_token","error_description":"Token expired or revoked"}""");
+            var handler = new StubHttpMessageHandler().Respond((HttpStatusCode)status, """{"error":"invalid_token","error_description":"Token expired or revoked"}""");
 
             await CreateClient(handler).RevokeTokenAsync(Token, TokenKind.RefreshToken);
 
@@ -202,6 +207,8 @@ namespace Polhem.OAuth2.UnitTests
 
         [Theory]
         [DisplayName("Any other code of the provider throws OAuth2Exception, also one that may mean an invalid token")]
+        [InlineData(200, "invalid_client")]
+        [InlineData(200, "server_error")]
         [InlineData(400, "invalid_request")]
         [InlineData(400, "unsupported_token_type")]
         [InlineData(401, "invalid_client")]

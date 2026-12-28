@@ -64,12 +64,12 @@ happens to an access token sent there.
 | [Other OAuth2 providers](../providers/other-oauth2.md#revoke-a-token) | When you set `RevocationEndpoint` |
 | [GitHub](../providers/github.md#revoke-a-token), [Facebook](../providers/facebook.md#revoke-a-token), [Microsoft Entra ID](../providers/microsoft-entra-id.md#revoke-a-token) | Not supported: `NotSupportedException`. Each has an API of its own that you can call |
 
-The method returns nothing. It completes when the provider accepted the request, or reported with status 400 and `invalid_token` that
+The method returns nothing. It completes when the provider accepted the request, or reported with `invalid_token`, and status 400 or a success status, that
 the token is already invalid. Otherwise it throws:
 
 | Exception | What happened |
 |-----------|---------------|
-| `OAuth2Exception` | The provider refused the request with another error code. Some providers, LINE among them, also answer that way for a token that is already invalid, which cannot be told apart from a wrong setting |
+| `OAuth2Exception` | The provider answered with another error code, even with a success status. Some providers, LINE among them, also answer that way for a token that is already invalid, which cannot be told apart from a wrong setting |
 | `HttpRequestException` | The provider could not be reached, its response broke off, or it answered 503 or without an error code. **The token may still be valid** |
 | `OperationCanceledException` | The request timed out or was canceled. **The token may already be revoked** |
 | `NotSupportedException` | The options have no `RevocationEndpoint` |
