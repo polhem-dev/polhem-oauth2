@@ -7,4 +7,4 @@ static Polhem.OAuth2.AspNet.OAuth2Manager.CreateAuthorizationUrl(string! clientN
 static Polhem.OAuth2.AspNet.OAuth2Manager.GetClient(string! clientName) -> Polhem.OAuth2.OAuth2Client?
 static Polhem.OAuth2.AspNet.OAuth2Manager.RedirectToAuthorization(System.Web.HttpContextBase! context, string! clientName) -> void
 static Polhem.OAuth2.AspNet.OAuth2Manager.RedirectToAuthorization(string! clientName) -> void
-static Polhem.OAuth2.AspNet.OAuth2Manager.RegisterClient(string! clientName, Polhem.OAuth2.OAuth2Options! options, System.Net.Http.HttpClient? httpClient = null) -> void
+static Polhem.OAuth2.AspNet.OAuth2Manager.RegisterClient(string! clientName, Polhem.OAuth2.OAuth2OptionsBase! options, System.Net.Http.HttpClient? httpClient = null) -> void
