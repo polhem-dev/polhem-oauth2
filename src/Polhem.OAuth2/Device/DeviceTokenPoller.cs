@@ -104,10 +104,18 @@ namespace Polhem.OAuth2
                 if (wait <= TimeSpan.Zero)
                     return;
 
-                TimeSpan delay = Min(Min(wait, lifetime), s_maxDelay);
+                TimeSpan delay = RoundUpToMilliseconds(Min(Min(wait, lifetime), s_maxDelay));
                 await _clock.DelayAsync(delay, cancellationToken).ConfigureAwait(false);
                 wait -= delay;
             }
+        }
+
+        // `Task.Delay` drops the part of a time below a millisecond. Without the rounding, a shorter wait would end at once and still
+        // count as time that passed, so the client would spin and poll sooner than the interval.
+        private static TimeSpan RoundUpToMilliseconds(TimeSpan time)
+        {
+            long remainder = time.Ticks % TimeSpan.TicksPerMillisecond;
+            return remainder == 0 ? time : TimeSpan.FromTicks(time.Ticks - remainder + TimeSpan.TicksPerMillisecond);
         }
 
         private static bool IsTransient(Exception exception, CancellationToken cancellationToken)
