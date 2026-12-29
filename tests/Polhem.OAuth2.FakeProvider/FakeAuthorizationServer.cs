@@ -45,6 +45,10 @@ namespace Polhem.OAuth2.FakeProvider
         private const string EmailField = "email";
         private const string ClientIdParameter = "client_id";
         private const string StateParameter = "state";
+        private const string RefreshTokenField = "refresh_token";
+        private const string BearerAccessToken = "Bearer " + AccessToken;
+        private const string DeviceCodePath = "/device/code";
+        private const string TokenPath = "/token";
 
         /// <summary>
         /// The CORS policy that the program registers for the origin of the browser application.
@@ -91,8 +95,8 @@ namespace Polhem.OAuth2.FakeProvider
             endpoints.MapGet(FakeProviderValues.DevicePagePath, _devices.Visit);
             endpoints.MapPost("/oauth/device/code", _devices.CreateAsync);
             endpoints.MapPost("/github/login/device/code", _devices.CreateAsync);
-            endpoints.MapPost(FakeProviderValues.OidcPath + "/device/code", _devices.CreateAsync);
-            endpoints.MapPost(FakeProviderValues.OAuth2Path + "/device/code", _devices.CreateAsync);
+            endpoints.MapPost(FakeProviderValues.OidcPath + DeviceCodePath, _devices.CreateAsync);
+            endpoints.MapPost(FakeProviderValues.OAuth2Path + DeviceCodePath, _devices.CreateAsync);
 
             endpoints.MapPost("/oauth/revoke", _refreshTokens.RevokeAsync).RequireCors(BrowserCorsPolicy);
             endpoints.MapPost(FakeProviderValues.OidcPath + "/revoke", _refreshTokens.RevokeAsync);
@@ -108,17 +112,17 @@ namespace Polhem.OAuth2.FakeProvider
             endpoints.MapGet("/github/user/emails", GetGitHubEmails);
 
             endpoints.MapGet(FakeProviderValues.OidcPath + "/.well-known/openid-configuration", GetDiscoveryDocument);
-            endpoints.MapPost(FakeProviderValues.OidcPath + "/token", ExchangeOidcAsync);
+            endpoints.MapPost(FakeProviderValues.OidcPath + TokenPath, ExchangeOidcAsync);
 
             endpoints.MapGet(FakeProviderValues.OAuth2Path + "/authorize", AuthorizeOAuth2);
-            endpoints.MapPost(FakeProviderValues.OAuth2Path + "/token", ExchangeAsync).RequireCors(BrowserCorsPolicy);
+            endpoints.MapPost(FakeProviderValues.OAuth2Path + TokenPath, ExchangeAsync).RequireCors(BrowserCorsPolicy);
             endpoints.MapPost(FakeProviderValues.OAuth2Path + "/account", GetOAuth2Account).RequireCors(BrowserCorsPolicy);
 
             endpoints.MapGet(FakeProviderValues.ApplePath + "/auth/authorize", AuthorizeApple);
             endpoints.MapPost(FakeProviderValues.ApplePath + "/auth/token", ExchangeAppleAsync);
 
-            endpoints.MapPost(FakeProviderValues.SessionPath + "/device/code", _devices.CreateAsync);
-            endpoints.MapPost(FakeProviderValues.SessionPath + "/token", ExchangeSessionAsync).RequireCors(BrowserCorsPolicy);
+            endpoints.MapPost(FakeProviderValues.SessionPath + DeviceCodePath, _devices.CreateAsync);
+            endpoints.MapPost(FakeProviderValues.SessionPath + TokenPath, ExchangeSessionAsync).RequireCors(BrowserCorsPolicy);
             _sessions.Map(endpoints);
         }
 
@@ -173,8 +177,8 @@ namespace Polhem.OAuth2.FakeProvider
             {
                 ["issuer"] = OidcIssuer,
                 ["authorization_endpoint"] = _origin + "/authorize",
-                ["token_endpoint"] = OidcIssuer + "/token",
-                ["device_authorization_endpoint"] = OidcIssuer + "/device/code",
+                ["token_endpoint"] = OidcIssuer + TokenPath,
+                ["device_authorization_endpoint"] = OidcIssuer + DeviceCodePath,
                 ["revocation_endpoint"] = OidcIssuer + "/revoke",
                 ["jwks_uri"] = OidcIssuer + "/jwks",
                 ["response_types_supported"] = s_responseTypes,
@@ -286,8 +290,8 @@ namespace Polhem.OAuth2.FakeProvider
             var form = await request.ReadFormAsync(request.HttpContext.RequestAborted);
             if (FakeDeviceAuthorizations.IsDeviceGrant(form))
                 return _devices.Poll(request, form, _ => _sessions.Issue(), StatusCodes.Status400BadRequest);
-            if (form["grant_type"] == "refresh_token")
-                return _sessions.Refresh(form["refresh_token"].ToString());
+            if (form["grant_type"] == RefreshTokenField)
+                return _sessions.Refresh(form[RefreshTokenField].ToString());
             return Redeem(form, refreshable: false) is { } error ? TokenError(error) : _sessions.Issue();
         }
 
@@ -321,8 +325,8 @@ namespace Polhem.OAuth2.FakeProvider
         {
             string grantType = form["grant_type"].ToString();
 
-            if (grantType == "refresh_token" && refreshable)
-                return _refreshTokens.IsValid(form["refresh_token"].ToString()) ? null : InvalidGrant;
+            if (grantType == RefreshTokenField && refreshable)
+                return _refreshTokens.IsValid(form[RefreshTokenField].ToString()) ? null : InvalidGrant;
             // GitHub does not require grant_type for the code exchange.
             if (grantType != "authorization_code" && (refreshable || grantType.Length > 0))
                 return "unsupported_grant_type";
@@ -353,7 +357,7 @@ namespace Polhem.OAuth2.FakeProvider
 
         private static IResult GetUser(HttpRequest request)
         {
-            if (request.Headers.Authorization != "Bearer " + AccessToken)
+            if (request.Headers.Authorization != BearerAccessToken)
                 return Results.Unauthorized();
 
             return Results.Json(new Dictionary<string, string>
@@ -373,7 +377,7 @@ namespace Polhem.OAuth2.FakeProvider
 
         private static IResult GetOAuth2Account(HttpRequest request)
         {
-            if (request.Headers.Authorization != "Bearer " + AccessToken)
+            if (request.Headers.Authorization != BearerAccessToken)
                 return Results.Unauthorized();
 
             return Results.Json(new Dictionary<string, object>
@@ -388,7 +392,7 @@ namespace Polhem.OAuth2.FakeProvider
         {
             if (!HasUserAgent(request))
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
-            if (request.Headers.Authorization != "Bearer " + AccessToken)
+            if (request.Headers.Authorization != BearerAccessToken)
                 return Results.Unauthorized();
 
             // A user who keeps the email address private has none here.
@@ -405,7 +409,7 @@ namespace Polhem.OAuth2.FakeProvider
         {
             if (!HasUserAgent(request))
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
-            if (request.Headers.Authorization != "Bearer " + AccessToken)
+            if (request.Headers.Authorization != BearerAccessToken)
                 return Results.Unauthorized();
 
             // The primary address is not the first, and an unverified address comes before it, so a client has to look at both flags.
@@ -435,7 +439,7 @@ namespace Polhem.OAuth2.FakeProvider
                 ["access_token"] = AccessToken,
                 ["token_type"] = "Bearer",
                 ["expires_in"] = 3600,
-                ["refresh_token"] = _refreshTokens.Issue()
+                [RefreshTokenField] = _refreshTokens.Issue()
             };
         }
 

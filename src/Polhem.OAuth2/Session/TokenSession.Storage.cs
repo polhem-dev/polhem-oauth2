@@ -79,7 +79,7 @@ namespace Polhem.OAuth2
                     var change = TakeOver(generation, stored, kind, IsStoreCurrent());
                     // After a failed write the store usually still holds the tokens from before it. Any others come from another process. The
                     // times do not tell which are newer, because the clock can have been set back.
-                    if (change == StoreChange.None && _generation == generation && stored is not null && !stored.HasSameTokens(_lastStored!))
+                    if (change == StoreChange.None && _generation == generation && stored is not null && !stored.HasSameTokens(_lastStored))
                     {
                         if (!stored.HasSameTokens(_current!))
                             _current = stored;

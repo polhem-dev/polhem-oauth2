@@ -360,7 +360,7 @@ namespace Polhem.OAuth2.UnitTests
                 "stream" => new StreamContent(new MemoryStream([65, 66])),
                 "multipart with stream" => new MultipartFormDataContent("boundary") { { new StringContent("text"), "a" }, { new StreamContent(new MemoryStream([65])), "b" } },
 #if NET
-                "json" => JsonContent.Create(new[] { 1, 2 }),
+                "json" => JsonContent.Create("text"),
                 "memory" => new ReadOnlyMemoryContent(new byte[] { 65, 66 }),
 #endif
                 _ => throw new ArgumentOutOfRangeException(nameof(kind))

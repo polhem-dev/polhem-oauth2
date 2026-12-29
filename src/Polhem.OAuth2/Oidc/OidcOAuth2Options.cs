@@ -55,6 +55,9 @@ namespace Polhem.OAuth2
         /// <inheritdoc/>
         internal override bool RequiresUserInfoEndpoint => false;
 
+        /// <inheritdoc/>
+        internal override bool IsForAnyProvider => true;
+
         /// <summary>
         /// Creates options from the discovery document of a provider, <c>/.well-known/openid-configuration</c> under the
         /// authority: the authorization, token, user information, device authorization and revocation endpoints, <see cref="Issuer"/>, and

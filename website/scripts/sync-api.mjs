@@ -196,7 +196,7 @@ function convertLists(text) {
 
 // A character of the private use area, which no comment holds, marks the place of code that convertPage takes out.
 const KEPT = '\uE000';
-const KEPT_BLOCK = new RegExp(`${KEPT}(\\d+)${KEPT}`, 'g');
+const KEPT_BLOCK = new RegExp(String.raw`${KEPT}(\d+)${KEPT}`, 'g');
 
 function convertPage(type, links) {
   // Code is taken out first and put back last, so that no replacement below changes it.

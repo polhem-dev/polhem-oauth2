@@ -241,7 +241,7 @@ namespace Polhem.OAuth2
         {
             using (_signIn.Enter())
             {
-                if (PublicSignIn.CanceledBeforeStart(cancellationToken, failure) is { } canceled)
+                if (PublicSignIn.CanceledBeforeStart(failure, cancellationToken) is { } canceled)
                     return canceled;
 
                 AuthorizationRequest authorization = createRequest();

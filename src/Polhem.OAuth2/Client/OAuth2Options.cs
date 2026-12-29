@@ -101,6 +101,9 @@ namespace Polhem.OAuth2
         /// </remarks>
         public bool RequiresClientSecret { get; set; }
 
+        /// <inheritdoc/>
+        internal override bool IsForAnyProvider => true;
+
         internal override OAuth2Provider CreateProvider(Func<HttpClient>? httpClientFactory)
         {
             return new GenericOAuth2Provider(this, httpClientFactory);

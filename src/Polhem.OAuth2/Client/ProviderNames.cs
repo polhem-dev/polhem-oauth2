@@ -17,9 +17,9 @@ namespace Polhem.OAuth2
         /// <returns>A message that describes why the name is refused, or null if it is valid.</returns>
         public static string? GetError(string? providerName)
         {
-            if (string.IsNullOrWhiteSpace(providerName))
+            if (providerName is null || string.IsNullOrWhiteSpace(providerName))
                 return $"{nameof(OAuth2Options.ProviderName)} is required. Give each provider a name of its own, such as Keycloak or Bitbucket, because a user is identified by the provider name together with the user ID.";
-            if (s_dedicatedProviderNames.Contains(providerName!.Trim(), StringComparer.OrdinalIgnoreCase))
+            if (s_dedicatedProviderNames.Contains(providerName.Trim(), StringComparer.OrdinalIgnoreCase))
                 return $"{nameof(OAuth2Options.ProviderName)} cannot be '{providerName}', the name of a provider that the library supports with options of its own. A user is identified by the provider name together with the user ID, so give this provider a name of its own.";
             return null;
         }

@@ -249,6 +249,12 @@ namespace Polhem.OAuth2
         }
 
         /// <summary>
+        /// Gets a value indicating whether the options are for any provider and name every endpoint themselves, rather than being the
+        /// options of a built-in provider.
+        /// </summary>
+        internal virtual bool IsForAnyProvider => false;
+
+        /// <summary>
         /// Checks whether an optional endpoint of a built-in provider is on another host than its token endpoint. The built-in
         /// providers have both on one host, so options whose token endpoint was moved, to GitHub Enterprise Server for example,
         /// would otherwise send a token or a client secret to the public provider that it is not meant for. The options for any
@@ -258,7 +264,7 @@ namespace Polhem.OAuth2
         /// <returns>True if the options are of a built-in provider and the hosts or ports differ; otherwise, false.</returns>
         internal bool IsOnUnexpectedHost(string endpoint)
         {
-            return this is not (OAuth2Options or OidcOAuth2Options)
+            return !IsForAnyProvider
                 && !string.Equals(new Uri(TokenEndpoint).Authority, new Uri(endpoint).Authority, StringComparison.OrdinalIgnoreCase);
         }
 

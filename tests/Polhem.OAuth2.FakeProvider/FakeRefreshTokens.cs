@@ -11,6 +11,8 @@ namespace Polhem.OAuth2.FakeProvider
     /// </summary>
     internal sealed class FakeRefreshTokens
     {
+        private const string RefreshTokenField = "refresh_token";
+
         private readonly ConcurrentDictionary<string, bool> _tokens = new(StringComparer.Ordinal);
         private readonly string _accessToken;
 
@@ -61,10 +63,10 @@ namespace Polhem.OAuth2.FakeProvider
         public async Task<IResult> RevokeLineAsync(HttpRequest request)
         {
             var form = await request.ReadFormAsync(request.HttpContext.RequestAborted);
-            if (form.ContainsKey("token") || form.ContainsKey("refresh_token") == form.ContainsKey("access_token"))
+            if (form.ContainsKey("token") || form.ContainsKey(RefreshTokenField) == form.ContainsKey("access_token"))
                 return Error("invalid_request");
-            bool known = form.ContainsKey("refresh_token")
-                ? _tokens.TryRemove(form["refresh_token"].ToString(), out _)
+            bool known = form.ContainsKey(RefreshTokenField)
+                ? _tokens.TryRemove(form[RefreshTokenField].ToString(), out _)
                 : form["access_token"] == _accessToken;
             return known ? Results.Ok() : Error("invalid_request");
         }
@@ -78,10 +80,10 @@ namespace Polhem.OAuth2.FakeProvider
 
             string token = form["token"].ToString();
             string hint = form["token_type_hint"].ToString();
-            if (token.Length == 0 || hint is not ("refresh_token" or "access_token"))
+            if (token.Length == 0 || hint is not (RefreshTokenField or "access_token"))
                 return Error("invalid_request");
 
-            bool known = hint == "refresh_token" ? _tokens.TryRemove(token, out _) : token == _accessToken;
+            bool known = hint == RefreshTokenField ? _tokens.TryRemove(token, out _) : token == _accessToken;
             return known || !reportUnknown ? Results.Ok() : Error("invalid_token");
         }
 
