@@ -568,6 +568,43 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Equal("secret", handler.Requests[0].FormValue("client_secret"));
         }
 
+        [Theory]
+        [DisplayName("CompleteAuthorizationAsync checks the issuer of a GET and of a POST callback, and a repeated one fails")]
+        [InlineData("iss=https%3A%2F%2Foauth2.example.com", false, true)]
+        [InlineData("iss=https%3A%2F%2Foauth2.example.com", true, true)]
+        [InlineData("iss=https%3A%2F%2Fhonest.example.com", false, false)]
+        [InlineData("iss=https%3A%2F%2Fhonest.example.com", true, false)]
+        [InlineData("iss=https%3A%2F%2Foauth2.example.com&iss=https%3A%2F%2Fhonest.example.com", false, false)]
+        [InlineData("iss=https%3A%2F%2Foauth2.example.com&iss=https%3A%2F%2Fhonest.example.com", true, false)]
+        [InlineData("iss=https%3A%2F%2Foauth2.example.com&ISS=https%3A%2F%2Fhonest.example.com", false, false)]
+        [InlineData("iss=", false, false)]
+        [InlineData("", false, true)]
+        public async Task CompleteAuthorizationAsync_CallbackIssuer_IsChecked(string issuer, bool post, bool succeeds)
+        {
+            var handler = new StubHttpMessageHandler()
+                .Respond(HttpStatusCode.OK, """{"access_token":"access"}""")
+                .Respond(HttpStatusCode.OK, """{"account_id":"a-1"}""");
+            var options = TestOptions.CreateOAuth2(RedirectUri, "secret");
+            options.Issuer = "https://oauth2.example.com";
+            var services = new ServiceCollection();
+            services.AddOAuth2Client("Example", options, handler.CreateClient());
+            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            var manager = services.BuildServiceProvider().GetRequiredService<OAuth2Manager>();
+            var signIn = StartSignIn(manager, "Example");
+            string parameters = $"code=abc&state={signIn.State}&{issuer}";
+
+            var result = await manager.CompleteAuthorizationAsync(post
+                ? AspNetCoreTestContext.CreatePost(parameters, "application/x-www-form-urlencoded", cookies: signIn.Cookie)
+                : AspNetCoreTestContext.Create("?" + parameters, signIn.Cookie));
+
+            Assert.Equal(succeeds, result.IsSuccess);
+            if (!succeeds)
+            {
+                Assert.Contains("issuer", Assert.IsType<OAuth2Exception>(result.Exception).Message, StringComparison.Ordinal);
+                Assert.Empty(handler.Requests);
+            }
+        }
+
         private static OidcOAuth2Options CreateOidcOptions(string providerName, string issuer)
         {
             return new OidcOAuth2Options

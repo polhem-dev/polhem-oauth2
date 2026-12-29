@@ -9,12 +9,14 @@ namespace Polhem.OAuth2
         private const string StateParameter = "state";
         private const string ErrorParameter = "error";
         private const string ErrorDescriptionParameter = "error_description";
+        private const string IssuerParameter = "iss";
 
         private static readonly char[] s_pairSeparator = { '&' };
         private static readonly string[] s_namedParameters = { CodeParameter, StateParameter, ErrorParameter, ErrorDescriptionParameter };
 
         /// <summary>
-        /// Reads the callback parameters from a query string that has no leading question mark. When a name repeats, the first value is used.
+        /// Reads the callback parameters from a query string that has no leading question mark. When a name repeats, the first value is used, and a
+        /// repeated <c>iss</c> becomes empty.
         /// </summary>
         /// <param name="query">The query string.</param>
         /// <returns>The callback parameters.</returns>
@@ -27,7 +29,7 @@ namespace Polhem.OAuth2
 
         /// <summary>
         /// Reads the callback parameters from the URI the provider redirected to: first from its query, then from its
-        /// fragment. When a name repeats, the first value is used.
+        /// fragment. When a name repeats, the first value is used, and a repeated <c>iss</c> becomes empty.
         /// </summary>
         /// <param name="callbackUri">The URI the provider redirected to.</param>
         /// <returns>The callback parameters.</returns>
@@ -63,6 +65,12 @@ namespace Polhem.OAuth2
                 string name = Decode(equals >= 0 ? pair.Substring(0, equals) : pair);
                 if (!values.ContainsKey(name))
                     values[name] = equals >= 0 ? Decode(pair.Substring(equals + 1)) : string.Empty;
+                else if (string.Equals(name, IssuerParameter, StringComparison.Ordinal))
+                {
+                    // WARNING: The first value must not win here. An attacker who can add a query to the redirect URI would put
+                    // the expected issuer in front of the one that the provider appends. No issuer equals an empty string.
+                    values[name] = string.Empty;
+                }
             }
         }
 
@@ -72,9 +80,10 @@ namespace Polhem.OAuth2
             string? state = Find(values, StateParameter);
             string? error = Find(values, ErrorParameter);
             string? errorDescription = Find(values, ErrorDescriptionParameter);
+            string? issuer = Find(values, IssuerParameter);
             foreach (string name in s_namedParameters)
                 values.Remove(name);
-            return AuthorizationCallback.FromQuery(code, state, error, errorDescription, RedirectParameters.Create(values));
+            return AuthorizationCallback.FromQuery(code, state, error, errorDescription, issuer, RedirectParameters.Create(values));
         }
 
         private static string? Find(Dictionary<string, string> values, string name)

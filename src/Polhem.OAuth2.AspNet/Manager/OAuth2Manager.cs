@@ -227,7 +227,7 @@ namespace Polhem.OAuth2.AspNet
             var request = context.Request;
             var callback = new AuthorizationCallback(
                 GetCallbackValue(request, "code"), state, GetCallbackValue(request, "error"), GetCallbackValue(request, "error_description"),
-                GetCallbackValue(request, "user"));
+                GetCallbackValue(request, "user"), GetIssuer(request));
 
             // WARNING: The HTTP context is not used after this await, which does not resume on the request's synchronization context.
             return await client.CompleteAuthorizationAsync(callback, signIn.Pending, cancellationToken).ConfigureAwait(false);
@@ -308,8 +308,18 @@ namespace Polhem.OAuth2.AspNet
         // A repeated parameter is treated as missing: joining the values would produce a state that matches nothing.
         private static string? GetCallbackValue(HttpRequestBase request, string name)
         {
-            string[]? values = IsPost(request) ? request.Unvalidated.Form.GetValues(name) : request.QueryString.GetValues(name);
-            return values is { Length: 1 } ? values[0] : null;
+            return GetCallbackValues(request, name) is { Length: 1 } values ? values[0] : null;
+        }
+
+        // WARNING: A repeated issuer is not treated as missing, which would skip its check. No issuer equals an empty string.
+        private static string? GetIssuer(HttpRequestBase request)
+        {
+            return GetCallbackValues(request, "iss") is { Length: > 1 } ? string.Empty : GetCallbackValue(request, "iss");
+        }
+
+        private static string[]? GetCallbackValues(HttpRequestBase request, string name)
+        {
+            return IsPost(request) ? request.Unvalidated.Form.GetValues(name) : request.QueryString.GetValues(name);
         }
     }
 }

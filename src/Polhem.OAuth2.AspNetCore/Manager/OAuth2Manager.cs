@@ -158,10 +158,10 @@ namespace Polhem.OAuth2.AspNetCore
 
             using (var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, context.RequestAborted))
             {
-                Func<string, string?> getValue;
+                Func<string, StringValues> getValues;
                 try
                 {
-                    getValue = await ReadCallbackParametersAsync(context.Request, requestCancellation.Token).ConfigureAwait(false);
+                    getValues = await ReadCallbackParametersAsync(context.Request, requestCancellation.Token).ConfigureAwait(false);
                 }
                 catch (InvalidDataException ex)
                 {
@@ -179,7 +179,7 @@ namespace Polhem.OAuth2.AspNetCore
                     throw new OperationCanceledException("The callback request was aborted.", ex, requestCancellation.Token);
                 }
 
-                string? state = getValue("state");
+                string? state = GetSingleValue(getValues("state"));
 
                 PendingSignIn signIn;
                 try
@@ -202,7 +202,8 @@ namespace Polhem.OAuth2.AspNetCore
                     context.Items[s_appSignInKey] = new AppSignIn(clientName, appRedirectUri, appCodeChallenge);
 
                 var callback = new AuthorizationCallback(
-                    getValue("code"), state, getValue("error"), getValue("error_description"), getValue("user"));
+                    GetSingleValue(getValues("code")), state, GetSingleValue(getValues("error")),
+                    GetSingleValue(getValues("error_description")), GetSingleValue(getValues("user")), GetIssuer(getValues("iss")));
 
                 return await client.CompleteAuthorizationAsync(callback, signIn.Pending, requestCancellation.Token).ConfigureAwait(false);
             }
@@ -210,21 +211,21 @@ namespace Polhem.OAuth2.AspNetCore
 
         // A provider that returns with a form POST (response_mode=form_post) sends the parameters in the body, and any other in
         // the query of a GET request. A POST reads only its form, so a parameter cannot come from the query of a POST.
-        private static async Task<Func<string, string?>> ReadCallbackParametersAsync(HttpRequest request, CancellationToken cancellationToken)
+        private static async Task<Func<string, StringValues>> ReadCallbackParametersAsync(HttpRequest request, CancellationToken cancellationToken)
         {
             if (!HttpMethods.IsPost(request.Method))
             {
                 var query = request.Query;
-                return name => GetSingleValue(query.TryGetValue(name, out StringValues values), values);
+                return name => query[name];
             }
 
             // A provider posts application/x-www-form-urlencoded in UTF-8. Any other body is not read, so that a request from
             // anyone cannot make the server buffer a multipart upload or fail on a charset it does not support.
             if (!IsUtf8FormContent(request.ContentType))
-                return _ => null;
+                return _ => StringValues.Empty;
 
             var form = await request.ReadFormAsync(cancellationToken).ConfigureAwait(false);
-            return name => GetSingleValue(form.TryGetValue(name, out StringValues values), values);
+            return name => form[name];
         }
 
         private string StartSignIn(HttpContext context, string clientName, string? appRedirectUri, string? appCodeChallenge)
@@ -300,9 +301,15 @@ namespace Polhem.OAuth2.AspNetCore
         }
 
         // A repeated parameter is treated as missing: joining the values would produce a state that matches nothing.
-        private static string? GetSingleValue(bool found, StringValues values)
+        private static string? GetSingleValue(StringValues values)
         {
-            return found && values.Count == 1 ? values[0] : null;
+            return values.Count == 1 ? values[0] : null;
+        }
+
+        // WARNING: A repeated issuer is not treated as missing, which would skip its check. No issuer equals an empty string.
+        private static string? GetIssuer(StringValues values)
+        {
+            return values.Count > 1 ? string.Empty : GetSingleValue(values);
         }
     }
 }

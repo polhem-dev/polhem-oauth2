@@ -239,6 +239,28 @@ namespace Polhem.OAuth2
         }
 
         /// <summary>
+        /// Checks the issuer settings that the options for any provider have.
+        /// </summary>
+        /// <param name="issuer">The issuer identifier, or null or empty when none is set.</param>
+        /// <param name="required">Whether the redirect must name the issuer, which needs one to compare it with.</param>
+        /// <returns>A message that describes the invalid setting, or null if the settings are valid.</returns>
+        private protected static string? GetIssuerError(string? issuer, bool required)
+        {
+            if (string.IsNullOrEmpty(issuer))
+                return required ? "Issuer is required when RequireCallbackIssuer is set, because the issuer of the redirect is compared with it." : null;
+            return IsIssuerUri(issuer) ? null : "Issuer must be an absolute https URI without user information, a query or a fragment.";
+        }
+
+        // OpenID Connect Discovery 1.0, section 2, and RFC 8414, section 2: an issuer is a case-sensitive https URL without a query
+        // or a fragment. User information is refused too, because the value appears in exception messages.
+        internal static bool IsIssuerUri(string? issuer)
+        {
+            return IsEndpointUri(issuer)
+                && issuer!.IndexOf('?') < 0
+                && new Uri(issuer).UserInfo.Length == 0;
+        }
+
+        /// <summary>
         /// Checks an endpoint that a provider need not have: empty, or a value that passes the rule for every endpoint.
         /// </summary>
         /// <param name="endpoint">The value to check, or null.</param>
@@ -253,6 +275,17 @@ namespace Polhem.OAuth2
         /// options of a built-in provider.
         /// </summary>
         internal virtual bool IsForAnyProvider => false;
+
+        /// <summary>
+        /// Gets the issuer that the <c>iss</c> parameter of the redirect must equal, or null or empty when it is not checked.
+        /// The options of a built-in provider do not check it (ADR-017).
+        /// </summary>
+        internal virtual string? CallbackIssuer => null;
+
+        /// <summary>
+        /// Gets a value indicating whether a redirect without the <c>iss</c> parameter fails.
+        /// </summary>
+        internal virtual bool IsCallbackIssuerRequired => false;
 
         /// <summary>
         /// Checks whether an optional endpoint of a built-in provider is on another host than its token endpoint. The built-in

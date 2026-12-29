@@ -246,6 +246,34 @@ namespace Polhem.OAuth2.UnitTests
         }
 
         [Theory]
+        [DisplayName("RequireCallbackIssuer is set when the document says that the provider names its issuer in the redirect")]
+        [InlineData("true", true)]
+        [InlineData("false", false)]
+        [InlineData(null, false)]
+        public async Task FromDiscoveryAsync_CallbackIssuerSupport_SetsRequireCallbackIssuer(string? value, bool expected)
+        {
+            var handler = new StubHttpMessageHandler().Respond(
+                HttpStatusCode.OK, Document(fields => SetOrRemove(fields, "authorization_response_iss_parameter_supported", value)));
+
+            var options = await OidcOAuth2Options.FromDiscoveryAsync(Authority, handler.CreateClient());
+
+            Assert.Equal(expected, options.RequireCallbackIssuer);
+        }
+
+        [Theory]
+        [DisplayName("Callback issuer support that is not a Boolean makes the document invalid instead of turning the check off")]
+        [InlineData("\"true\"")]
+        [InlineData("1")]
+        [InlineData("null")]
+        public async Task FromDiscoveryAsync_MalformedCallbackIssuerSupport_ThrowsOAuth2Exception(string value)
+        {
+            var handler = new StubHttpMessageHandler().Respond(
+                HttpStatusCode.OK, Document(fields => SetOrRemove(fields, "authorization_response_iss_parameter_supported", value)));
+
+            await Assert.ThrowsAsync<OAuth2Exception>(() => OidcOAuth2Options.FromDiscoveryAsync(Authority, handler.CreateClient()));
+        }
+
+        [Theory]
         [DisplayName("ClientAuthentication is ClientSecretPost when the provider lists it, and ClientSecretBasic otherwise")]
         [InlineData("""["client_secret_basic","client_secret_post"]""", ClientAuthenticationMethod.ClientSecretPost)]
         [InlineData("""["client_secret_basic","private_key_jwt"]""", ClientAuthenticationMethod.ClientSecretBasic)]

@@ -1,1 +1,9 @@
 #nullable enable
+Polhem.OAuth2.AuthorizationCallback.AuthorizationCallback(string? code, string? state, string? error, string? errorDescription, string? userJson, string? issuer) -> void
+Polhem.OAuth2.AuthorizationCallback.Issuer.get -> string?
+Polhem.OAuth2.OAuth2Options.Issuer.get -> string!
+Polhem.OAuth2.OAuth2Options.Issuer.set -> void
+Polhem.OAuth2.OAuth2Options.RequireCallbackIssuer.get -> bool
+Polhem.OAuth2.OAuth2Options.RequireCallbackIssuer.set -> void
+Polhem.OAuth2.OidcOAuth2Options.RequireCallbackIssuer.get -> bool
+Polhem.OAuth2.OidcOAuth2Options.RequireCallbackIssuer.set -> void
