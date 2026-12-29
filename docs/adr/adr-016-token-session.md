@@ -139,5 +139,6 @@ the package `Microsoft.Bcl.TimeProvider`, a new dependency there.
   repeat a request after a 401, and revoke.
 - GitHub, with a GitHub App and without a client secret, on 2026-12-29: two refreshes through a session succeeded, each with a new refresh
   token, and the API accepted the tokens. A used refresh token and a made-up one both got `incorrect_client_credentials`.
-- **Not tested with a real provider yet:** a refresh through a session with Google, and the code with which GitHub refuses a refresh token when
-  a client secret is sent. Its documentation of the refresh does not list `bad_refresh_token`.
+- Google, with a device client, on 2026-12-29: two refreshes through a session succeeded. Neither response had a refresh token, so the session
+  kept the first one, and the API accepted the tokens.
+- **Not tested with a real provider yet:** the code with which GitHub refuses a refresh token when a client secret is sent. Its documentation of the refresh does not list `bad_refresh_token`.

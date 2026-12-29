@@ -123,5 +123,6 @@ client 只回傳 token，不替應用程式保存。應用程式呼叫 API 的�
 - 模擬的 provider 每次更新都發新的 token，並立刻讓舊的作廢。裝置與瀏覽器測試涵蓋更新、401 後重送與撤銷。
 - 2026-12-29 以 GitHub App、不帶 client secret 實測：透過 session 更新兩次都成功，每次都換新的 refresh token，API 也接受新的 token。
   用過的與假的 refresh token 都得到 `incorrect_client_credentials`。
-- **尚未以真實 provider 測試：** 透過 session 更新 Google 的 token，以及帶 client secret 時 GitHub 拒絕 refresh token 的代碼。
+- 2026-12-29 以 Google 的裝置用 client 實測：透過 session 更新兩次都成功。回應都沒有 refresh token，session 沿用原本的，API 也接受新的 token。
+- **尚未以真實 provider 測試：** 帶 client secret 時 GitHub 拒絕 refresh token 的代碼。
   GitHub 的更新文件沒有列出 `bad_refresh_token`。
