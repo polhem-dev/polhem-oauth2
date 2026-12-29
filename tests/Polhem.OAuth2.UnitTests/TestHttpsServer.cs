@@ -56,7 +56,14 @@ namespace Polhem.OAuth2.UnitTests
         /// </summary>
         public static HttpClientHandler CreateHandler()
         {
-            return new HttpClientHandler { ServerCertificateCustomValidationCallback = (_, _, _, _) => true, UseProxy = false };
+            var handler = new HttpClientHandler { ServerCertificateCustomValidationCallback = (_, _, _, _) => true };
+#if NET
+            // The handler of iOS and Mac Catalyst always uses the proxy of the system, and throws when it is told not to.
+            if (OperatingSystem.IsIOS())
+                return handler;
+#endif
+            handler.UseProxy = false;
+            return handler;
         }
 
         public Uri GetUri(string host, string path)
