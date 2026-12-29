@@ -75,6 +75,21 @@ public class CallbackActivity : WebAuthenticatorCallbackActivity
 </queries>
 ```
 
+### Crashes of iOS applications in Release
+
+The Mono runtime of .NET 10 has a bug that can end an iOS application with `SIGSEGV`, or give a `catch` block the wrong exception. It happens
+when a garbage collection runs while an exception leaves a `finally` or `using` block, in code that was compiled with LLVM, which a Release build
+for iOS does by default. The bug is not in this library, and any exception of the application can meet it, including the ones of a failed
+sign-in. .NET 10.0.16 still has it; the [fix](https://github.com/dotnet/runtime/pull/129713) is in .NET 11.
+
+To avoid it, compile without LLVM in the project file of the application. Its code may then run slower, so measure it if that matters:
+
+```xml
+<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+  <MtouchUseLlvm>false</MtouchUseLlvm>
+</PropertyGroup>
+```
+
 ## Signing in through the back end
 
 The back end registers its web clients as in the [ASP.NET Core](aspnetcore.md) guide, and the redirect URIs of its
