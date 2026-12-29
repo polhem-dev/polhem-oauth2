@@ -56,7 +56,8 @@ const llmsFiles = documentSets.flatMap(({ version, path, dir }) => {
   const index = { includePatterns: [`${dir}/**`], orderPatterns, fullContent: false };
   if (path !== '') {
     const name = version === 'current' ? 'unreleased' : version;
-    const description = `The ${version === 'current' ? 'unreleased documents' : `documents of version ${version}`}.`;
+    const documents = version === 'current' ? 'unreleased documents' : `documents of version ${version}`;
+    const description = `The ${documents}.`;
     return [{ ...index, filename: `llms-${path}.txt`, title: `Polhem.OAuth2 (${name})`, description }];
   }
   return [
