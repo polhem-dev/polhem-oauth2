@@ -12,7 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 > from 2.0.0. Reference the packages with a range that stays within one minor version, for example `[1.4,1.5)`, rather
 > than `1.*`. The policy and its reasons are in [ADR-010](docs/adr/adr-010-breaking-changes-in-1-x-minors.md).
 
-## [Unreleased]
+## [1.9.0] - 2026-12-29
 
 Details: [docs/en/changelogs/1.9.0.md](docs/en/changelogs/1.9.0.md)
 
