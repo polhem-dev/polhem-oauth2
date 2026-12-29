@@ -54,6 +54,7 @@ catch (Exception ex) when (ex is HttpRequestException or OperationCanceledExcept
 - After any other failure the tokens stay. While the old access token is still valid, the session returns that one instead of throwing.
 - `invalid_grant`, and `bad_refresh_token` of GitHub, end a sign-in. For a provider with another code, set
   `TokenSessionOptions.IsSignInRequired`, for example to `ex => ex.Error == "expired_session"`.
+  A GitHub App that signs in with a device code needs this too: see [GitHub](../providers/github.md#keep-the-user-signed-in-without-the-secret).
 - `Changed` occurs when somebody signs in or out, also in another process that shares the store, and when the sign-in has ended. It can occur
   on any thread. Go to the UI thread before you change the user interface.
 

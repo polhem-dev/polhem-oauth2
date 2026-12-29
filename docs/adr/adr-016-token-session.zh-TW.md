@@ -53,6 +53,9 @@ client 只回傳 token，不替應用程式保存。應用程式呼叫 API 的�
 
 - 更新失敗後，不會再次回傳剛被 API 拒絕的 access token。
 - 其他 provider 的錯誤代碼以 `IsSignInRequired` 補充。
+- 不帶 client secret 時，GitHub 以 `incorrect_client_credentials` 拒絕 refresh token，而缺少必要的 secret 時也回應同一個代碼。
+  session 不知道應用程式有沒有送 secret，所以不內建這個代碼，否則設錯 secret 可能會讓所有使用者登出。GitHub 的文件說明不帶 secret
+  的應用程式要自行加上它。
 - `SignInRequiredException` 繼承 `OAuth2Exception`，所以原本攔截後者的程式仍然有效。
 
 ### token 存在哪裡由應用程式決定
@@ -118,5 +121,7 @@ client 只回傳 token，不替應用程式保存。應用程式呼叫 API 的�
   | Chromium、Firefox、WebKit | 從另一個來源使用模擬的 provider |
 
 - 模擬的 provider 每次更新都發新的 token，並立刻讓舊的作廢。裝置與瀏覽器測試涵蓋更新、401 後重送與撤銷。
-- **尚未以真實 provider 測試：** 透過 session 更新 GitHub 與 Google 的 token，以及 GitHub 拒絕 refresh token 時的代碼。
+- 2026-12-29 以 GitHub App、不帶 client secret 實測：透過 session 更新兩次都成功，每次都換新的 refresh token，API 也接受新的 token。
+  用過的與假的 refresh token 都得到 `incorrect_client_credentials`。
+- **尚未以真實 provider 測試：** 透過 session 更新 Google 的 token，以及帶 client secret 時 GitHub 拒絕 refresh token 的代碼。
   GitHub 的更新文件沒有列出 `bad_refresh_token`。

@@ -22,6 +22,7 @@ namespace Polhem.OAuth2
         /// The session recognizes <c>invalid_grant</c>, and <c>bad_refresh_token</c> of GitHub. For these errors, and for those the
         /// function returns true for, it deletes the tokens and throws <see cref="SignInRequiredException"/>. Leave out errors that
         /// a wrong setting causes, such as <c>invalid_client</c>: they would sign out every user until the setting is corrected.
+        /// GitHub answers <c>incorrect_client_credentials</c> to an application that sends no client secret, which has to add that code.
         /// </remarks>
         public Func<OAuth2Exception, bool>? IsSignInRequired { get; set; }
 

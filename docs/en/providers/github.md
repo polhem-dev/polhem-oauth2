@@ -44,6 +44,25 @@ Turn on Device Flow in the settings of the GitHub App or OAuth App, and sign in 
 - Tested on 2026-12-28 with a GitHub App: a sign-in and a refresh succeeded without the secret
   ([ADR-014](../../adr/adr-014-device-flow.md)). An OAuth App was not tested.
 
+### Keep the user signed in without the secret
+
+Without the client secret, GitHub answers `incorrect_client_credentials` when a refresh token is no longer valid. `TokenSession` does not take
+that code for the end of a sign-in, because GitHub also answers it when the client secret is missing where it is required. Set
+`IsSignInRequired`, or the user gets an error for every request and is never asked to sign in again:
+
+```csharp
+var client = new DeviceOAuth2Client(new GitHubOAuth2Options { ClientId = "your-client-id" });
+var session = new TokenSession(client.RefreshTokenAsync, store, new TokenSessionOptions
+{
+    IsSignInRequired = ex => ex.Error == "incorrect_client_credentials"
+});
+```
+
+- Do this only in an application that sends no client secret. In one that does, a wrong secret could sign out every user.
+- Tested on 2026-12-29 with a GitHub App: two refreshes through a session succeeded, each with a new refresh token, and both a used refresh
+  token and a made-up one got this code ([ADR-016](../../adr/adr-016-token-session.md)). The answer with a client secret was not tested.
+- See [Keeping users signed in](../guides/keeping-users-signed-in.md).
+
 ## Web applications
 
 Register the callback URL in the settings of the GitHub App or OAuth App, and follow the guide for

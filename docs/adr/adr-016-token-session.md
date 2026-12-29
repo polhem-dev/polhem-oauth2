@@ -58,6 +58,9 @@ new one**, so an application that stops at the wrong moment, or refreshes twice 
 
 - After a failed refresh, an access token that an API has just refused is not returned again.
 - `IsSignInRequired` adds the error codes of other providers.
+- Without a client secret, GitHub refuses a refresh token with `incorrect_client_credentials`, which it also answers when a required secret is
+  missing. The session does not know whether the application sends a secret, so this code is not built in: a wrong secret could sign out every
+  user. The GitHub document tells applications without a secret to add it.
 - `SignInRequiredException` derives from `OAuth2Exception`, so code that catches that one still works.
 
 ### The application decides where the tokens are kept
@@ -134,5 +137,7 @@ the package `Microsoft.Bcl.TimeProvider`, a new dependency there.
 
 - The fake provider issues tokens that change with every refresh and invalidates the old ones at once. The device and browser tests refresh,
   repeat a request after a 401, and revoke.
-- **Not tested with a real provider yet:** a refresh through a session with GitHub and Google, and the code with which GitHub refuses a refresh
-  token. Its documentation of the refresh does not list `bad_refresh_token`.
+- GitHub, with a GitHub App and without a client secret, on 2026-12-29: two refreshes through a session succeeded, each with a new refresh
+  token, and the API accepted the tokens. A used refresh token and a made-up one both got `incorrect_client_credentials`.
+- **Not tested with a real provider yet:** a refresh through a session with Google, and the code with which GitHub refuses a refresh token when
+  a client secret is sent. Its documentation of the refresh does not list `bad_refresh_token`.

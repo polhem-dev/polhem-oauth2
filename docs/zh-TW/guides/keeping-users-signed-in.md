@@ -51,6 +51,7 @@ catch (Exception ex) when (ex is HttpRequestException or OperationCanceledExcept
 - 其他失敗都會保留 token。舊的 access token 還有效時，session 會回傳它，不擲出例外。
 - `invalid_grant` 與 GitHub 的 `bad_refresh_token` 代表登入已失效。provider 使用其他代碼時，請設定
   `TokenSessionOptions.IsSignInRequired`，例如 `ex => ex.Error == "expired_session"`。
+  以裝置代碼登入的 GitHub App 也需要設定，見 [GitHub](../providers/github.md#不帶-secret-時保持登入)。
 - 有人登入或登出（包括共用 store 的其他行程），以及登入失效時，都會觸發 `Changed`。它可能在任何執行緒觸發，更新畫面前要先切回 UI 執行緒。
 
 ## 保存 token
