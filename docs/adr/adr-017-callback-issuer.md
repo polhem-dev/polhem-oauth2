@@ -82,4 +82,6 @@ They apply after the state matched and before an error of the provider is report
 - Keycloak 26.4 on 2026-12-29: `FromDiscoveryAsync` set `RequireCallbackIssuer`, and a sign-in with `AppOAuth2Client` succeeded with an `iss`
   equal to the issuer of the document. An error redirect had the parameter too. With a trailing slash added to `Issuer` the sign-in failed.
 - On 2026-12-29 the discovery documents of Google (`https://accounts.google.com`) and GitHub (`https://github.com/login/oauth`) announced
-  the parameter.
+  the parameter, and the redirect of a successful sign-in to each had an `iss` equal to the issuer of its document. An error redirect of Google,
+  `interaction_required`, had none, which is why an error without `iss` is reported as that error.
+- **Not tested:** the check on Android, iOS, Mac Catalyst and Windows, and an error redirect of GitHub.

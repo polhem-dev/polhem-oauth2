@@ -73,4 +73,7 @@ client 都要比對。ADR-008 當時把它列在範圍外。
 - 模擬 provider 的 OpenID Connect 與 OAuth2 模式會送出 `iss`。OAuth2 模式要求必須有 `iss`，在 Chromium、Firefox 與 WebKit 上都登入成功。
 - 2026-12-29 以 Keycloak 26.4 實測：`FromDiscoveryAsync` 設定了 `RequireCallbackIssuer`，以 `AppOAuth2Client` 登入成功，`iss` 等於文件的
   issuer。帶錯誤的導回也有這個參數。在 `Issuer` 加上結尾斜線後，登入失敗。
-- 2026-12-29，Google（`https://accounts.google.com`）與 GitHub（`https://github.com/login/oauth`）的 discovery 文件都宣告支援這個參數。
+- 2026-12-29，Google（`https://accounts.google.com`）與 GitHub（`https://github.com/login/oauth`）的 discovery 文件都宣告支援這個參數，
+  兩家登入成功的導回也都帶有 `iss`，值等於各自文件的 issuer。Google 的一次錯誤導回（`interaction_required`）則沒有，這也是沒有 `iss` 的錯誤要
+  照原樣回報的原因。
+- **尚未測試：** Android、iOS、Mac Catalyst 與 Windows 上的檢查，以及 GitHub 帶錯誤的導回。
