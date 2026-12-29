@@ -38,40 +38,15 @@ namespace Polhem.OAuth2
         {
             OAuth2Exception? refusal = null;
             string? refusedToken = null;
-            for (int refreshes = 0; ; refreshes++)
+            int refreshes = 0;
+            while (true)
             {
-                StoreChange change;
-                try
-                {
-                    change = await ReadStoreAgainAsync(generation).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    // Boundary: a store can throw anything. Without its answer the refresh token may be one that another process has
-                    // used already, so it is not sent. One that never reached the store is safe to send.
-                    bool canGoOn;
-                    lock (_gate)
-                    {
-                        canGoOn = !IsStoreCurrent();
-                    }
-                    if (canGoOn || !start.IsExpired(_timeProvider.GetUtcNow()))
-                        _onStoreError?.Invoke(ex);
-                    if (!canGoOn)
-                        return TokenRenewal.Failed(ex, isTemporary: true);
-                    change = StoreChange.None;
-                }
-                if (change != StoreChange.None)
-                    return Follow(change);
-
+                if (await FollowStoreAsync(generation, start).ConfigureAwait(false) is { } followed)
+                    return followed;
                 if (GetCurrent(generation) is not { } token)
                     return TokenRenewal.Superseded(token: null);
-                if (refusal is not null)
-                {
-                    if (string.Equals(token.RefreshToken, refusedToken, StringComparison.Ordinal))
-                        return await EndAsync(generation, "The provider no longer accepts the refresh token.", refusal).ConfigureAwait(false);
-                    if (refreshes == MaxRefreshes)
-                        return TokenRenewal.Failed(refusal, isTemporary: true);
-                }
+                if (await StopAfterRefusalAsync(generation, token, refusal, refusedToken, refreshes).ConfigureAwait(false) is { } stopped)
+                    return stopped;
 
                 // The time is taken before the request, so that a device that sleeps meanwhile does not make the token look younger.
                 var now = _timeProvider.GetUtcNow();
@@ -80,21 +55,64 @@ namespace Polhem.OAuth2
                 if (token.RefreshToken is null)
                     return await EndAsync(generation, "The access token has expired, and there is no refresh token.", refusal).ConfigureAwait(false);
 
-                TokenResponse response;
-                try
+                (var response, refusal) = await SendRefreshAsync(token.RefreshToken).ConfigureAwait(false);
+                if (response is not null)
+                    return await KeepAsync(generation, StoredToken.FromResponse(response, now, token)).ConfigureAwait(false);
+                refusedToken = token.RefreshToken;
+                refreshes++;
+            }
+        }
+
+        // Reads the store before a refresh. The result is null when the renewal goes on.
+        private async Task<TokenRenewal?> FollowStoreAsync(int generation, StoredToken start)
+        {
+            StoreChange change;
+            try
+            {
+                change = await ReadStoreAgainAsync(generation).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                // Boundary: a store can throw anything. Without its answer the refresh token may be one that another process has
+                // used already, so it is not sent. One that never reached the store is safe to send.
+                bool canGoOn;
+                lock (_gate)
                 {
-                    // IMPORTANT: The refresh is never canceled. Once the provider has the request, it may have invalidated the old refresh
-                    // token, and stopping before the new one is kept would sign the user out.
-                    response = await _refresh(token.RefreshToken, CancellationToken.None).ConfigureAwait(false)
-                        ?? throw new InvalidOperationException("The refresh function returned null instead of the new tokens.");
+                    canGoOn = !IsStoreCurrent();
                 }
-                catch (OAuth2Exception ex) when (IsRefusal(ex))
-                {
-                    refusal = ex;
-                    refusedToken = token.RefreshToken;
-                    continue;
-                }
-                return await KeepAsync(generation, StoredToken.FromResponse(response, now, token)).ConfigureAwait(false);
+                if (canGoOn || !start.IsExpired(_timeProvider.GetUtcNow()))
+                    _onStoreError?.Invoke(ex);
+                return canGoOn ? null : TokenRenewal.Failed(ex, isTemporary: true);
+            }
+            return change == StoreChange.None ? null : Follow(change);
+        }
+
+        // Decides what follows a refusal once the store was read again. The result is null when another refresh is worth it, or when
+        // nothing was refused.
+        private async Task<TokenRenewal?> StopAfterRefusalAsync(
+            int generation, StoredToken token, OAuth2Exception? refusal, string? refusedToken, int refreshes)
+        {
+            if (refusal is null)
+                return null;
+            if (string.Equals(token.RefreshToken, refusedToken, StringComparison.Ordinal))
+                return await EndAsync(generation, "The provider no longer accepts the refresh token.", refusal).ConfigureAwait(false);
+            return refreshes == MaxRefreshes ? TokenRenewal.Failed(refusal, isTemporary: true) : null;
+        }
+
+        // Returns the new tokens, or the exception when the provider refused the refresh token. Any other failure propagates.
+        private async Task<(TokenResponse? Response, OAuth2Exception? Refusal)> SendRefreshAsync(string refreshToken)
+        {
+            try
+            {
+                // IMPORTANT: The refresh is never canceled. Once the provider has the request, it may have invalidated the old refresh
+                // token, and stopping before the new one is kept would sign the user out.
+                var response = await _refresh(refreshToken, CancellationToken.None).ConfigureAwait(false)
+                    ?? throw new InvalidOperationException("The refresh function returned null instead of the new tokens.");
+                return (response, null);
+            }
+            catch (OAuth2Exception ex) when (IsRefusal(ex))
+            {
+                return (null, ex);
             }
         }
 

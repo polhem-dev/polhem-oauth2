@@ -265,18 +265,9 @@ namespace Polhem.OAuth2
                 cancellationToken.ThrowIfCancellationRequested();
                 await EnsureLoadedAsync(cancellationToken).ConfigureAwait(false);
 
-                Task<TokenRenewal> renewal;
-                int generation;
-                lock (_gate)
-                {
-                    if (_current is not { } token)
-                        throw new SignInRequiredException("Nobody is signed in.");
-                    if (!NeedsRenewal(token, rejected, signInId, out bool isAnswer))
-                        return isAnswer ? token : null;
-
-                    generation = _generation;
-                    renewal = _renewal ??= Task.Run(() => RunRenewalAsync(generation, token), CancellationToken.None);
-                }
+                var (renewal, answer, generation) = JoinRenewal(rejected, signInId);
+                if (renewal is null)
+                    return answer;
 
                 TokenRenewal result = await renewal.WaitAsync(cancellationToken).ConfigureAwait(false);
                 if (result.IsSuperseded)
@@ -284,17 +275,41 @@ namespace Polhem.OAuth2
                 if (result.Token is { } renewed)
                     return signInId is not null && IsRejected(renewed, rejected) ? null : renewed;
 
-                lock (_gate)
-                {
-                    if (generation != _generation && (_current is not null || result.IsTemporary))
-                        continue;
-                    if (generation == _generation && result.IsTemporary && _current is { } token
-                        && !token.IsExpired(_timeProvider.GetUtcNow()) && !IsRejected(token, rejected))
-                    {
-                        return token;
-                    }
-                }
-                ExceptionDispatchInfo.Capture(result.Failure!).Throw();
+                if (!CanGoOnAfterFailure(generation, result, rejected, out var usable))
+                    ExceptionDispatchInfo.Capture(result.Failure!).Throw();
+                if (usable is not null)
+                    return usable;
+            }
+        }
+
+        // Returns the refresh to wait for, which all callers share, or no refresh and the answer for the caller.
+        private (Task<TokenRenewal>? Renewal, StoredToken? Answer, int Generation) JoinRenewal(string? rejected, string? signInId)
+        {
+            lock (_gate)
+            {
+                if (_current is not { } token)
+                    throw new SignInRequiredException("Nobody is signed in.");
+                int generation = _generation;
+                if (!NeedsRenewal(token, rejected, signInId, out bool isAnswer))
+                    return (null, isAnswer ? token : null, generation);
+
+                _renewal ??= Task.Run(() => RunRenewalAsync(generation, token), CancellationToken.None);
+                return (_renewal, null, generation);
+            }
+        }
+
+        // False when the caller gets the exception of the refresh. Otherwise `usable` is a token that has not expired yet, or null when
+        // the caller asks again, because the tokens were replaced meanwhile.
+        private bool CanGoOnAfterFailure(int generation, TokenRenewal failed, string? rejected, out StoredToken? usable)
+        {
+            usable = null;
+            lock (_gate)
+            {
+                if (generation != _generation)
+                    return _current is not null || failed.IsTemporary;
+                if (failed.IsTemporary && _current is { } token && !token.IsExpired(_timeProvider.GetUtcNow()) && !IsRejected(token, rejected))
+                    usable = token;
+                return usable is not null;
             }
         }
 
