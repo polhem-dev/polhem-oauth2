@@ -236,7 +236,9 @@ Signed in through `samples/OAuthMaui` on the iPhone 17 Pro simulator (iOS 26.5) 
 ### Automated tests
 
 - `tests/Polhem.OAuth2.DeviceTests` runs the unit tests of the core package on Android, iOS, Mac Catalyst and Windows, in
-  Release, so the core package is trimmed and, on iOS, compiled ahead of time as in an application.
+  Release, so the core package is trimmed and, on iOS, compiled ahead of time as in an application. Since 2026-12-29 the iOS
+  build leaves out LLVM, which an application uses by default, because of a
+  [bug of the .NET 10 runtime](../en/guides/maui.md#crashes-of-ios-applications-in-release).
 - The same application signs in to `tests/Polhem.OAuth2.FakeProvider`, which stands in for Auth0 over HTTPS: directly, with
   a provider error, and through the back-end relay on Android, iOS and Mac Catalyst, and with `LoopbackOAuth2Client` and the
   default browser on Windows.
