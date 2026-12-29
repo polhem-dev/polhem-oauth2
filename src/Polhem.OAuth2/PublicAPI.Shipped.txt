@@ -4,6 +4,7 @@ Polhem.OAuth2.AppOAuth2Client.AppOAuth2Client(Polhem.OAuth2.OAuth2OptionsBase! o
 Polhem.OAuth2.AppOAuth2Client.AuthorizeAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.TokenAuthorizationResult!>!
 Polhem.OAuth2.AppOAuth2Client.AuthorizeImplicitAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.TokenAuthorizationResult!>!
 Polhem.OAuth2.AppOAuth2Client.RefreshTokenAsync(string! refreshToken, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.TokenResponse!>!
+Polhem.OAuth2.AppOAuth2Client.RevokeTokenAsync(string! token, Polhem.OAuth2.TokenKind kind, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Polhem.OAuth2.AppOAuth2Client.SignInAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.AuthorizationResult!>!
 Polhem.OAuth2.AppleOAuth2Options
 Polhem.OAuth2.AppleOAuth2Options.AppleOAuth2Options() -> void
@@ -42,12 +43,27 @@ Polhem.OAuth2.AzureOAuth2Options.Tenant.set -> void
 Polhem.OAuth2.ClientAuthenticationMethod
 Polhem.OAuth2.ClientAuthenticationMethod.ClientSecretBasic = 1 -> Polhem.OAuth2.ClientAuthenticationMethod
 Polhem.OAuth2.ClientAuthenticationMethod.ClientSecretPost = 0 -> Polhem.OAuth2.ClientAuthenticationMethod
+Polhem.OAuth2.DeviceCodeInfo
+Polhem.OAuth2.DeviceCodeInfo.ExpiresAt.get -> System.DateTimeOffset
+Polhem.OAuth2.DeviceCodeInfo.UserCode.get -> string!
+Polhem.OAuth2.DeviceCodeInfo.VerificationUri.get -> System.Uri!
+Polhem.OAuth2.DeviceCodeInfo.VerificationUriComplete.get -> System.Uri?
+Polhem.OAuth2.DeviceOAuth2Client
+Polhem.OAuth2.DeviceOAuth2Client.AuthorizeAsync(System.Func<Polhem.OAuth2.DeviceCodeInfo!, System.Threading.Tasks.Task!>! showCode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.TokenAuthorizationResult!>!
+Polhem.OAuth2.DeviceOAuth2Client.DeviceOAuth2Client(Polhem.OAuth2.OAuth2OptionsBase! options, System.Net.Http.HttpClient? httpClient = null) -> void
+Polhem.OAuth2.DeviceOAuth2Client.RefreshTokenAsync(string! refreshToken, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.TokenResponse!>!
+Polhem.OAuth2.DeviceOAuth2Client.RevokeTokenAsync(string! token, Polhem.OAuth2.TokenKind kind, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Polhem.OAuth2.DeviceOAuth2Client.SignInAsync(System.Func<Polhem.OAuth2.DeviceCodeInfo!, System.Threading.Tasks.Task!>! showCode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.AuthorizationResult!>!
 Polhem.OAuth2.FacebookOAuth2Options
 Polhem.OAuth2.FacebookOAuth2Options.FacebookOAuth2Options() -> void
 Polhem.OAuth2.GitHubOAuth2Options
 Polhem.OAuth2.GitHubOAuth2Options.GitHubOAuth2Options() -> void
 Polhem.OAuth2.GoogleOAuth2Options
 Polhem.OAuth2.GoogleOAuth2Options.GoogleOAuth2Options() -> void
+Polhem.OAuth2.ITokenStore
+Polhem.OAuth2.ITokenStore.DeleteAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Polhem.OAuth2.ITokenStore.ReadAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<string?>!
+Polhem.OAuth2.ITokenStore.WriteAsync(string! value, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Polhem.OAuth2.LineOAuth2Options
 Polhem.OAuth2.LineOAuth2Options.LineOAuth2Options() -> void
 Polhem.OAuth2.LoopbackOAuth2Client
@@ -56,6 +72,7 @@ Polhem.OAuth2.LoopbackOAuth2Client.LoopbackOAuth2Client(Polhem.OAuth2.OAuth2Opti
 Polhem.OAuth2.LoopbackOAuth2Client.OpenBrowser.get -> System.Func<System.Uri!, System.Threading.Tasks.Task!>?
 Polhem.OAuth2.LoopbackOAuth2Client.OpenBrowser.set -> void
 Polhem.OAuth2.LoopbackOAuth2Client.RefreshTokenAsync(string! refreshToken, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.TokenResponse!>!
+Polhem.OAuth2.LoopbackOAuth2Client.RevokeTokenAsync(string! token, Polhem.OAuth2.TokenKind kind, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Polhem.OAuth2.LoopbackOAuth2Client.SignInAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.AuthorizationResult!>!
 Polhem.OAuth2.LoopbackOAuth2Client.Timeout.get -> System.TimeSpan
 Polhem.OAuth2.LoopbackOAuth2Client.Timeout.set -> void
@@ -72,6 +89,7 @@ Polhem.OAuth2.OAuth2Client.CreateAuthorizationRequest() -> Polhem.OAuth2.Authori
 Polhem.OAuth2.OAuth2Client.OAuth2Client(Polhem.OAuth2.OAuth2OptionsBase! options, System.Net.Http.HttpClient? httpClient = null) -> void
 Polhem.OAuth2.OAuth2Client.ProviderName.get -> string!
 Polhem.OAuth2.OAuth2Client.RefreshTokenAsync(string! refreshToken, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Polhem.OAuth2.TokenResponse!>!
+Polhem.OAuth2.OAuth2Client.RevokeTokenAsync(string! token, Polhem.OAuth2.TokenKind kind, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Polhem.OAuth2.OAuth2Client.UsesFormPostResponse.get -> bool
 Polhem.OAuth2.OAuth2Exception
 Polhem.OAuth2.OAuth2Exception.Error.get -> string?
@@ -101,8 +119,12 @@ Polhem.OAuth2.OAuth2OptionsBase.ClientId.get -> string!
 Polhem.OAuth2.OAuth2OptionsBase.ClientId.set -> void
 Polhem.OAuth2.OAuth2OptionsBase.ClientSecret.get -> string!
 Polhem.OAuth2.OAuth2OptionsBase.ClientSecret.set -> void
+Polhem.OAuth2.OAuth2OptionsBase.DeviceAuthorizationEndpoint.get -> string!
+Polhem.OAuth2.OAuth2OptionsBase.DeviceAuthorizationEndpoint.set -> void
 Polhem.OAuth2.OAuth2OptionsBase.RedirectUri.get -> string!
 Polhem.OAuth2.OAuth2OptionsBase.RedirectUri.set -> void
+Polhem.OAuth2.OAuth2OptionsBase.RevocationEndpoint.get -> string!
+Polhem.OAuth2.OAuth2OptionsBase.RevocationEndpoint.set -> void
 Polhem.OAuth2.OAuth2OptionsBase.Scopes.get -> string![]!
 Polhem.OAuth2.OAuth2OptionsBase.Scopes.set -> void
 Polhem.OAuth2.OAuth2OptionsBase.TokenEndpoint.get -> string!
@@ -133,12 +155,19 @@ Polhem.OAuth2.RelaySignInResult.Code.get -> string?
 Polhem.OAuth2.RelaySignInResult.CodeVerifier.get -> string?
 Polhem.OAuth2.RelaySignInResult.Exception.get -> System.Exception?
 Polhem.OAuth2.RelaySignInResult.IsSuccess.get -> bool
+Polhem.OAuth2.SignInRequiredException
+Polhem.OAuth2.SignInRequiredException.SignInRequiredException() -> void
+Polhem.OAuth2.SignInRequiredException.SignInRequiredException(string? message) -> void
+Polhem.OAuth2.SignInRequiredException.SignInRequiredException(string? message, System.Exception? innerException) -> void
 Polhem.OAuth2.TokenAuthorizationResult
 Polhem.OAuth2.TokenAuthorizationResult.CallbackParameters.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
 Polhem.OAuth2.TokenAuthorizationResult.Exception.get -> System.Exception?
 Polhem.OAuth2.TokenAuthorizationResult.IsSuccess.get -> bool
 Polhem.OAuth2.TokenAuthorizationResult.ProviderName.get -> string?
 Polhem.OAuth2.TokenAuthorizationResult.Token.get -> Polhem.OAuth2.TokenResponse?
+Polhem.OAuth2.TokenKind
+Polhem.OAuth2.TokenKind.AccessToken = 1 -> Polhem.OAuth2.TokenKind
+Polhem.OAuth2.TokenKind.RefreshToken = 0 -> Polhem.OAuth2.TokenKind
 Polhem.OAuth2.TokenResponse
 Polhem.OAuth2.TokenResponse.AccessToken.get -> string!
 Polhem.OAuth2.TokenResponse.ExpiresIn.get -> System.TimeSpan?
@@ -148,6 +177,29 @@ Polhem.OAuth2.TokenResponse.RefreshToken.get -> string?
 Polhem.OAuth2.TokenResponse.Scope.get -> string?
 Polhem.OAuth2.TokenResponse.TokenResponse(string! accessToken, string? tokenType = null, System.TimeSpan? expiresIn = null, string? refreshToken = null, string? idToken = null, string? scope = null, string! rawJson = "") -> void
 Polhem.OAuth2.TokenResponse.TokenType.get -> string?
+Polhem.OAuth2.TokenSession
+Polhem.OAuth2.TokenSession.Changed -> System.EventHandler?
+Polhem.OAuth2.TokenSession.GetAccessTokenAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+Polhem.OAuth2.TokenSession.IsSignedInAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Polhem.OAuth2.TokenSession.ReplaceAccessTokenAsync(string! rejectedAccessToken, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+Polhem.OAuth2.TokenSession.RevokeAndSignOutAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Polhem.OAuth2.TokenSession.SignOutAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Polhem.OAuth2.TokenSession.StartAsync(Polhem.OAuth2.TokenResponse! token, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Polhem.OAuth2.TokenSession.TokenSession(System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task<Polhem.OAuth2.TokenResponse!>!>! refresh, Polhem.OAuth2.ITokenStore? store = null, Polhem.OAuth2.TokenSessionOptions? options = null) -> void
+Polhem.OAuth2.TokenSessionHandler
+Polhem.OAuth2.TokenSessionHandler.TokenSessionHandler(Polhem.OAuth2.TokenSession! session, System.Collections.Generic.IEnumerable<System.Uri!>! allowedOrigins) -> void
+Polhem.OAuth2.TokenSessionOptions
+Polhem.OAuth2.TokenSessionOptions.IsSignInRequired.get -> System.Func<Polhem.OAuth2.OAuth2Exception!, bool>?
+Polhem.OAuth2.TokenSessionOptions.IsSignInRequired.set -> void
+Polhem.OAuth2.TokenSessionOptions.OnStoreError.get -> System.Action<System.Exception!>?
+Polhem.OAuth2.TokenSessionOptions.OnStoreError.set -> void
+Polhem.OAuth2.TokenSessionOptions.RefreshBeforeExpiration.get -> System.TimeSpan
+Polhem.OAuth2.TokenSessionOptions.RefreshBeforeExpiration.set -> void
+Polhem.OAuth2.TokenSessionOptions.Revoke.get -> System.Func<string!, Polhem.OAuth2.TokenKind, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+Polhem.OAuth2.TokenSessionOptions.Revoke.set -> void
+Polhem.OAuth2.TokenSessionOptions.TimeProvider.get -> System.TimeProvider!
+Polhem.OAuth2.TokenSessionOptions.TimeProvider.set -> void
+Polhem.OAuth2.TokenSessionOptions.TokenSessionOptions() -> void
 Polhem.OAuth2.UserInfo
 Polhem.OAuth2.UserInfo.Email.get -> string?
 Polhem.OAuth2.UserInfo.RawJson.get -> string!
