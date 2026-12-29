@@ -360,6 +360,28 @@ namespace Polhem.OAuth2.UnitTests
         }
 
         [Fact]
+        [DisplayName("Less than a millisecond before the code expires, the client neither spins nor polls sooner than the interval")]
+        public async Task SignInAsync_LessThanAMillisecondLeft_WaitsWithoutPolling()
+        {
+            var flow = new Flow { Clock = { WaitsWholeMilliseconds = true } }
+                .Code(CodeResponse.Replace("900", "2").Replace("\"interval\":5", "\"interval\":1"));
+            for (int i = 0; i < 20; i++)
+                flow.Poll(HttpStatusCode.OK, Pending);
+            // The first request takes a part of a millisecond, so the time that is left is not whole milliseconds.
+            flow.Clock.OnDelay = _ =>
+            {
+                if (flow.Clock.Delays == 0)
+                    flow.Clock.Advance(TimeSpan.FromMilliseconds(0.1));
+            };
+
+            var result = await flow.CreateClient(CreateOptions("GitHub")).SignInAsync(flow.ShowAsync);
+
+            Assert.IsType<TimeoutException>(result.Exception);
+            Assert.Single(flow.PollTimes);
+            Assert.InRange(flow.Clock.Delays, 2, 4);
+        }
+
+        [Fact]
         [DisplayName("A device that was suspended past the lifetime of the code does not poll again")]
         public async Task SignInAsync_SuspendedPastExpiry_ReturnsTimeoutException()
         {

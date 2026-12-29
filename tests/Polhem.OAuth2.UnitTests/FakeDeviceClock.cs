@@ -22,6 +22,17 @@ namespace Polhem.OAuth2.UnitTests
         public Action<double>? OnDelay { get; set; }
 
         /// <summary>
+        /// Gets or sets whether a wait drops the part of its time below a millisecond, as the timer of the system does. Such a wait
+        /// still takes a moment.
+        /// </summary>
+        public bool WaitsWholeMilliseconds { get; set; }
+
+        /// <summary>
+        /// Gets the number of waits.
+        /// </summary>
+        public int Delays { get; private set; }
+
+        /// <summary>
         /// Moves the time on without a wait, as when the device was suspended.
         /// </summary>
         public void Advance(TimeSpan time)
@@ -34,6 +45,9 @@ namespace Polhem.OAuth2.UnitTests
             OnDelay?.Invoke(Seconds);
             cancellationToken.ThrowIfCancellationRequested();
             Assert.InRange(delay, TimeSpan.FromTicks(1), TimeSpan.FromDays(1));
+            Delays++;
+            if (WaitsWholeMilliseconds)
+                delay = TimeSpan.FromTicks(Math.Max(1, delay.Ticks - delay.Ticks % TimeSpan.TicksPerMillisecond));
             _now += delay;
             return Task.CompletedTask;
         }
