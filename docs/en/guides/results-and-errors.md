@@ -27,6 +27,9 @@ to refresh and [revoke](#revoke-a-token) its tokens, and which errors are thrown
   not match, or an error from the provider. Configuration and programming errors, such as an unregistered client name, are
   thrown. [Sign-in with a code on another device](device-flow.md#results) lists the failures of `DeviceOAuth2Client`, such as a
   `TimeoutException` for an expired code. See [ADR-003](../../adr/adr-003-exception-semantics.md).
+- An `OAuth2Exception` that says that the issuer of the redirect is not the expected one, or that the redirect does not name it, comes from the
+  check for [several providers](../providers/openid-connect.md#several-providers). When it occurs in every sign-in, compare `Issuer`
+  with the `issuer` of the provider's discovery document.
 - An error from the provider is an `OAuth2Exception`: `Error` holds the error code, such as `access_denied`, and
   `ErrorDescription` the provider's text. Anyone who sends the user a link can set the values of an error in a redirect,
   so encode them before showing them. Some providers report errors of their token endpoint in a form of their own, which

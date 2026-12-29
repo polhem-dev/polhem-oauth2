@@ -42,6 +42,8 @@ builder.Services.AddOAuth2Client("Bitbucket", bitbucket);
 | `ProviderName` | 是 | 結果中的 provider 名稱。使用者以它加上 `UserId` 識別，所以每家 provider 都要有自己的名稱，而且命名後不要再改 |
 | `MapUser` | 是 | 把使用者資訊端點回傳的 JSON 物件轉成 `UserInfo` |
 | `PrepareUserInfoRequest` | 否 | 送出前調整使用者資訊請求，例如加標頭或改用 POST |
+| `Issuer` | 否，但登入多家 provider 時建議設定 | provider 有送出 `iss` 參數時，導回的值必須與它相同 |
+| `RequireCallbackIssuer` | 否，預設 `false` | 拒絕沒有 `iss` 的導回，需要設定 `Issuer` |
 | `RequiresClientSecret` | 否，預設 `false` | 表示 provider 即使搭配 PKCE，也拒絕不帶 client secret 的 token 請求 |
 
 - 有專用 options 的 provider 名稱（例如 `Google`、`GitHub`）不論大小寫都會被拒絕。網頁套件也會拒絕同名、但 token 端點不同的
@@ -86,8 +88,13 @@ provider 支援 RFC 8628 的 device authorization grant 時，設定 `DeviceAuth
 
 在 provider 登記回呼網址，設定 `ClientSecret`，再依 [ASP.NET Core](../guides/aspnetcore.md) 或
 [ASP.NET（System.Web）](../guides/aspnet-system-web.md) 的說明設定。只要設定了 client secret，不論 `RequiresClientSecret`
-是什麼，client 都會送出。登入多家 provider 時，請讀[其他 OpenID Connect provider](openid-connect.md#網頁應用程式) 對 mix-up
-攻擊的提醒，這裡同樣適用。
+是什麼，client 都會送出。
+
+## 多家 provider
+
+應用程式登入一家以上的 provider 時，如果 provider 的文件寫有 issuer，或在 `/.well-known/oauth-authorization-server`（RFC 8414）以 `issuer`
+公布，請設定 `Issuer`；它一定會送出 `iss` 時，也設定 `RequireCallbackIssuer`。這能阻止惡意的 provider 取得另一家的授權碼。攻擊方式與仍擋不到的
+情況，見[多家 provider](openid-connect.md#多家-provider)。
 
 ## Token 與使用者
 

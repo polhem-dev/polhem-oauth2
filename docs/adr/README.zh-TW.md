@@ -22,3 +22,4 @@
 | [ADR-014](adr-014-device-flow.zh-TW.md) | 以獨立的公開 client 用裝置代碼登入 |
 | [ADR-015](adr-015-token-revocation.zh-TW.md) | 只在應用程式要求時撤銷 token，使用標準端點或 LINE 的端點 |
 | [ADR-016](adr-016-token-session.zh-TW.md) | 以獨立的 token session 讓使用者保持登入，保存方式由應用程式決定 |
+| [ADR-017](adr-017-callback-issuer.zh-TW.md) | 只有應用程式自行設定的 provider 才檢查導回的 issuer |

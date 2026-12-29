@@ -43,6 +43,8 @@ builder.Services.AddOAuth2Client("Bitbucket", bitbucket);
 | `ProviderName` | Yes | Names the provider in the results. Users are identified by it together with `UserId`, so give each provider a name of its own and keep it |
 | `MapUser` | Yes | Turns the JSON object of the user information endpoint into a `UserInfo` |
 | `PrepareUserInfoRequest` | No | Changes the user information request before it is sent, for example to add a header or to use POST |
+| `Issuer` | No, but recommended with several providers | Must equal the `iss` parameter of the redirect, when the provider sends one |
+| `RequireCallbackIssuer` | No, `false` by default | Refuses a redirect without `iss`. It needs `Issuer` |
 | `RequiresClientSecret` | No, `false` by default | Says that the provider refuses a token request without the client secret, even with PKCE |
 
 - The name of a provider with options of its own, such as `Google` or `GitHub`, is refused in any case. The web packages also
@@ -93,8 +95,12 @@ with `RequiresClientSecret`, to both the device authorization endpoint and the t
 
 Register the callback URL with the provider, set `ClientSecret`, and follow the guide for
 [ASP.NET Core](../guides/aspnetcore.md) or [ASP.NET (System.Web)](../guides/aspnet-system-web.md). The client sends the client
-secret whenever it is set, whatever `RequiresClientSecret` is. With several providers, read the warning about mix-up attacks
-in [Other OpenID Connect providers](openid-connect.md#web-applications), which applies here as well.
+secret whenever it is set, whatever `RequiresClientSecret` is. 
+## Several providers
+
+When your application signs in with more than one provider, set `Issuer` if the provider documents one or publishes it as `issuer` under
+`/.well-known/oauth-authorization-server` (RFC 8414), and `RequireCallbackIssuer` if it always sends `iss`. They stop a malicious provider from
+obtaining the code of another one. [Several providers](openid-connect.md#several-providers) describes the attack and what stays open.
 
 ## Tokens and users
 

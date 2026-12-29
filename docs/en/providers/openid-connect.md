@@ -26,6 +26,7 @@ builder.Services.AddOAuth2Client("GitLab", gitlab);
   and another issuer.
 - The `issuer` of the discovery document must equal the authority you pass, apart from a trailing slash. The request is not
   cached, so do not call it for each sign-in, and pass only an authority the application trusts.
+- `Issuer` is compared with the ID token, and with the redirect: see [Several providers](#several-providers).
 - The endpoints and `Issuer` can also be set by hand. A provider without a user information endpoint leaves
   `UserInfoEndpoint` empty: the user then comes from the ID token of the sign-in, which needs `Issuer` and the `openid` scope.
 - The default scopes are `openid profile email`, and the user name is the `name` claim, the given and family names, then
@@ -58,12 +59,27 @@ with PKCE. Google refuses a desktop client that sends no client secret; use [`Go
 Register the callback URL with the provider, and follow the guide for [ASP.NET Core](../guides/aspnetcore.md) or
 [ASP.NET (System.Web)](../guides/aspnet-system-web.md).
 
-An application that signs in with several providers trusts each of them with its sign-ins. A provider that is malicious or
-compromised can have the user sign in at another of the application's providers and receive that sign-in's code at its own
-token endpoint (a mix-up attack, RFC 9700, section 4.4). The library does not check which provider a callback came from.
-What keeps such a code useless is that the other provider requires the client secret of the web application to redeem it,
-and the PKCE code verifier of the sign-in it was issued for, so keep a client secret on every web client whose provider
-allows one, keep `UsePkce` on, as it is by default, and add only providers you trust.
+An application that signs in with more than one provider should also read the next section.
+
+## Several providers
+
+A provider that is malicious or compromised can send the user on to another provider of your application, and receive that provider's
+code at its own token endpoint (a mix-up attack, RFC 9700, section 4.4). PKCE does not prevent it, because the code verifier is sent
+together with the code. This concerns every kind of application: web, desktop and mobile.
+
+The library stops the attack when the redirect names its issuer in the `iss` parameter (RFC 9207). It compares the value with
+`Issuer` before it sends the code, and the sign-in fails when they differ.
+
+- **Set `Issuer`**, or let `FromDiscoveryAsync` set it. Without it nothing is checked. It must be exactly the value that the provider sends,
+  including a trailing slash.
+- **`RequireCallbackIssuer`** also refuses a redirect without `iss`. `FromDiscoveryAsync` sets it when the discovery document has
+  `authorization_response_iss_parameter_supported`. Set it yourself for a provider that sends the parameter without announcing it, and set it back to
+  `false` for one that announces it and does not send it.
+- The built-in providers, such as Google, are not checked, because the code of a sign-in with Google goes only to Google.
+
+One case stays open: the redirect has no `iss`, because the other provider does not send it, and `RequireCallbackIssuer` is off. So keep a client
+secret on every web client whose provider allows one, because the malicious provider does not know it, and add only providers you trust.
+[ADR-017](../../adr/adr-017-callback-issuer.md) records the reasons.
 
 ## Tokens and users
 

@@ -21,6 +21,8 @@
 - `Exception` 只收納登入預期會發生的失敗，例如 HTTP 請求失敗、state 不相符、provider 回傳錯誤。
   設定或程式錯誤（例如 client 名稱沒有註冊）會往外拋。`DeviceOAuth2Client` 的失敗（例如代碼到期時的 `TimeoutException`）列在
   [在另一台裝置輸入代碼登入](device-flow.md#結果)。見 [ADR-003](../../adr/adr-003-exception-semantics.zh-TW.md)。
+- `OAuth2Exception` 的訊息說導回的 issuer 不是預期的值，或導回沒有說明 issuer 時，來自[多家 provider](../providers/openid-connect.md#多家-provider)
+  的檢查。每次登入都發生時，請比對 `Issuer` 與 provider 的 discovery 文件的 `issuer`。
 - provider 回傳的錯誤是 `OAuth2Exception`：`Error` 是錯誤代碼，例如 `access_denied`；`ErrorDescription` 是 provider 提供的說明。
   導回網址裡的錯誤，任何送連結給使用者的人都能設定，所以顯示前要先編碼。有些 provider 的 token 端點以自己的格式回報錯誤，
   一樣會成為 `OAuth2Exception`；[Facebook](../providers/facebook.md#錯誤) 與 [GitHub](../providers/github.md#錯誤) 的文件有說明。

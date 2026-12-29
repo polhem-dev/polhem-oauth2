@@ -31,6 +31,8 @@
   已設好，`OidcOAuth2Options.FromDiscoveryAsync` 也會讀取它。空字串代表 provider 沒有這個端點。替換內建 provider 的 `TokenEndpoint` 時，
   這個端點也要一起替換：對這些 provider，兩個端點在不同主機時，client 會拒絕送出 token。只換了同一主機上的路徑時則不會發現。
 - `UsePkce` 預設為 `true`。
+- `Issuer` 與 `RequireCallbackIssuer` 只有 `OidcOAuth2Options` 與 `OAuth2Options` 才有，用來檢查導回來自哪一家 provider。
+  見[多家 provider](../providers/openid-connect.md#多家-provider)。
 - `AuthorizationParameters` 在 provider 自己的參數之後，替授權請求（或取得裝置代碼的請求）加上其他參數，例如 [Google](../providers/google.md)
   的 `access_type=offline`。函式庫或 provider 自己設定的參數名稱（例如 `state`、`redirect_uri`、`code_challenge`，不分大小寫），
   client 建立時就會拒絕。
