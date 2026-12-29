@@ -130,6 +130,20 @@ public sealed class BrowserSignInTests : IClassFixture<BrowserFixture>
         session.AssertNoErrors();
     }
 
+    // The browser follows the redirect, so only a real one shows whether the token goes along. The API answers 401 on purpose, so the
+    // browser reports errors here.
+    [BrowserTheory]
+    [MemberData(nameof(Engines))]
+    public async Task Session_RefreshesAndDoesNotSendTokenToRedirectedHost(string engine)
+    {
+        await using var session = await OpenAsync(engine);
+
+        await session.Page.ClickAsync("#session");
+        // .NET in the browser does not say that a request was redirected, so the handler repeats the one that ended with a 401. It goes to
+        // the address of the API again, and the browser leaves the new token out of the redirect as well.
+        await ExpectResultAsync(session.Page, "session: api:first, api:second, redirect OK none, redirect Unauthorized none none, signed out");
+    }
+
     private async Task<BrowserSession> OpenAsync(string engine, string? initScript = null)
     {
         var browser = await _fixture.GetBrowserAsync(engine);

@@ -50,7 +50,8 @@ public class AuthController(OAuth2Manager oauth2Manager) : ControllerBase
   預設的 `HttpClient` 會定期汰換連線池裡的連線以跟上 DNS 變更，`new HttpClient()` 不會。
   預設的 `HttpClient` 也不跟隨轉址，以免把 token 請求的本文轉送出去；自己的 `HttpClient` 基於同樣理由，請把 handler 的 `AllowAutoRedirect` 設為 false。
 - `oauth2Manager.GetClient("Google")` 取得 client，例如用來呼叫 `RefreshTokenAsync` 或
-  [`RevokeTokenAsync`](results-and-errors.md#撤銷-token)。
+  [`RevokeTokenAsync`](results-and-errors.md#撤銷-token)。[`TokenSession`](keeping-users-signed-in.md) 不適用於網頁應用程式，因為它要保管許多使用者的 token：
+  請為每位使用者分別保存，並確保同時只有一個請求在更新。
 - `OAuth2Manager` 的公開成員都是 virtual，protected 建構式會建立一個沒有任何 client 的 manager。測試 controller 時，可以傳入繼承它、
   只覆寫測試需要之成員的類別，不需要 service provider，也不需要真的登入 provider。
 - ASP.NET Core 自己也有一個 `AuthorizationResult`，位於 `Microsoft.AspNetCore.Authorization`，也就是 `[Authorize]` 所在的命名空間。

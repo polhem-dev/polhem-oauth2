@@ -18,6 +18,8 @@ Polhem.OAuth2、Polhem.OAuth2.AspNet、Polhem.OAuth2.AspNetCore 與 Polhem.OAuth
 - options 的 `DeviceAuthorizationEndpoint` 是這種登入的端點：Google、Microsoft Entra ID、Auth0、Okta 與 GitHub 已經設好，也會從 OpenID Connect 的 discovery 文件讀取。
 - 每種會回傳 token 的 client 都有 `RevokeTokenAsync`，會向 provider 撤銷 token（RFC 7009）；以 Google 來說，這會移除使用者對整個專案的授權（ADR-015）。
 - options 的 `RevocationEndpoint` 是撤銷端點：Google、LINE、Sign in with Apple、Auth0 與 Okta 已經設好，也會從 OpenID Connect 的 discovery 文件讀取。
+- `TokenSession` 讓使用者保持登入：及時更新 token、透過應用程式的 `ITokenStore` 保存，並分辨是連不上還是登入已失效（ADR-016）。
+- `TokenSessionHandler` 把 session 的 access token 加到 `HttpClient` 的請求，只送往應用程式指定的來源。
 
 ## [1.8.0] - 2026-12-28
 

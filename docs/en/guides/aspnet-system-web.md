@@ -49,6 +49,8 @@ How the sign-in is kept between the redirect and the callback is described in
 
 - Target .NET Framework 4.7.2 or later, and set `<httpRuntime targetFramework="4.7.2" />`, or your later version, in
   `web.config`. Asynchronous pages and the operating system's TLS defaults depend on it.
+- [`TokenSession`](keeping-users-signed-in.md) does not cover a web application, which keeps the tokens of many users. Store them for each user, and
+  call `RefreshTokenAsync` of the client.
 - On .NET Framework the core package depends on System.Text.Json. Keep the binding redirects that NuGet adds for it and its
   dependencies in `web.config`.
 - When more than one server can receive the callback, set the same `<machineKey>` in `web.config` on each of them.

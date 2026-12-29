@@ -25,6 +25,10 @@ namespace Polhem.OAuth2.FakeProvider
     /// the state and the <c>user</c> parameter to the redirect URI, and the token endpoint requires the client secret and
     /// returns the user in an ID token from the issuer of Apple.
     /// <para>
+    /// Under <c>/session</c> it issues the tokens of <see cref="FakeSessionApi"/>, which change with every refresh, and has an API that needs
+    /// them.
+    /// </para>
+    /// <para>
     /// Every mode but Apple's has a device authorization endpoint, which <see cref="FakeDeviceAuthorizations"/> answers. Every
     /// mode but GitHub's has a revocation endpoint, which <see cref="FakeRefreshTokens"/> answers.
     /// </para>
@@ -47,6 +51,11 @@ namespace Polhem.OAuth2.FakeProvider
         /// </summary>
         public const string BrowserCorsPolicy = "BrowserApplication";
 
+        /// <summary>
+        /// The CORS policy that the program registers for the address that stands for another host.
+        /// </summary>
+        public const string OtherHostCorsPolicy = "OtherHost";
+
         private static readonly string[] s_responseTypes = ["code"];
         private static readonly string[] s_subjectTypes = ["public"];
         private static readonly string[] s_signingAlgorithms = ["RS256"];
@@ -56,6 +65,7 @@ namespace Polhem.OAuth2.FakeProvider
         private readonly ConcurrentDictionary<string, FakeAuthorizationCode> _codes = new(StringComparer.Ordinal);
         private readonly FakeDeviceAuthorizations _devices;
         private readonly FakeRefreshTokens _refreshTokens = new(AccessToken);
+        private readonly FakeSessionApi _sessions = new();
         private readonly string _origin;
         private readonly string _webClientId;
         private readonly string _webClientSecret;
@@ -106,6 +116,10 @@ namespace Polhem.OAuth2.FakeProvider
 
             endpoints.MapGet(FakeProviderValues.ApplePath + "/auth/authorize", AuthorizeApple);
             endpoints.MapPost(FakeProviderValues.ApplePath + "/auth/token", ExchangeAppleAsync);
+
+            endpoints.MapPost(FakeProviderValues.SessionPath + "/device/code", _devices.CreateAsync);
+            endpoints.MapPost(FakeProviderValues.SessionPath + "/token", ExchangeSessionAsync).RequireCors(BrowserCorsPolicy);
+            _sessions.Map(endpoints);
         }
 
         // Apple posts the result from its own page. The page here submits itself, so a browser completes the sign-in on its own.
@@ -265,6 +279,16 @@ namespace Polhem.OAuth2.FakeProvider
             if (FakeDeviceAuthorizations.IsDeviceGrant(form))
                 return _devices.Poll(request, form, _ => Results.Json(CreateToken()), StatusCodes.Status403Forbidden);
             return Redeem(form, refreshable: true) is { } error ? TokenError(error) : Results.Json(CreateToken());
+        }
+
+        private async Task<IResult> ExchangeSessionAsync(HttpRequest request)
+        {
+            var form = await request.ReadFormAsync(request.HttpContext.RequestAborted);
+            if (FakeDeviceAuthorizations.IsDeviceGrant(form))
+                return _devices.Poll(request, form, _ => _sessions.Issue(), StatusCodes.Status400BadRequest);
+            if (form["grant_type"] == "refresh_token")
+                return _sessions.Refresh(form["refresh_token"].ToString());
+            return Redeem(form, refreshable: false) is { } error ? TokenError(error) : _sessions.Issue();
         }
 
         private async Task<IResult> ExchangeGitHubAsync(HttpRequest request)

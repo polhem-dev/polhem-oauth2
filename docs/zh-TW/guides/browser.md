@@ -55,7 +55,7 @@ AuthorizationResult result = await client.SignInAsync();
 - 只呼叫 API 的應用程式用 `AuthorizeAsync`，它只回 token、不讀使用者；provider 會發 refresh token 給瀏覽器時，用
   `RefreshTokenAsync` 更新。
 - client 只回傳 token，不替你保存。存在哪裡由應用程式決定：放記憶體，頁面關掉就沒了；`sessionStorage` 與 `localStorage`
-  則是同一個來源上的任何腳本都讀得到。
+  則是同一個來源上的任何腳本都讀得到。沒有 store 的 [`TokenSession`](keeping-users-signed-in.md#在瀏覽器裡) 會把 token 留在記憶體並更新。
 - 使用者資訊只留在瀏覽器裡，不能當作伺服器端的身份證明。
 
 ## 回呼頁

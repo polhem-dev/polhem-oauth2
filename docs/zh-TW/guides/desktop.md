@@ -29,6 +29,7 @@ else
 - client 一律使用 PKCE。隨桌面應用程式散佈的 client secret 可以被取出，所以不會送出，只有 Google、LINE 與 GitHub 例外，它們沒有 secret 時會拒絕部分請求（實測紀錄見 ADR-004）。
 - 逾時（`Timeout`，預設 5 分鐘）、取消、provider 回傳錯誤，都會成為失敗結果。port 無法監聽時擲出 `SocketException`，
   找不到預設瀏覽器時擲出 `Win32Exception`（iOS 無法啟動處理程序，擲出 `PlatformNotSupportedException`）。
+- client 不會保存 token。保存與更新的方式見[讓使用者保持登入](keeping-users-signed-in.md)。
 - 要用其他方式開啟網址時設定 `OpenBrowser`，例如搭配 Avalonia 的 `ILauncher` 寫成 `uri => launcher.LaunchUriAsync(uri)`，
   或在 .NET MAUI 裡寫成 `url => Launcher.Default.OpenAsync(url)`。
 - 這段範例使用最上層陳述式。在 .NET Framework 的 Windows Forms 應用程式裡怎麼登入，見 [OAuthWinForms](../../../samples/OAuthWinForms) sample。

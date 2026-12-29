@@ -44,6 +44,20 @@ namespace Polhem.OAuth2
         }
 
         /// <summary>
+        /// Initializes a new instance of the <see cref="OAuth2Exception"/> class for a failure that an error returned by the provider caused.
+        /// </summary>
+        /// <param name="message">The message that describes the failure, or null for a default message.</param>
+        /// <param name="innerException">The exception that caused the failure, or null.</param>
+        /// <param name="error">The error code returned by the provider, or null.</param>
+        /// <param name="errorDescription">The description returned with the error code, or null.</param>
+        private protected OAuth2Exception(string? message, Exception? innerException, string? error, string? errorDescription)
+            : base(message, innerException)
+        {
+            Error = error;
+            ErrorDescription = errorDescription;
+        }
+
+        /// <summary>
         /// Gets the error code returned by the provider, such as <c>access_denied</c> or <c>invalid_grant</c>, or null when
         /// the failure is not an error returned by the provider.
         /// </summary>

@@ -36,5 +36,28 @@ namespace Polhem.OAuth2.FakeProvider
                     user.GetRawText())
             };
         }
+
+        /// <summary>
+        /// Creates the options of the mode whose tokens change with every refresh. It has no user, so a client only authorizes.
+        /// </summary>
+        /// <param name="origin">The origin of the fake provider, without a trailing slash.</param>
+        /// <param name="redirectUri">The redirect URI, or an empty string for a sign-in with a device code.</param>
+        /// <returns>The options.</returns>
+        public static OAuth2Options CreateSession(string origin, string redirectUri)
+        {
+            string prefix = origin + FakeProviderValues.SessionPath;
+            return new OAuth2Options
+            {
+                ProviderName = FakeProviderValues.OAuth2ProviderName,
+                ClientId = FakeProviderValues.ClientId,
+                RedirectUri = redirectUri,
+                AuthorizationEndpoint = origin + "/authorize",
+                TokenEndpoint = prefix + "/token",
+                DeviceAuthorizationEndpoint = prefix + "/device/code",
+                RevocationEndpoint = prefix + "/revoke",
+                UserInfoEndpoint = prefix + "/user",
+                MapUser = _ => throw new InvalidOperationException("This mode has no user.")
+            };
+        }
     }
 }

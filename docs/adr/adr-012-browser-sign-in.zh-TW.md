@@ -53,6 +53,7 @@
   實測的提供者頁面都沒有切斷 opener，但提供者的 `Cross-Origin-Opener-Policy` 可能切斷它。
 - client 回傳 token、不保存，和其他平台一樣。存在哪裡由應用程式決定，因為瀏覽器裡每個位置都是在「保存多久」與
   「被指令碼讀到的風險」之間取捨。
+  `TokenSession`（ADR-016）同樣把這個決定留給應用程式：沒有 store 時，token 只留在記憶體。
 
 ### `Polhem.OAuth2` 的變更
 
@@ -76,7 +77,7 @@ Google 的 Web application client 不論有沒有 PKCE，都拒絕不帶 client 
 ## 不在範圍內
 
 - 呼叫提供者的 API，以及 Google 的檔案選擇器。
-- 在背景保存或續期 token。
+- 在背景保存或續期 token。1.9.0 起，`TokenSession` 會在有人要 token 時續期（ADR-016）。
 - 有後端的應用程式：見 ADR-011。
 
 ## 影響

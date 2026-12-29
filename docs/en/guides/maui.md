@@ -45,6 +45,8 @@ AuthorizationResult result = await client.SignInAsync();
 - Set no client secret: anything shipped with an application can be extracted.
 - Closing the sign-in becomes a failed result with `OperationCanceledException`, and an error from the provider, such as
   `access_denied`, one with `OAuth2Exception`.
+- The client does not keep the tokens. [Keeping users signed in](keeping-users-signed-in.md) stores them in `SecureStorage` and refreshes
+  them.
 - The user information stays in the application. It is no proof of identity for a server, so an application that signs in
   to its own back end signs in through the back end.
 

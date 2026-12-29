@@ -36,6 +36,25 @@
 - 沒有後端的應用程式（包括行動應用程式）可以這樣登入 GitHub，因為不需要 secret。
 - 2026-12-28 以 GitHub App 實測：不帶 secret，登入與刷新都成功（[ADR-014](../../adr/adr-014-device-flow.zh-TW.md)）。OAuth App 尚未實測。
 
+### 不帶 secret 時保持登入
+
+不帶 client secret 時，refresh token 失效後 GitHub 回應 `incorrect_client_credentials`。`TokenSession` 不會把這個代碼當成登入失效，
+因為在必須帶 client secret 的地方沒有帶，GitHub 也回應同一個代碼。請設定 `IsSignInRequired`，否則使用者每次請求都會得到錯誤，
+卻不會被要求重新登入：
+
+```csharp
+var client = new DeviceOAuth2Client(new GitHubOAuth2Options { ClientId = "your-client-id" });
+var session = new TokenSession(client.RefreshTokenAsync, store, new TokenSessionOptions
+{
+    IsSignInRequired = ex => ex.Error == "incorrect_client_credentials"
+});
+```
+
+- 只有不送 client secret 的應用程式才這樣設定。會送 secret 的應用程式若設錯 secret，可能會讓所有使用者登出。
+- 2026-12-29 以 GitHub App 實測：透過 session 更新兩次都成功，每次都換新的 refresh token；用過的與假的 refresh token 都得到這個代碼
+  （[ADR-016](../../adr/adr-016-token-session.zh-TW.md)）。帶 client secret 時的回應尚未實測。
+- 見[讓使用者保持登入](../guides/keeping-users-signed-in.md)。
+
 ## 網頁應用程式
 
 在 GitHub App 或 OAuth App 的設定登記回呼網址，再依 [ASP.NET Core](../guides/aspnetcore.md) 或

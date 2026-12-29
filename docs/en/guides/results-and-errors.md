@@ -14,7 +14,8 @@ to refresh and [revoke](#revoke-a-token) its tokens, and which errors are thrown
   it empty, because the application reads the redirect itself, and so does `DeviceOAuth2Client`, which has no redirect.
 - `Token` holds the access token, and the refresh token, ID token, lifetime and scopes when the provider returns them.
   `RefreshTokenAsync` on a client obtains new tokens. Keep the refresh token of the latest response, because some providers
-  issue a new one each time.
+  issue a new one each time, or let a [`TokenSession`](keeping-users-signed-in.md) refresh and store the tokens of an application on the
+  user's device.
 - Whether a provider issues a refresh token depends on the provider and on the request; each provider's document says when,
   under "Tokens and users": [Google](../providers/google.md#tokens-and-users),
   [Facebook](../providers/facebook.md#tokens-and-users), [LINE](../providers/line.md#tokens-and-users),
@@ -36,7 +37,8 @@ to refresh and [revoke](#revoke-a-token) its tokens, and which errors are thrown
 
 **With Google, revoking one token removes everything that the user granted to the whole Google Cloud project.** The user has to
 authorize the application again on every device, and so does every other client of the same project. Do not revoke a token when
-a user only signs out of one device: delete the stored tokens there instead. Revoke when the user unlinks the account or deletes
+a user only signs out of one device: delete the stored tokens there instead, as `SignOutAsync` of a
+[`TokenSession`](keeping-users-signed-in.md#signing-out) does. Revoke when the user unlinks the account or deletes
 it in your application. The library never revokes a token on its own.
 
 `RevokeTokenAsync` of `OAuth2Client`, `LoopbackOAuth2Client`, `AppOAuth2Client` and `DeviceOAuth2Client` revokes a token at the
