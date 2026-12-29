@@ -18,7 +18,7 @@ namespace Polhem.OAuth2.FakeProvider
     /// Under <c>/oidc</c> it is an OpenID Connect provider with a discovery document and no user information endpoint, whose
     /// token endpoint returns the user in an ID token.
     /// Under <c>/oauth2</c> it is an OAuth2 provider without OpenID Connect: the authorization endpoint refuses a <c>scope</c>
-    /// parameter, even an empty one, the token endpoint returns no ID token, and the user information endpoint answers only
+    /// parameter, even an empty one, and names its issuer in the redirect as the OpenID Connect mode does, the token endpoint returns no ID token, and the user information endpoint answers only
     /// POST, with a numeric ID and field names of its own.
     /// Under <c>/apple</c> it answers the way Sign in with Apple does: the authorization endpoint requires
     /// <c>response_mode=form_post</c> for the <c>name</c> and <c>email</c> scopes and returns with a page that posts the code,
@@ -45,6 +45,7 @@ namespace Polhem.OAuth2.FakeProvider
         private const string EmailField = "email";
         private const string ClientIdParameter = "client_id";
         private const string StateParameter = "state";
+        private const string IssuerParameter = "iss";
         private const string RefreshTokenField = "refresh_token";
         private const string BearerAccessToken = "Bearer " + AccessToken;
         private const string DeviceCodePath = "/device/code";
@@ -112,6 +113,7 @@ namespace Polhem.OAuth2.FakeProvider
             endpoints.MapGet("/github/user/emails", GetGitHubEmails);
 
             endpoints.MapGet(FakeProviderValues.OidcPath + "/.well-known/openid-configuration", GetDiscoveryDocument);
+            endpoints.MapGet(FakeProviderValues.OidcPath + "/authorize", AuthorizeOidc);
             endpoints.MapPost(FakeProviderValues.OidcPath + TokenPath, ExchangeOidcAsync);
 
             endpoints.MapGet(FakeProviderValues.OAuth2Path + "/authorize", AuthorizeOAuth2);
@@ -170,13 +172,14 @@ namespace Polhem.OAuth2.FakeProvider
             return Results.Json(token);
         }
 
-        // The authorization endpoint is shared with the other modes. The document lists no user information endpoint.
+        // The document lists no user information endpoint.
         private IResult GetDiscoveryDocument()
         {
             return Results.Json(new Dictionary<string, object>
             {
                 ["issuer"] = OidcIssuer,
-                ["authorization_endpoint"] = _origin + "/authorize",
+                ["authorization_endpoint"] = OidcIssuer + "/authorize",
+                ["authorization_response_iss_parameter_supported"] = true,
                 ["token_endpoint"] = OidcIssuer + TokenPath,
                 ["device_authorization_endpoint"] = OidcIssuer + DeviceCodePath,
                 ["revocation_endpoint"] = OidcIssuer + "/revoke",
@@ -226,6 +229,17 @@ namespace Polhem.OAuth2.FakeProvider
 
         private IResult Authorize(HttpRequest request)
         {
+            return AuthorizeAs(request, issuer: null);
+        }
+
+        private IResult AuthorizeOidc(HttpRequest request)
+        {
+            return AuthorizeAs(request, OidcIssuer);
+        }
+
+        // Names the issuer in the redirect (RFC 9207), also in one with an error, unless it is null.
+        private IResult AuthorizeAs(HttpRequest request, string? issuer)
+        {
             string clientId = request.Query[ClientIdParameter].ToString();
             string redirectUri = request.Query["redirect_uri"].ToString();
             string state = request.Query[StateParameter].ToString();
@@ -243,7 +257,8 @@ namespace Polhem.OAuth2.FakeProvider
                 {
                     ["error"] = "access_denied",
                     ["error_description"] = "The user declined.",
-                    [StateParameter] = state
+                    [StateParameter] = state,
+                    [IssuerParameter] = issuer
                 }));
             }
 
@@ -272,7 +287,8 @@ namespace Polhem.OAuth2.FakeProvider
             return Results.Redirect(QueryHelpers.AddQueryString(redirectUri, new Dictionary<string, string?>
             {
                 ["code"] = code,
-                [StateParameter] = state
+                [StateParameter] = state,
+                [IssuerParameter] = issuer
             }));
         }
 
@@ -372,7 +388,7 @@ namespace Polhem.OAuth2.FakeProvider
         {
             return request.Query.ContainsKey("scope")
                 ? Results.BadRequest("The scopes are set on the client, so the request cannot have a scope parameter.")
-                : Authorize(request);
+                : AuthorizeAs(request, _origin + FakeProviderValues.OAuth2Path);
         }
 
         private static IResult GetOAuth2Account(HttpRequest request)

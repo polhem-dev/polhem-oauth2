@@ -23,6 +23,8 @@ namespace Polhem.OAuth2.FakeProvider
                 ProviderName = FakeProviderValues.OAuth2ProviderName,
                 ClientId = clientId,
                 RedirectUri = redirectUri,
+                Issuer = prefix,
+                RequireCallbackIssuer = true,
                 AuthorizationEndpoint = prefix + "/authorize",
                 TokenEndpoint = prefix + "/token",
                 UserInfoEndpoint = prefix + "/account",
