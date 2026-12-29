@@ -41,6 +41,14 @@
     <_UseDynamicDependenciesForMarkNSObjects>false</_UseDynamicDependenciesForMarkNSObjects>
   </PropertyGroup>
 
+  <!-- WARNING: The Mono runtime of .NET 10 loses an exception that leaves a finally block compiled with LLVM when a garbage
+       collection runs meanwhile, so now and then the tests crash with SIGSEGV or see the wrong exception. A Release build
+       for iOS uses LLVM by default. The fix, https://github.com/dotnet/runtime/pull/129713, is in .NET 11 only. Without LLVM
+       the tests do not cover the default compiler of an application, so remove this property when the runtime has the fix. -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+    <MtouchUseLlvm>false</MtouchUseLlvm>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="DeviceRunners.Testing.Targets" Version="0.1.0-preview.12" />
     <PackageReference Include="DeviceRunners.VisualRunners.Maui" Version="0.1.0-preview.12" />

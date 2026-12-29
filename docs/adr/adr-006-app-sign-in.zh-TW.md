@@ -199,7 +199,8 @@ Android 則比照 `tests/Polhem.OAuth2.DeviceTests/scripts/prepare-android-emula
 ### 自動化測試
 
 - `tests/Polhem.OAuth2.DeviceTests` 在 Android、iOS、Mac Catalyst 與 Windows 上以 Release 執行核心套件的單元測試，核心套件因此
-  會像在應用程式裡一樣被 trim，在 iOS 上也會預先編譯（AOT）。
+  會像在應用程式裡一樣被 trim，在 iOS 上也會預先編譯（AOT）。自 2026-12-29 起，iOS 的建置不使用應用程式預設會用的 LLVM，
+  原因是 [.NET 10 runtime 的 bug](../zh-TW/guides/maui.md#ios-應用程式在-release-建置下當機)。
 - 同一個 App 登入 `tests/Polhem.OAuth2.FakeProvider`，它以 HTTPS 模仿 Auth0：在 Android、iOS 與 Mac Catalyst 上測直連成功、
   provider 回傳錯誤與後端中轉，在 Windows 上以 `LoopbackOAuth2Client` 與預設瀏覽器登入。
 - Device Tests workflow 在四個平台上執行這兩者，只在手動觸發時執行，因為它比建置花的時間長得多。使用者中途關閉登入在那裡

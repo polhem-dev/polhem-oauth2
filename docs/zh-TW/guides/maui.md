@@ -67,6 +67,20 @@ public class CallbackActivity : WebAuthenticatorCallbackActivity
 </queries>
 ```
 
+### iOS 應用程式在 Release 建置下當機
+
+.NET 10 的 Mono runtime 有一個 bug，可能讓 iOS 應用程式以 `SIGSEGV` 當機，或讓 `catch` 區塊收到錯誤的例外。發生的時機是例外離開 `finally` 或
+`using` 區塊時剛好執行垃圾回收，而且程式是以 LLVM 編譯；iOS 的 Release 建置預設就使用 LLVM。這個 bug 不在本函式庫，應用程式的任何例外都可能遇到，
+登入失敗的例外也包括在內。.NET 10.0.16 仍有這個問題，[修正](https://github.com/dotnet/runtime/pull/129713)在 .NET 11。
+
+要避開它，請在應用程式的專案檔關閉 LLVM。程式的執行速度可能因此變慢，在意效能時請實際量測：
+
+```xml
+<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+  <MtouchUseLlvm>false</MtouchUseLlvm>
+</PropertyGroup>
+```
+
 ## 經由後端中轉登入
 
 後端照 [ASP.NET Core](aspnetcore.md) 指南登記 web client，再登記應用程式的回呼網址：
