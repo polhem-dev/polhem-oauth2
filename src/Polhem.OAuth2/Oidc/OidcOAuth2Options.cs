@@ -49,7 +49,8 @@ namespace Polhem.OAuth2
         /// <remarks>
         /// When it is set, the <c>iss</c> claim of the ID token must equal it, compared ordinally, or the sign-in fails. So must
         /// the <c>iss</c> parameter of the redirect, if the provider sends one, before the authorization code is exchanged. That
-        /// stops a mix-up attack, in which this provider sends the user on to another one to obtain its code.
+        /// stops a mix-up attack, in which this provider sends the user on to another one to obtain its code, if the other one sends
+        /// the parameter or <see cref="RequireCallbackIssuer"/> is set.
         /// <see cref="FromDiscoveryAsync"/> sets it to the <c>issuer</c> of the discovery document.
         /// </remarks>
         public string Issuer { get; set; } = string.Empty;

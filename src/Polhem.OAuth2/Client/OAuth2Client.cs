@@ -458,7 +458,11 @@ namespace Polhem.OAuth2
                 // An error without an issuer is reported as it is: it has no code to protect, and the application needs to tell a
                 // user who declined from a failure.
                 if (_provider.Options.IsCallbackIssuerRequired && string.IsNullOrEmpty(callback.Error))
-                    throw new OAuth2Exception($"The redirect does not name its issuer, which must be '{expected}'.");
+                    {
+                    throw new OAuth2Exception(
+                        $"The redirect does not name its issuer, which must be '{expected}'. "
+                        + $"An application that creates the {nameof(AuthorizationCallback)} itself must pass the iss parameter to it.");
+                }
                 return;
             }
             // The value received is left out of the message, because whoever sent the redirect chose it.

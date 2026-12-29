@@ -51,7 +51,7 @@ namespace Polhem.OAuth2
         /// <remarks>
         /// When it is set, an <c>iss</c> parameter that does not equal it, compared ordinally, fails the sign-in before the
         /// authorization code is exchanged. That stops a mix-up attack, in which this provider sends the user on to another one to
-        /// obtain its code. A provider that publishes authorization server metadata (RFC 8414) names its issuer there.
+        /// obtain its code, if the other one sends the parameter or <see cref="RequireCallbackIssuer"/> is set. A provider that publishes authorization server metadata (RFC 8414) names its issuer there.
         /// </remarks>
         public string Issuer { get; set; } = string.Empty;
 

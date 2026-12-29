@@ -314,10 +314,12 @@ namespace Polhem.OAuth2.AspNet
         // WARNING: A repeated issuer is not treated as missing, which would skip its check. No issuer equals an empty string.
         private static string? GetIssuer(HttpRequestBase request)
         {
-            return GetCallbackValues(request, "iss") is { Length: > 1 } ? string.Empty : GetCallbackValue(request, "iss");
+            // System.Web keeps a parameter without an equals sign as a value of the null name.
+            bool hasNoValue = GetCallbackValues(request, null)?.Contains("iss", StringComparer.OrdinalIgnoreCase) == true;
+            return hasNoValue || GetCallbackValues(request, "iss") is { Length: > 1 } ? string.Empty : GetCallbackValue(request, "iss");
         }
 
-        private static string[]? GetCallbackValues(HttpRequestBase request, string name)
+        private static string[]? GetCallbackValues(HttpRequestBase request, string? name)
         {
             return IsPost(request) ? request.Unvalidated.Form.GetValues(name) : request.QueryString.GetValues(name);
         }

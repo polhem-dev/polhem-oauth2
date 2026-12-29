@@ -427,6 +427,8 @@ namespace Polhem.OAuth2.UnitTests
         [InlineData("iss=https%3A%2F%2Foauth2.example.com&iss=https%3A%2F%2Fhonest.example.com", true, false)]
         [InlineData("iss=https%3A%2F%2Foauth2.example.com&ISS=https%3A%2F%2Fhonest.example.com", false, false)]
         [InlineData("iss=", false, false)]
+        [InlineData("iss", false, false)]
+        [InlineData("iss", true, false)]
         [InlineData("", false, true)]
         public async Task CompleteAuthorizationAsync_CallbackIssuer_IsChecked(string issuer, bool post, bool succeeds)
         {

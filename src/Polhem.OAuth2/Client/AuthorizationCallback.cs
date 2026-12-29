@@ -16,6 +16,10 @@ namespace Polhem.OAuth2
         /// <param name="state">The <c>state</c> parameter, or null if the redirect does not include one.</param>
         /// <param name="error">The <c>error</c> parameter, or null if the redirect does not include one.</param>
         /// <param name="errorDescription">The <c>error_description</c> parameter, or null if the redirect does not include one.</param>
+        /// <remarks>
+        /// <see cref="Issuer"/> is null, as if the redirect had no <c>iss</c> parameter. When it has one, use the constructor that
+        /// takes the issuer: with this one a wrong issuer is not noticed, and a sign-in that requires an issuer fails.
+        /// </remarks>
         public AuthorizationCallback(string? code, string? state, string? error, string? errorDescription)
             : this(code, state, error, errorDescription, userJson: null)
         {
@@ -30,6 +34,10 @@ namespace Polhem.OAuth2
         /// <param name="error">The <c>error</c> parameter, or null if the redirect does not include one.</param>
         /// <param name="errorDescription">The <c>error_description</c> parameter, or null if the redirect does not include one.</param>
         /// <param name="userJson">The <c>user</c> parameter, a JSON object as Apple sends it, or null if the redirect does not include one.</param>
+        /// <remarks>
+        /// <see cref="Issuer"/> is null, as if the redirect had no <c>iss</c> parameter. When it has one, use the constructor that
+        /// takes the issuer: with this one a wrong issuer is not noticed, and a sign-in that requires an issuer fails.
+        /// </remarks>
         public AuthorizationCallback(string? code, string? state, string? error, string? errorDescription, string? userJson)
             : this(code, state, error, errorDescription, userJson, issuer: null)
         {
