@@ -271,6 +271,8 @@ namespace Polhem.OAuth2.UnitTests
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => revoke.WithTimeout());
 
             Assert.False(await test.Session.IsSignedInAsync());
+            // The cancellation can end the wait for the store as well, which is still cleared.
+            await test.Store.Deleted.Task.WithTimeout();
             Assert.Null(test.Store.Value);
             Assert.Empty(_revoked);
         }

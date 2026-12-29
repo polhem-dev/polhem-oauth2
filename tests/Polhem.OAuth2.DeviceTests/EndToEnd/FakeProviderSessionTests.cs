@@ -82,7 +82,7 @@ public class FakeProviderSessionTests
     public async Task RevokeAndSignOut_EndsRefreshToken()
     {
         var test = await StartAsync();
-        string refreshToken = StoredToken.Deserialize(test.Store.Value)!.RefreshToken!;
+        string refreshToken = StoredToken.Deserialize(test.Store.Value, out _)!.RefreshToken!;
 
         await test.Session.RevokeAndSignOutAsync().WithTimeout();
 
@@ -96,7 +96,7 @@ public class FakeProviderSessionTests
     public async Task Session_UsedRefreshToken_EndsSignIn()
     {
         var test = await StartAsync();
-        await test.Client.RefreshTokenAsync(StoredToken.Deserialize(test.Store.Value)!.RefreshToken!).WithTimeout();
+        await test.Client.RefreshTokenAsync(StoredToken.Deserialize(test.Store.Value, out _)!.RefreshToken!).WithTimeout();
         test.Clock.Advance(TimeSpan.FromHours(2));
 
         var exception = await Assert.ThrowsAsync<SignInRequiredException>(() => test.Session.GetAccessTokenAsync().WithTimeout());

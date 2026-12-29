@@ -30,6 +30,11 @@ namespace Polhem.OAuth2.UnitTests
         /// </summary>
         public TaskCompletionSource<bool> WriteStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        /// <summary>
+        /// Gets a task that completes when a delete has taken effect.
+        /// </summary>
+        public TaskCompletionSource<bool> Deleted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         public int Reads { get; private set; }
 
         public int Writes { get; private set; }
@@ -88,6 +93,7 @@ namespace Polhem.OAuth2.UnitTests
                 if (DeleteFailure is not null)
                     throw DeleteFailure;
                 Value = null;
+                Deleted.TrySetResult(true);
             }
             finally
             {
