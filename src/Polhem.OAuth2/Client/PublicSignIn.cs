@@ -38,10 +38,10 @@ namespace Polhem.OAuth2
         /// Returns a failed result when the sign-in is canceled before it starts.
         /// </summary>
         /// <typeparam name="TResult">The type of the result.</typeparam>
-        /// <param name="cancellationToken">The token of the caller.</param>
         /// <param name="failure">Creates a failed result from an exception.</param>
+        /// <param name="cancellationToken">The token of the caller.</param>
         /// <returns>A failed result with <see cref="OperationCanceledException"/>, or null when the token is not canceled.</returns>
-        public static TResult? CanceledBeforeStart<TResult>(CancellationToken cancellationToken, Func<Exception, TResult> failure)
+        public static TResult? CanceledBeforeStart<TResult>(Func<Exception, TResult> failure, CancellationToken cancellationToken)
             where TResult : class
         {
             return cancellationToken.IsCancellationRequested ? failure(new OperationCanceledException(cancellationToken)) : null;

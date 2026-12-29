@@ -67,9 +67,9 @@ namespace Polhem.OAuth2
         {
             var userInfo = _mapUser(user);
             // An empty ID would identify different people as the same user.
-            if (string.IsNullOrWhiteSpace(userInfo?.UserId))
+            if (userInfo is null || string.IsNullOrWhiteSpace(userInfo.UserId))
                 throw new OAuth2Exception($"The user information of {ProviderName} was mapped to no user, or to a user without an ID.");
-            return userInfo!;
+            return userInfo;
         }
     }
 }
