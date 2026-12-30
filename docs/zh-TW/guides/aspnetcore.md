@@ -62,4 +62,111 @@ public class AuthController(OAuth2Manager oauth2Manager) : ControllerBase
 - 從導向到回呼之間登入狀態怎麼保存，以及多台伺服器需要什麼，見[網頁應用程式：登入狀態怎麼保存](web-sign-in-state.md)。
   .NET MAUI 應用程式可以經由這個後端登入；見[.NET MAUI 應用程式](maui.md#經由後端中轉登入)。
 
-[OAuthAspNetCore](../../../samples/OAuthAspNetCore) sample 是一個完整的應用程式。
+## 讓使用者登入你的應用程式
+
+回呼會告訴你使用者是誰。要讓他在你的應用程式保持登入，用 ASP.NET Core 自己的 cookie 驗證把結果轉成 cookie 即可，不需要其他套件。
+
+在前面註冊 client 的程式加上下列內容。`UseAuthentication` 要在 `UseAuthorization` 之前：
+
+```csharp
+using Microsoft.AspNetCore.Authentication.Cookies;
+
+// AddControllersWithViews instead of AddControllers, because signing out uses an antiforgery token.
+builder.Services.AddControllersWithViews();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/auth/login";
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    });
+
+var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+```
+
+在回呼建立 cookie：
+
+```csharp
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc;
+using Polhem.OAuth2.AspNetCore;
+
+public class AuthController(OAuth2Manager oauth2Manager, ILogger<AuthController> logger) : Controller
+{
+    [HttpGet("/auth/login")]
+    public IActionResult Login()
+    {
+        return Redirect(oauth2Manager.CreateAuthorizationUrl(HttpContext, "Google"));
+    }
+
+    [HttpGet("/auth/callback")]
+    public async Task<IActionResult> Callback()
+    {
+        var result = await oauth2Manager.CompleteAuthorizationAsync(HttpContext, HttpContext.RequestAborted);
+        if (!result.IsSuccess || string.IsNullOrEmpty(result.UserInfo.UserId))
+        {
+            logger.LogWarning(result.Exception, "The sign-in failed or returned no user ID.");
+            return Redirect("/");
+        }
+
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, $"{result.ProviderName}:{result.UserInfo.UserId}"),
+            new(ClaimTypes.Name, result.UserInfo.UserName ?? "")
+        };
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
+        return Redirect("/profile");
+    }
+
+    [HttpPost("/auth/logout")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Logout()
+    {
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        return Redirect("/");
+    }
+}
+```
+
+接著用 `[Authorize]` 保護頁面。沒有 cookie 的使用者會被導向 `LoginPath`：
+
+```csharp
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+public class ProfileController : Controller
+{
+    [Authorize]
+    [HttpGet("/profile")]
+    public IActionResult Index()
+    {
+        return Content($"Signed in as {User.Identity?.Name}");
+    }
+}
+```
+
+登出的表單放在 view 裡，ASP.NET Core MVC 的 tag helper 會加上 antiforgery token：
+
+```cshtml
+<form method="post" asp-controller="Auth" asp-action="Logout">
+    <button type="submit">Sign out</button>
+</form>
+```
+
+- **識別碼要包含 provider 與使用者 ID**，因為兩家 provider 可能把相同的 ID 給不同的人。有自己帳號的應用程式，在回呼以這兩個值找出或建立
+  帳號，再把該帳號的 ID 放進 `NameIdentifier`。不要用 email 尋找帳號，見[識別使用者](identifying-users.md)。
+- **沒有 ID 的使用者要拒絕。** provider 的回應沒有 ID 時，`UserId` 是 null。
+- token 與 `RawJson` 不要放進 cookie，因為每次請求都會帶著它。之後要呼叫 provider API 的應用程式，請在伺服器端為每位使用者分別保存 token。
+- 不要把 `Exception.Message` 顯示給使用者，因為裡面可能有來自 provider 的文字；請寫進 log。
+- 範例登入後一律前往同一頁。ASP.NET Core 會在 `LoginPath` 加上 `ReturnUrl` 查詢參數；要回到原本頁面的應用程式須自行保存這個值，並且只在
+  `Url.IsLocalUrl` 接受時才轉址，否則別人可以用你網站的連結把使用者帶到任何網站。
+- 登出只會移除你應用程式的 cookie。使用者在 provider 仍是登入狀態，所以下次登入可能不需要輸入密碼。
+- 應用程式同時提供[行動或桌面應用程式登入](maui.md#經由後端中轉登入)時，請在建立 cookie 之前呼叫 `RedirectToAppAsync`，這樣從那些應用程式發起的
+  登入才不會讓瀏覽器也登入。
+
+[OAuthAspNetCore](../../../samples/OAuthAspNetCore) sample 是具備這些頁面的完整應用程式。

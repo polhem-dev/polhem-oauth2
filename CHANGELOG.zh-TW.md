@@ -16,6 +16,7 @@ Polhem.OAuth2、Polhem.OAuth2.AspNet、Polhem.OAuth2.AspNetCore 與 Polhem.OAuth
 
 - `OidcOAuth2Options` 與 `OAuth2Options` 的 client 會比對導回的 `iss` 參數（RFC 9207）與 `Issuer`，惡意的 provider 無法再取得另一家的授權碼（ADR-017）。
 - 新增 `OAuth2Options.Issuer`；兩種型別的 `RequireCallbackIssuer` 會連沒有 `iss` 的導回也拒絕。
+- ASP.NET Core 指南與 sample 示範以 cookie 讓使用者保持登入、保護頁面與登出，README 說明什麼情況適合用這個套件。
 - **破壞性：** `Issuer` 與 provider 送出的值不完全相同，或 discovery 文件宣告支援 `iss`、導回卻沒有時，以 `OidcOAuth2Options` 登入會失敗。
 - **破壞性：** 自行建立 `AuthorizationCallback` 的應用程式，在 provider 宣告支援 `iss` 時必須傳入它。
 

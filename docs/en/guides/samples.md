@@ -7,7 +7,7 @@
 | [OAuthConsole](../../../samples/OAuthConsole) | Desktop sign-in from a console application, on any operating system: directly, through OAuthAspNetCore with `--back-end`, as in `dotnet run -- GitHub --back-end`, or [with a device code](device-flow.md) with `--device` |
 | [OAuthDesktop](../../../samples/OAuthDesktop) | Desktop sign-in from Windows Forms on .NET, which [keeps the user signed in](keeping-users-signed-in.md) |
 | [OAuthWinForms](../../../samples/OAuthWinForms) | Desktop sign-in from Windows Forms on .NET Framework 4.8 |
-| [OAuthAspNetCore](../../../samples/OAuthAspNetCore) | ASP.NET Core, including the relay endpoints for OAuthMaui and OAuthConsole |
+| [OAuthAspNetCore](../../../samples/OAuthAspNetCore) | ASP.NET Core: a page that lists the configured providers, a [cookie that keeps the user signed in](aspnetcore.md#sign-the-user-in-to-your-application), a protected profile page and signing out. It also has the relay endpoints for OAuthMaui and OAuthConsole. |
 | [OAuthBrowser](../../../samples/OAuthBrowser) | An Avalonia.Browser application on WebAssembly: sign-in through a popup, and Google's access token. Run it with `dotnet run`; it serves `https://localhost:7280`. |
 | [OAuthMaui](../../../samples/OAuthMaui) | .NET MAUI: direct and back-end relay sign-in on Android, iOS and Mac Catalyst, direct loopback and back-end relay sign-in on Windows. It needs the MAUI workload and is not part of the solution. |
 

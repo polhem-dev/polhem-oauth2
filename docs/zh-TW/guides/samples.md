@@ -7,7 +7,7 @@
 | [OAuthConsole](../../../samples/OAuthConsole) | 主控台應用程式的桌面登入，任何作業系統都能執行：直接登入，加上 `--back-end` 經由 OAuthAspNetCore 登入，例如 `dotnet run -- GitHub --back-end`，或加上 `--device` [以裝置代碼登入](device-flow.md) |
 | [OAuthDesktop](../../../samples/OAuthDesktop) | .NET 上的 Windows Forms 桌面登入，並[讓使用者保持登入](keeping-users-signed-in.md) |
 | [OAuthWinForms](../../../samples/OAuthWinForms) | .NET Framework 4.8 上的 Windows Forms 桌面登入 |
-| [OAuthAspNetCore](../../../samples/OAuthAspNetCore) | ASP.NET Core，包括給 OAuthMaui 與 OAuthConsole 用的中轉端點 |
+| [OAuthAspNetCore](../../../samples/OAuthAspNetCore) | ASP.NET Core：列出已設定 provider 的頁面、[讓使用者保持登入的 cookie](aspnetcore.md#讓使用者登入你的應用程式)、受保護的個人資料頁與登出，另有給 OAuthMaui 與 OAuthConsole 用的中轉端點。 |
 | [OAuthBrowser](../../../samples/OAuthBrowser) | 在 WebAssembly 上執行的 Avalonia.Browser 應用程式：以 popup 登入，以及取得 Google 的 access token。用 `dotnet run` 執行，網址是 `https://localhost:7280`。 |
 | [OAuthMaui](../../../samples/OAuthMaui) | .NET MAUI：Android、iOS 與 Mac Catalyst 的直連與後端中轉登入，Windows 的 loopback 直接登入與後端中轉登入。需要 MAUI workload，不在 solution 裡。 |
 
