@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
+using OAuthAspNetCore.Models;
 using OAuthSamples;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -5,9 +7,20 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddControllersWithViews();
 
+// The cookie that keeps the user signed in to this application after the provider returned them. A page with [Authorize]
+// sends a user without it to the home page, which lists the providers.
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/";
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    });
+
 // Register every provider the shared settings file configures for a web client, under the name AuthController uses.
 var oauthConfig = OAuthConfig.Load();
-foreach (var client in oauthConfig.GetClients(OAuthClientType.Web))
+var webClients = oauthConfig.GetClients(OAuthClientType.Web);
+builder.Services.AddSingleton(new SignInProviders(webClients.Select(client => client.ProviderName).ToList()));
+foreach (var client in webClients)
     builder.Services.AddOAuth2Client(client.ProviderName, client.Options);
 
 // The OAuthMaui and OAuthConsole samples sign in through these web clients as well, when the settings file has an AppRelay
@@ -36,6 +49,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(

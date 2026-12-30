@@ -23,9 +23,16 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Profile">Profile</a>
                         </li>
                     </ul>
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <form class="d-flex align-items-center gap-3" asp-area="" asp-controller="Auth" asp-action="Logout" method="post">
+                            <span class="text-muted">@(User.Identity.Name ?? "Signed in")</span>
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">Sign out</button>
+                        </form>
+                    }
                 </div>
             </div>
         </nav>
@@ -38,7 +45,7 @@
 
     <footer class="border-top footer text-muted">
         <div class="container">
-            &copy; 2025 - OAuthAspNetCore - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            OAuthAspNetCore, a sample of Polhem.OAuth2
         </div>
     </footer>
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
