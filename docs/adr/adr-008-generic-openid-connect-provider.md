@@ -9,7 +9,8 @@ and [#24](https://github.com/polhem-dev/polhem-oauth2/pull/24), and tested with 
 2026-10-20, as "Test results" records. The dedicated OpenID Connect providers took up the ID token check on 2026-10-20 in
 [#26](https://github.com/polhem-dev/polhem-oauth2/pull/26), tested with Google, Auth0, Okta and Microsoft Entra ID.
 ADR-013 renamed the abstract `OAuth2Options` to `OAuth2OptionsBase` on 2026-12-27 and extended the check for clients that share a
-provider name to the new `OAuth2Options`.
+provider name to the new `OAuth2Options`. ADR-017 added the check of the `iss` parameter of the authorization response (RFC 9207) on
+2026-12-29, which this record had left out of scope.
 
 ## Context
 
@@ -81,8 +82,7 @@ has none. The user is then only in the ID token of the token response.
 - Validating an ID token that a front end sends. JwtBearer authentication of ASP.NET Core and
   `Microsoft.IdentityModel.Protocols.OpenIdConnect` do that, with signing keys that rotate, which this library should not
   reimplement.
-- `nonce`, which PKCE replaces (RFC 9700, section 2.1.1), dynamic client registration, the implicit and hybrid flows, and the
-  `iss` parameter of the authorization response (RFC 9207).
+- `nonce`, which PKCE replaces (RFC 9700, section 2.1.1), dynamic client registration, and the implicit and hybrid flows.
 - Moving Auth0 and Okta onto the generic provider. Their options keep the convenience of `Domain` and `AuthorizationServerId`.
 
 ## Consequences

@@ -47,10 +47,24 @@ namespace Polhem.OAuth2
         /// It is optional while <see cref="OAuth2OptionsBase.UserInfoEndpoint"/> is set, and required when it is empty.
         /// </summary>
         /// <remarks>
-        /// When it is set, the <c>iss</c> claim of the ID token must equal it, compared ordinally, or the sign-in fails.
+        /// When it is set, the <c>iss</c> claim of the ID token must equal it, compared ordinally, or the sign-in fails. So must
+        /// the <c>iss</c> parameter of the redirect, if the provider sends one, before the authorization code is exchanged. That
+        /// stops a mix-up attack, in which this provider sends the user on to another one to obtain its code, if the other one sends
+        /// the parameter or <see cref="RequireCallbackIssuer"/> is set.
         /// <see cref="FromDiscoveryAsync"/> sets it to the <c>issuer</c> of the discovery document.
         /// </remarks>
         public string Issuer { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets a value indicating whether a sign-in fails when the redirect of the provider has no <c>iss</c> parameter
+        /// (RFC 9207). The default is <see langword="false"/>. It needs <see cref="Issuer"/>.
+        /// </summary>
+        /// <remarks>
+        /// <see cref="FromDiscoveryAsync"/> sets it when the discovery document has
+        /// <c>authorization_response_iss_parameter_supported</c>. Set it back to <see langword="false"/> for a provider that says so
+        /// but does not send the parameter. An error of the provider without the parameter is still reported as that error.
+        /// </remarks>
+        public bool RequireCallbackIssuer { get; set; }
 
         /// <inheritdoc/>
         internal override bool RequiresUserInfoEndpoint => false;
@@ -58,10 +72,16 @@ namespace Polhem.OAuth2
         /// <inheritdoc/>
         internal override bool IsForAnyProvider => true;
 
+        /// <inheritdoc/>
+        internal override string? CallbackIssuer => Issuer;
+
+        /// <inheritdoc/>
+        internal override bool IsCallbackIssuerRequired => RequireCallbackIssuer;
+
         /// <summary>
         /// Creates options from the discovery document of a provider, <c>/.well-known/openid-configuration</c> under the
-        /// authority: the authorization, token, user information, device authorization and revocation endpoints, <see cref="Issuer"/>, and
-        /// <see cref="OAuth2OptionsBase.ClientAuthentication"/>. Set <see cref="ProviderName"/>, <see cref="OAuth2OptionsBase.ClientId"/>,
+        /// authority: the authorization, token, user information, device authorization and revocation endpoints, <see cref="Issuer"/>,
+        /// <see cref="RequireCallbackIssuer"/>, and <see cref="OAuth2OptionsBase.ClientAuthentication"/>. Set <see cref="ProviderName"/>, <see cref="OAuth2OptionsBase.ClientId"/>,
         /// <see cref="OAuth2OptionsBase.RedirectUri"/> and the other settings of the application on the result.
         /// </summary>
         /// <param name="authority">
@@ -105,7 +125,8 @@ namespace Polhem.OAuth2
         /// <exception cref="System.Text.Json.JsonException">The response is not a JSON object.</exception>
         /// <exception cref="OAuth2Exception">
         /// The document has no issuer or one that does not match <paramref name="authority"/>, a required endpoint is missing
-        /// or is not an absolute https URI without a fragment, a list of supported values is not an array of strings, or the
+        /// or is not an absolute https URI without a fragment, a list of supported values is not an array of strings,
+        /// <c>authorization_response_iss_parameter_supported</c> is not a Boolean, or the
         /// provider lists the response types without the authorization code flow, or the code challenge methods without S256.
         /// </exception>
         /// <exception cref="OperationCanceledException">The request was canceled or timed out.</exception>
@@ -123,8 +144,8 @@ namespace Polhem.OAuth2
         /// <inheritdoc/>
         private protected override string? GetProviderSettingsError()
         {
-            if (!string.IsNullOrEmpty(Issuer) && !IsIssuerUri(Issuer))
-                return $"{nameof(Issuer)} must be an absolute https URI without user information, a query or a fragment.";
+            if (GetIssuerError(Issuer, RequireCallbackIssuer) is { } error)
+                return error;
             if (string.IsNullOrEmpty(UserInfoEndpoint))
             {
                 if (string.IsNullOrEmpty(Issuer))
@@ -133,15 +154,6 @@ namespace Polhem.OAuth2
                     return $"{nameof(Scopes)} must contain '{OpenIdScope}' when {nameof(UserInfoEndpoint)} is empty, because the user is read from the ID token.";
             }
             return null;
-        }
-
-        // OpenID Connect Discovery 1.0, section 2: an issuer is a case-sensitive https URL without a query or a fragment.
-        // User information is refused too, because the value appears in exception messages.
-        internal static bool IsIssuerUri(string? issuer)
-        {
-            return IsEndpointUri(issuer)
-                && issuer!.IndexOf('?') < 0
-                && new Uri(issuer).UserInfo.Length == 0;
         }
     }
 }

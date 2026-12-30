@@ -26,7 +26,7 @@ namespace Polhem.OAuth2
         public static async Task<OidcOAuth2Options> LoadAsync(string authority, HttpClient? httpClient, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(authority);
-            if (!OidcOAuth2Options.IsIssuerUri(authority))
+            if (!OAuth2OptionsBase.IsIssuerUri(authority))
                 throw new ArgumentException("The authority must be an absolute https URI without user information, a query or a fragment.", nameof(authority));
 
             // Section 4: the path is appended to the issuer after a trailing slash is removed.
@@ -77,6 +77,7 @@ namespace Polhem.OAuth2
             var options = new OidcOAuth2Options
             {
                 Issuer = issuer,
+                RequireCallbackIssuer = GetBoolean(document, "authorization_response_iss_parameter_supported"),
                 AuthorizationEndpoint = OAuth2Json.GetProtocolString(document, "authorization_endpoint") ?? throw MissingField("authorization_endpoint"),
                 TokenEndpoint = OAuth2Json.GetProtocolString(document, "token_endpoint") ?? throw MissingField("token_endpoint"),
                 UserInfoEndpoint = OAuth2Json.GetProtocolString(document, "userinfo_endpoint") ?? string.Empty,
@@ -119,6 +120,20 @@ namespace Polhem.OAuth2
             if (value.ValueKind != JsonValueKind.Array || value.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.String))
                 throw new OAuth2Exception($"The discovery document has a '{name}' field that is not an array of strings.");
             return value.EnumerateArray().Select(item => item.GetString()!).ToArray();
+        }
+
+        // Returns a Boolean field, or false when the field is missing (RFC 9207, section 3). Any other value makes the document
+        // invalid, so that a malformed field cannot turn a check off.
+        private static bool GetBoolean(JsonElement document, string name)
+        {
+            if (!document.TryGetProperty(name, out var value))
+                return false;
+            return value.ValueKind switch
+            {
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                _ => throw new OAuth2Exception($"The discovery document has a '{name}' field that is not a Boolean.")
+            };
         }
 
         private static OAuth2Exception MissingField(string name)

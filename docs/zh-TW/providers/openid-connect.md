@@ -23,6 +23,7 @@ builder.Services.AddOAuth2Client("GitLab", gitlab);
   都會被拒絕；網頁套件也會拒絕同名、但 issuer 不同的第二個 client。
 - discovery 文件的 `issuer` 必須等於傳入的 authority，結尾斜線除外。結果不會快取，所以不要每次登入都呼叫，
   而且只傳入應用程式信任的 authority。
+- `Issuer` 會與 ID token 及導回比對，見[多家 provider](#多家-provider)。
 - 端點與 `Issuer` 也可以手動設定。沒有使用者資訊端點的 provider 讓 `UserInfoEndpoint` 保持空白：使用者改從登入取得的
   ID token 讀取，這需要設定 `Issuer` 與 `openid` scope。
 - 預設 scope 為 `openid profile email`，使用者名稱依序取 `name` claim、名與姓、`preferred_username`、`nickname`。
@@ -52,10 +53,23 @@ discovery 文件列有裝置授權端點時，`OidcOAuth2Options.FromDiscoveryAs
 在 provider 登記回呼網址，再依 [ASP.NET Core](../guides/aspnetcore.md) 或
 [ASP.NET（System.Web）](../guides/aspnet-system-web.md) 的說明設定。
 
-登入多家 provider 的應用程式，等於把登入託付給每一家。惡意或被入侵的 provider 可以讓使用者去應用程式的另一家 provider 登入，
-再讓那次登入的授權碼送到它自己的 token 端點（mix-up 攻擊，RFC 9700 第 4.4 節）。本函式庫不檢查回呼來自哪一家 provider；
-讓這種授權碼無法使用的，是另一家 provider 換 token 時要求網頁應用程式的 client secret，以及發出授權碼那次登入的 PKCE code
-verifier。所以 provider 允許時，每個網頁 client 都要設定 client secret，`UsePkce` 維持預設的開啟，並且只加入信任的 provider。
+應用程式登入一家以上的 provider 時，也請閱讀下一節。
+
+## 多家 provider
+
+惡意或被入侵的 provider 可以把使用者轉到你應用程式的另一家 provider，再讓那一家的授權碼送到它自己的 token 端點
+（mix-up 攻擊，RFC 9700 第 4.4 節）。PKCE 擋不住，因為 code verifier 會和授權碼一起送出。網頁、桌面與行動應用程式都有這個問題。
+
+導回以 `iss` 參數說明 issuer（RFC 9207）時，函式庫能擋下這種攻擊：送出授權碼之前先與 `Issuer` 比對，不同就讓登入失敗。
+
+- **設定 `Issuer`**，或由 `FromDiscoveryAsync` 設定；沒有設定就不檢查。它必須與 provider 送出的值完全相同，包括結尾斜線。
+- **`RequireCallbackIssuer`** 會連沒有 `iss` 的導回也拒絕。discovery 文件有 `authorization_response_iss_parameter_supported` 時，
+  `FromDiscoveryAsync` 會設定它。provider 有送出但沒有宣告時，請自行設定；宣告了卻沒有送出時，請改回 `false`。
+- Google 等內建 provider 不檢查，因為以 Google 登入取得的授權碼只會送給 Google。
+
+仍有一種情況擋不到：另一家 provider 不送出 `iss`，導回因此沒有這個參數，而 `RequireCallbackIssuer` 又沒有開啟。所以 provider 允許時，
+每個網頁 client 都要設定 client secret，因為惡意的 provider 不知道它；並且只加入信任的 provider。理由見
+[ADR-017](../../adr/adr-017-callback-issuer.zh-TW.md)。
 
 ## Token 與使用者
 

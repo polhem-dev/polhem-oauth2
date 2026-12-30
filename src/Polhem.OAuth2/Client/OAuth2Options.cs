@@ -45,6 +45,28 @@ namespace Polhem.OAuth2
         public string ProviderName { get; set; } = string.Empty;
 
         /// <summary>
+        /// Gets or sets the issuer identifier of the provider: an absolute https URI without user information, a query or a
+        /// fragment, written exactly as the provider sends it in the <c>iss</c> parameter of the redirect (RFC 9207). It is optional.
+        /// </summary>
+        /// <remarks>
+        /// When it is set, an <c>iss</c> parameter that does not equal it, compared ordinally, fails the sign-in before the
+        /// authorization code is exchanged. That stops a mix-up attack, in which this provider sends the user on to another one to
+        /// obtain its code, if the other one sends the parameter or <see cref="RequireCallbackIssuer"/> is set. A provider that publishes authorization server metadata (RFC 8414) names its issuer there.
+        /// </remarks>
+        public string Issuer { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets a value indicating whether a sign-in fails when the redirect of the provider has no <c>iss</c> parameter
+        /// (RFC 9207). The default is <see langword="false"/>. It needs <see cref="Issuer"/>.
+        /// </summary>
+        /// <remarks>
+        /// Set it for a provider that documents that it sends the parameter, or whose metadata has
+        /// <c>authorization_response_iss_parameter_supported</c>. An error of the provider without the parameter is still reported as
+        /// that error.
+        /// </remarks>
+        public bool RequireCallbackIssuer { get; set; }
+
+        /// <summary>
         /// Gets or sets the function that maps the JSON object of the user information endpoint to a <see cref="UserInfo"/>.
         /// It is required.
         /// </summary>
@@ -104,6 +126,12 @@ namespace Polhem.OAuth2
         /// <inheritdoc/>
         internal override bool IsForAnyProvider => true;
 
+        /// <inheritdoc/>
+        internal override string? CallbackIssuer => Issuer;
+
+        /// <inheritdoc/>
+        internal override bool IsCallbackIssuerRequired => RequireCallbackIssuer;
+
         internal override OAuth2Provider CreateProvider(Func<HttpClient>? httpClientFactory)
         {
             return new GenericOAuth2Provider(this, httpClientFactory);
@@ -112,7 +140,7 @@ namespace Polhem.OAuth2
         /// <inheritdoc/>
         private protected override string? GetProviderSettingsError()
         {
-            if (ProviderNames.GetError(ProviderName) is { } error)
+            if ((ProviderNames.GetError(ProviderName) ?? GetIssuerError(Issuer, RequireCallbackIssuer)) is { } error)
                 return error;
             return MapUser is null
                 ? $"{nameof(MapUser)} is required, because the user information of an OAuth2 provider has no standard fields."

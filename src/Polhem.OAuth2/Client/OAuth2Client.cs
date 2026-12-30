@@ -38,8 +38,9 @@ namespace Polhem.OAuth2
         /// <exception cref="ArgumentException">
         /// The client ID is empty, the redirect URI is not an absolute http or https URI, a scope is empty, or an endpoint is
         /// not an absolute https URI without a fragment. For <see cref="OidcOAuth2Options"/>, also: the provider name is empty, the
-        /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. For
-        /// <see cref="OAuth2Options"/>, also: the provider name or the user mapping is missing. For
+        /// issuer is not valid, the issuer or the openid scope is missing without a user information endpoint, or the issuer is
+        /// missing although the redirect must name it. For <see cref="OAuth2Options"/>, also: the provider name or the user mapping
+        /// is missing, or the issuer is not valid, or missing although the redirect must name it. For
         /// <see cref="AppleOAuth2Options"/>, also: neither the private key with its key ID and team ID nor a client secret is
         /// set, the private key is not valid, or a user information endpoint is set.
         /// Also: <see cref="OAuth2OptionsBase.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
@@ -104,8 +105,9 @@ namespace Polhem.OAuth2
         /// <exception cref="ArgumentException">
         /// The client ID is empty, the redirect URI is not an absolute http or https URI, a scope is empty, or an endpoint is
         /// not an absolute https URI without a fragment. For <see cref="OidcOAuth2Options"/>, also: the provider name is empty, the
-        /// issuer is not valid, or the issuer or the openid scope is missing without a user information endpoint. For
-        /// <see cref="OAuth2Options"/>, also: the provider name or the user mapping is missing. For
+        /// issuer is not valid, the issuer or the openid scope is missing without a user information endpoint, or the issuer is
+        /// missing although the redirect must name it. For <see cref="OAuth2Options"/>, also: the provider name or the user mapping
+        /// is missing, or the issuer is not valid, or missing although the redirect must name it. For
         /// <see cref="AppleOAuth2Options"/>, also: neither the private key with its key ID and team ID nor a client secret is
         /// set, the private key is not valid, or a user information endpoint is set.
         /// Also: <see cref="OAuth2OptionsBase.AuthorizationParameters"/> is null, has an empty name or a null value, or names a
@@ -183,8 +185,8 @@ namespace Polhem.OAuth2
         /// <param name="pending">The values kept from the authorization request.</param>
         /// <returns>
         /// A successful result with the access token and the other parameters of the redirect, or a failed result that carries
-        /// an <see cref="OAuth2Exception"/> when the state does not match, the provider returned an error, the redirect has no
-        /// access token, or it names a token type other than Bearer.
+        /// an <see cref="OAuth2Exception"/> when the state does not match, the redirect names another issuer or none although one is
+        /// required, the provider returned an error, the redirect has no access token, or it names a token type other than Bearer.
         /// </returns>
         internal TokenAuthorizationResult CompleteImplicitAuthorization(AuthorizationCallback callback, PendingAuthorization pending)
         {
@@ -222,7 +224,8 @@ namespace Polhem.OAuth2
         /// <remarks>
         /// <para>
         /// Only the failures a sign-in is expected to produce become a failed result: an <see cref="OAuth2Exception"/> when
-        /// the state does not match, the provider returned an error, the authorization code or the PKCE code verifier is
+        /// the state does not match, the redirect names another issuer or none although one is required, the provider returned an
+        /// error, the authorization code or the PKCE code verifier is
         /// missing, the token endpoint returned an error or a token type other than Bearer, or the ID token of an OpenID
         /// Connect provider cannot be read, is issued to another client or by another issuer, or names another subject
         /// than the user information, or <see cref="OAuth2Options.MapUser"/> returned no user or one without an ID; an
@@ -433,13 +436,38 @@ namespace Polhem.OAuth2
                 .ConfigureAwait(false);
         }
 
-        private static void CheckCallback(AuthorizationCallback callback, PendingAuthorization pending)
+        private void CheckCallback(AuthorizationCallback callback, PendingAuthorization pending)
         {
             // The state is checked first: until it matches, the callback may come from a link that someone else crafted.
             if (!string.Equals(callback.State, pending.State, StringComparison.Ordinal))
                 throw new OAuth2Exception("The state does not match the state of the authorization request.");
+            CheckIssuer(callback);
             if (callback.Error is { Length: > 0 } providerError)
                 throw OAuth2Exception.FromProviderError(providerError, callback.ErrorDescription);
+        }
+
+        // RFC 9207, section 2.4: another issuer means that the provider sent the user on to a different one, whose code must not
+        // reach the token endpoint of this one. It is checked before the error, which would come from that other provider too.
+        private void CheckIssuer(AuthorizationCallback callback)
+        {
+            string? expected = _provider.Options.CallbackIssuer;
+            if (string.IsNullOrEmpty(expected))
+                return;
+            if (callback.Issuer is null)
+            {
+                // An error without an issuer is reported as it is: it has no code to protect, and the application needs to tell a
+                // user who declined from a failure.
+                if (_provider.Options.IsCallbackIssuerRequired && string.IsNullOrEmpty(callback.Error))
+                    {
+                    throw new OAuth2Exception(
+                        $"The redirect does not name its issuer, which must be '{expected}'. "
+                        + $"An application that creates the {nameof(AuthorizationCallback)} itself must pass the iss parameter to it.");
+                }
+                return;
+            }
+            // The value received is left out of the message, because whoever sent the redirect chose it.
+            if (!string.Equals(callback.Issuer, expected, StringComparison.Ordinal))
+                throw new OAuth2Exception($"The issuer of the redirect is not '{expected}'.");
         }
 
         // A state has the same requirements as a PKCE code verifier: enough cryptographically random bytes, encoded to be safe in a URL.

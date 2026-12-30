@@ -417,6 +417,43 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Equal("secret", handler.Requests[0].FormValue("client_secret"));
         }
 
+        [Theory]
+        [DisplayName("CompleteAuthorizationAsync checks the issuer of a GET and of a POST callback, and a repeated one fails")]
+        [InlineData("iss=https%3A%2F%2Foauth2.example.com", false, true)]
+        [InlineData("iss=https%3A%2F%2Foauth2.example.com", true, true)]
+        [InlineData("iss=https%3A%2F%2Fhonest.example.com", false, false)]
+        [InlineData("iss=https%3A%2F%2Fhonest.example.com", true, false)]
+        [InlineData("iss=https%3A%2F%2Foauth2.example.com&iss=https%3A%2F%2Fhonest.example.com", false, false)]
+        [InlineData("iss=https%3A%2F%2Foauth2.example.com&iss=https%3A%2F%2Fhonest.example.com", true, false)]
+        [InlineData("iss=https%3A%2F%2Foauth2.example.com&ISS=https%3A%2F%2Fhonest.example.com", false, false)]
+        [InlineData("iss=", false, false)]
+        [InlineData("iss", false, false)]
+        [InlineData("iss", true, false)]
+        [InlineData("", false, true)]
+        public async Task CompleteAuthorizationAsync_CallbackIssuer_IsChecked(string issuer, bool post, bool succeeds)
+        {
+            var handler = new StubHttpMessageHandler()
+                .Respond(HttpStatusCode.OK, """{"access_token":"access"}""")
+                .Respond(HttpStatusCode.OK, """{"account_id":"a-1"}""");
+            string clientName = NewClientName();
+            var options = CreateOAuth2Options("Example " + clientName);
+            options.Issuer = "https://oauth2.example.com";
+            OAuth2Manager.RegisterClient(clientName, options, handler.CreateClient());
+            var signIn = StartSignIn(clientName);
+            string parameters = $"code=abc&state={signIn.State}&{issuer}";
+
+            var result = await OAuth2Manager.CompleteAuthorizationAsync(post
+                ? FakeHttpContext.Post(parameters, cookies: signIn.Cookie)
+                : new FakeHttpContext(parameters, signIn.Cookie));
+
+            Assert.Equal(succeeds, result.IsSuccess);
+            if (!succeeds)
+            {
+                Assert.Contains("issuer", Assert.IsType<OAuth2Exception>(result.Exception).Message, StringComparison.Ordinal);
+                Assert.Empty(handler.Requests);
+            }
+        }
+
         private static OAuth2Options CreateOAuth2Options(string providerName)
         {
             var options = TestOptions.CreateOAuth2(RedirectUri, "secret");

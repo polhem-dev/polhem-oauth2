@@ -36,6 +36,8 @@ parameter that takes the options of any provider.
   providers, a client refuses to send a token to a host other than that of the token endpoint. Another path
   of the same host is not noticed.
 - `UsePkce` is `true` by default.
+- `Issuer` and `RequireCallbackIssuer`, which only `OidcOAuth2Options` and `OAuth2Options` have, check which provider a redirect came from.
+  See [Several providers](../providers/openid-connect.md#several-providers).
 - `AuthorizationParameters` adds parameters to the authorization request, or to the request of a device code, after the provider's own, such as
   `access_type=offline` for [Google](../providers/google.md#tokens-and-users). A client refuses, when it is created, a name
   that the library or the provider sets itself, such as `state`, `redirect_uri` or `code_challenge`, whatever its case.

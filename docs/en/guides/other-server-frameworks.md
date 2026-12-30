@@ -16,11 +16,17 @@ Redirect(request.Url);
 
 // Complete it in the callback.
 var pending = new PendingAuthorization(keptState, keptCodeVerifier, keptRedirectUri);
-var callback = new AuthorizationCallback(query["code"], query["state"], query["error"], query["error_description"]);
+var callback = new AuthorizationCallback(
+    query["code"], query["state"], query["error"], query["error_description"], userJson: null, issuer: query["iss"]);
 AuthorizationResult result = await client.CompleteAuthorizationAsync(callback, pending, cancellationToken);
 ```
 
 When `client.UsesFormPostResponse` is true, as for Sign in with Apple, the provider returns with a form POST: read the
-values from the form instead of the query, and pass its `user` field to the `AuthorizationCallback` constructor that takes
-it, which carries the name of the user. [Web applications: how a sign-in is kept](web-sign-in-state.md) describes how the
+values from the form instead of the query, and pass its `user` field as `userJson`, which carries the name of the user.
+
+`issuer` is the `iss` parameter, which tells the client which provider the redirect came from. Pass null when the redirect has none, and an empty
+string when it has more than one, so that the check fails instead of being skipped. See
+[Several providers](../providers/openid-connect.md#several-providers).
+
+[Web applications: how a sign-in is kept](web-sign-in-state.md) describes how the
 web packages keep such a sign-in.

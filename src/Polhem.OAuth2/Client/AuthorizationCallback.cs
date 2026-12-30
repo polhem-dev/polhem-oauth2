@@ -16,6 +16,10 @@ namespace Polhem.OAuth2
         /// <param name="state">The <c>state</c> parameter, or null if the redirect does not include one.</param>
         /// <param name="error">The <c>error</c> parameter, or null if the redirect does not include one.</param>
         /// <param name="errorDescription">The <c>error_description</c> parameter, or null if the redirect does not include one.</param>
+        /// <remarks>
+        /// <see cref="Issuer"/> is null, as if the redirect had no <c>iss</c> parameter. When it has one, use the constructor that
+        /// takes the issuer: with this one a wrong issuer is not noticed, and a sign-in that requires an issuer fails.
+        /// </remarks>
         public AuthorizationCallback(string? code, string? state, string? error, string? errorDescription)
             : this(code, state, error, errorDescription, userJson: null)
         {
@@ -30,13 +34,36 @@ namespace Polhem.OAuth2
         /// <param name="error">The <c>error</c> parameter, or null if the redirect does not include one.</param>
         /// <param name="errorDescription">The <c>error_description</c> parameter, or null if the redirect does not include one.</param>
         /// <param name="userJson">The <c>user</c> parameter, a JSON object as Apple sends it, or null if the redirect does not include one.</param>
+        /// <remarks>
+        /// <see cref="Issuer"/> is null, as if the redirect had no <c>iss</c> parameter. When it has one, use the constructor that
+        /// takes the issuer: with this one a wrong issuer is not noticed, and a sign-in that requires an issuer fails.
+        /// </remarks>
         public AuthorizationCallback(string? code, string? state, string? error, string? errorDescription, string? userJson)
+            : this(code, state, error, errorDescription, userJson, issuer: null)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="AuthorizationCallback"/> class with the <c>iss</c> parameter, by which the
+        /// provider names itself (RFC 9207).
+        /// </summary>
+        /// <param name="code">The <c>code</c> parameter, or null if the redirect does not include one.</param>
+        /// <param name="state">The <c>state</c> parameter, or null if the redirect does not include one.</param>
+        /// <param name="error">The <c>error</c> parameter, or null if the redirect does not include one.</param>
+        /// <param name="errorDescription">The <c>error_description</c> parameter, or null if the redirect does not include one.</param>
+        /// <param name="userJson">The <c>user</c> parameter, a JSON object as Apple sends it, or null if the redirect does not include one.</param>
+        /// <param name="issuer">
+        /// The <c>iss</c> parameter, or null if the redirect does not include one. Pass an empty string, which matches no issuer,
+        /// when the redirect repeats the parameter.
+        /// </param>
+        public AuthorizationCallback(string? code, string? state, string? error, string? errorDescription, string? userJson, string? issuer)
         {
             Code = code;
             State = state;
             Error = error;
             ErrorDescription = errorDescription;
             UserJson = userJson;
+            Issuer = issuer;
         }
 
         /// <summary>
@@ -70,18 +97,28 @@ namespace Polhem.OAuth2
         public string? UserJson { get; }
 
         /// <summary>
-        /// Gets the parameters of the redirect other than those this class has a property for, as
-        /// <see cref="CallbackQuery"/> read them. A callback created with a public constructor has none.
+        /// Gets the <c>iss</c> parameter, by which the provider names itself (RFC 9207), or null if the redirect does not include
+        /// one. It is empty, which matches no issuer, when the redirect repeats the parameter.
+        /// </summary>
+        /// <remarks>
+        /// <see cref="OAuth2Client"/> compares it with <see cref="OidcOAuth2Options.Issuer"/> or <see cref="OAuth2Options.Issuer"/>.
+        /// It does not compare it for a provider that has options of its own.
+        /// </remarks>
+        public string? Issuer { get; }
+
+        /// <summary>
+        /// Gets the parameters of the redirect other than the code, the state and the error, as
+        /// <see cref="CallbackQuery"/> read them. The <c>iss</c> parameter is among them as well. A callback created with a public constructor has none.
         /// </summary>
         internal IReadOnlyDictionary<string, string> OtherParameters { get; private set; } = RedirectParameters.Empty;
 
         /// <summary>
-        /// Creates the callback that <see cref="CallbackQuery"/> read, with the parameters it has no property for.
+        /// Creates the callback that <see cref="CallbackQuery"/> read, with the parameters it has no property for and the <c>iss</c> parameter.
         /// </summary>
         internal static AuthorizationCallback FromQuery(
-            string? code, string? state, string? error, string? errorDescription, IReadOnlyDictionary<string, string> otherParameters)
+            string? code, string? state, string? error, string? errorDescription, string? issuer, IReadOnlyDictionary<string, string> otherParameters)
         {
-            return new AuthorizationCallback(code, state, error, errorDescription) { OtherParameters = otherParameters };
+            return new AuthorizationCallback(code, state, error, errorDescription, userJson: null, issuer) { OtherParameters = otherParameters };
         }
     }
 }

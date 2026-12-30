@@ -12,6 +12,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 > from 2.0.0. Reference the packages with a range that stays within one minor version, for example `[1.4,1.5)`, rather
 > than `1.*`. The policy and its reasons are in [ADR-010](docs/adr/adr-010-breaking-changes-in-1-x-minors.md).
 
+## [Unreleased]
+
+Details and migration steps: [docs/en/changelogs/1.10.0.md](docs/en/changelogs/1.10.0.md)
+
+- The clients of `OidcOAuth2Options` and `OAuth2Options` compare the `iss` parameter of the redirect (RFC 9207) with `Issuer`, so a malicious provider cannot obtain the code of another one (ADR-017).
+- `OAuth2Options.Issuer` is new, and `RequireCallbackIssuer` on both types also refuses a redirect without `iss`.
+- **Breaking:** A sign-in with `OidcOAuth2Options` fails when `Issuer` is not exactly what the provider sends, or when the discovery document announces `iss` and the redirect has none.
+- **Breaking:** An application that creates `AuthorizationCallback` itself must pass `iss` when its provider announces it.
+
 ## [1.9.0] - 2026-12-29
 
 Details: [docs/en/changelogs/1.9.0.md](docs/en/changelogs/1.9.0.md)

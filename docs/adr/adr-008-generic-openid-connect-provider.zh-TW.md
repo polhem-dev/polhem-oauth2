@@ -9,6 +9,7 @@
 記錄在「測試結果」。專用的 OpenID Connect provider 於 2026-10-20 在
 [#26](https://github.com/polhem-dev/polhem-oauth2/pull/26) 加上 ID token 檢查，並以 Google、Auth0、Okta 與 Microsoft Entra ID 實測。
 2026-12-27 ADR-013 把抽象的 `OAuth2Options` 改名為 `OAuth2OptionsBase`，並把 provider 同名的檢查擴大到新的 `OAuth2Options`。
+2026-12-29 ADR-017 加上授權回應 `iss` 參數的檢查（RFC 9207），本紀錄原本把它列在範圍外。
 
 ## 背景
 
@@ -65,7 +66,7 @@ OpenID Connect 也允許 provider 不提供使用者資訊端點（OpenID Connec
 
 - 驗證前端送來的 ID token。ASP.NET Core 的 JwtBearer 驗證與 `Microsoft.IdentityModel.Protocols.OpenIdConnect` 會處理，
   其中包含會輪替的簽章金鑰，函式庫不應重做。
-- `nonce`（由 PKCE 取代，RFC 9700 第 2.1.1 節）、動態 client 註冊、implicit 與 hybrid flow，以及授權回應的 `iss` 參數（RFC 9207）。
+- `nonce`（由 PKCE 取代，RFC 9700 第 2.1.1 節）、動態 client 註冊，以及 implicit 與 hybrid flow。
 - 把 Auth0 與 Okta 改用通用的 provider。它們的 options 保留 `Domain` 與 `AuthorizationServerId` 的便利性。
 
 ## 影響
