@@ -67,4 +67,115 @@ public class AuthController(OAuth2Manager oauth2Manager) : ControllerBase
   [Web applications: how a sign-in is kept](web-sign-in-state.md). A .NET MAUI application can sign in through this back end;
   see [.NET MAUI applications](maui.md#signing-in-through-the-back-end).
 
-The [OAuthAspNetCore](../../../samples/OAuthAspNetCore) sample is a complete application.
+## Sign the user in to your application
+
+The callback returns who the user is. To keep that user signed in to your application, turn the result into a cookie with ASP.NET Core's
+own cookie authentication. Your application needs no other package.
+
+Add these lines to the ones above that register the client. `UseAuthentication` comes before `UseAuthorization`:
+
+```csharp
+using Microsoft.AspNetCore.Authentication.Cookies;
+
+// AddControllersWithViews instead of AddControllers, because signing out uses an antiforgery token.
+builder.Services.AddControllersWithViews();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/auth/login";
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    });
+
+var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+```
+
+Create the cookie in the callback:
+
+```csharp
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc;
+using Polhem.OAuth2.AspNetCore;
+
+public class AuthController(OAuth2Manager oauth2Manager, ILogger<AuthController> logger) : Controller
+{
+    [HttpGet("/auth/login")]
+    public IActionResult Login()
+    {
+        return Redirect(oauth2Manager.CreateAuthorizationUrl(HttpContext, "Google"));
+    }
+
+    [HttpGet("/auth/callback")]
+    public async Task<IActionResult> Callback()
+    {
+        var result = await oauth2Manager.CompleteAuthorizationAsync(HttpContext, HttpContext.RequestAborted);
+        if (!result.IsSuccess || string.IsNullOrEmpty(result.UserInfo.UserId))
+        {
+            logger.LogWarning(result.Exception, "The sign-in failed or returned no user ID.");
+            return Redirect("/");
+        }
+
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, $"{result.ProviderName}:{result.UserInfo.UserId}"),
+            new(ClaimTypes.Name, result.UserInfo.UserName ?? "")
+        };
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
+        return Redirect("/profile");
+    }
+
+    [HttpPost("/auth/logout")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Logout()
+    {
+        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        return Redirect("/");
+    }
+}
+```
+
+`[Authorize]` then protects a page. A user without the cookie is sent to `LoginPath`:
+
+```csharp
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+public class ProfileController : Controller
+{
+    [Authorize]
+    [HttpGet("/profile")]
+    public IActionResult Index()
+    {
+        return Content($"Signed in as {User.Identity?.Name}");
+    }
+}
+```
+
+The form that signs the user out is in a view, where the tag helpers of ASP.NET Core MVC add the antiforgery token:
+
+```cshtml
+<form method="post" asp-controller="Auth" asp-action="Logout">
+    <button type="submit">Sign out</button>
+</form>
+```
+
+- **The identifier holds the provider and the user ID**, because two providers can give the same ID to different people. An
+  application with accounts of its own finds or creates the account for these two values in the callback, and puts the ID of that account in
+  `NameIdentifier` instead. Do not look an account up by the email address: see [Identifying users](identifying-users.md).
+- **Refuse a user without an ID.** `UserId` is null when the provider's response has none.
+- Keep the tokens and `RawJson` out of the cookie, which travels with every request. An application that calls the provider's API
+  later stores the tokens on the server, for each user.
+- Do not show `Exception.Message` to the user, because it can hold text from the provider. Write it to the log.
+- The example always goes to the same page after a sign-in. ASP.NET Core adds a `ReturnUrl` query parameter to `LoginPath`; an application that
+  wants to return there keeps the value itself, and redirects only when `Url.IsLocalUrl` accepts it. Otherwise a link to your site could send
+  the user to any other one.
+- Signing out removes the cookie of your application. The user stays signed in to the provider, so the next sign-in may need no password.
+- An application that also signs in [mobile or desktop applications](maui.md#signing-in-through-the-back-end) calls
+  `RedirectToAppAsync` before it creates the cookie, so that their sign-in does not sign the browser in.
+
+The [OAuthAspNetCore](../../../samples/OAuthAspNetCore) sample is a complete application with these pages.

@@ -41,6 +41,23 @@ with a back end always does: see
 [Applications with a back end](https://github.com/polhem-dev/polhem-oauth2/blob/main/docs/en/guides/separate-back-end.md). Each account's
 document says what to register with the provider and what it was tested with.
 
+## When to use this library
+
+It fits when:
+
+- the same sign-in has to work in several kinds of application, such as a website, a desktop application and a mobile application;
+- users sign in with providers that differ, such as LINE or GitHub next to any OpenID Connect provider;
+- mobile and desktop applications sign in through your own back end.
+
+Look at another library first in these cases:
+
+| Your situation | Look at |
+|----------------|---------|
+| Only an ASP.NET Core website, with sign-in that is part of its authentication and authorization | ASP.NET Core itself: [OpenID Connect](https://learn.microsoft.com/aspnet/core/security/authentication/configure-oidc-web-authentication) and [external providers](https://learn.microsoft.com/aspnet/core/security/authentication/social/social-without-identity) |
+| Only Microsoft Entra ID, with a broker such as Windows Web Account Manager, or with claims challenges | [MSAL.NET](https://learn.microsoft.com/entra/msal/dotnet/) |
+| A native application that signs in only with OpenID Connect providers, or that needs DPoP | [Duende.IdentityModel.OidcClient](https://docs.duendesoftware.com/identitymodel-oidcclient/) |
+| An authorization server of your own, or an API that validates the tokens it receives | [OpenIddict](https://documentation.openiddict.com/) |
+
 ## Packages
 
 | Package | Target frameworks | Use it for |

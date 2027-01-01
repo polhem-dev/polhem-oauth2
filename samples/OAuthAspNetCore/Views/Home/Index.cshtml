@@ -1,8 +1,37 @@
+@model HomeViewModel
 @{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <h1 class="h3">Signed in</h1>
+    <p>Open your <a asp-controller="Home" asp-action="Profile">profile</a>.</p>
+}
+else
+{
+    @if (Model.HasSignInFailed)
+    {
+        <div class="alert alert-danger" role="alert">The sign-in failed. Try again.</div>
+    }
+    else if (Model.IsSignInRequired)
+    {
+        <output class="alert alert-info d-block">Sign in to open that page.</output>
+    }
+
+    <h1 class="h3">Sign in</h1>
+    @if (Model.Providers.Count == 0)
+    {
+        <p class="text-muted">No provider is configured. Fill in a <code>Web</code> section of <code>OAuthConfig.json</code>.</p>
+    }
+    else
+    {
+        <p class="text-muted">Choose one of the configured providers.</p>
+        <div class="d-grid gap-2 providers">
+            @foreach (string provider in Model.Providers)
+            {
+                <a class="btn btn-outline-secondary text-start" asp-controller="Auth" asp-action="Login" asp-route-clientName="@provider">Sign in with @provider</a>
+            }
+        </div>
+    }
+}

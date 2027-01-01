@@ -18,6 +18,7 @@ Details and migration steps: [docs/en/changelogs/1.10.0.md](docs/en/changelogs/1
 
 - The clients of `OidcOAuth2Options` and `OAuth2Options` compare the `iss` parameter of the redirect (RFC 9207) with `Issuer`, so a malicious provider cannot obtain the code of another one (ADR-017).
 - `OAuth2Options.Issuer` is new, and `RequireCallbackIssuer` on both types also refuses a redirect without `iss`.
+- The ASP.NET Core guide and sample show how to keep the user signed in with a cookie, protect a page and sign out, and the README says when to use this library.
 - **Breaking:** A sign-in with `OidcOAuth2Options` fails when `Issuer` is not exactly what the provider sends, or when the discovery document announces `iss` and the redirect has none.
 - **Breaking:** An application that creates `AuthorizationCallback` itself must pass `iss` when its provider announces it.
 

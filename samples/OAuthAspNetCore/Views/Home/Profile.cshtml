@@ -1,0 +1,27 @@
+@using System.Security.Claims
+@{
+    ViewData["Title"] = "Profile";
+}
+
+<h1 class="h3">Profile</h1>
+<p class="text-muted">Only a signed-in user can open this page.</p>
+<table class="table">
+    <tbody>
+        <tr>
+            <th scope="row">Provider</th>
+            <td>@User.FindFirstValue(SignInClaims.Provider)</td>
+        </tr>
+        <tr>
+            <th scope="row">User ID at the provider</th>
+            <td>@User.FindFirstValue(SignInClaims.ProviderUserId)</td>
+        </tr>
+        <tr>
+            <th scope="row">Name</th>
+            <td>@(User.Identity?.Name ?? "Not provided")</td>
+        </tr>
+        <tr>
+            <th scope="row">Email</th>
+            <td>@(User.FindFirstValue(ClaimTypes.Email) ?? "Not provided")</td>
+        </tr>
+    </tbody>
+</table>

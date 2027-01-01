@@ -39,6 +39,23 @@
 「經由後端中轉」是指應用程式經由自己的 ASP.NET Core 後端登入；有後端的應用程式一律這樣登入，見[有後端的應用程式](docs/zh-TW/guides/separate-back-end.md)。
 每個帳號的文件說明要在 provider 後台登記什麼，以及實測過的結果。
 
+## 什麼時候適合用這個套件
+
+適合的情況：
+
+- 同一套登入要用在多種應用程式，例如網站、桌面與行動應用程式；
+- 使用者會用性質不同的 provider 登入，例如 LINE 或 GitHub，再加上任何 OpenID Connect provider；
+- 行動與桌面應用程式要經由你自己的後端登入。
+
+下列情況請先看其他套件：
+
+| 你的情況 | 建議先看 |
+|----------|----------|
+| 只有 ASP.NET Core 網站，且登入要直接整合它的驗證與授權 | ASP.NET Core 內建功能：[OpenID Connect](https://learn.microsoft.com/aspnet/core/security/authentication/configure-oidc-web-authentication) 與[外部 provider](https://learn.microsoft.com/aspnet/core/security/authentication/social/social-without-identity) |
+| 只用 Microsoft Entra ID，且需要 Windows Web Account Manager 這類 broker，或需要處理 claims challenge | [MSAL.NET](https://learn.microsoft.com/entra/msal/dotnet/) |
+| 只以 OpenID Connect provider 登入的原生應用程式，或需要 DPoP | [Duende.IdentityModel.OidcClient](https://docs.duendesoftware.com/identitymodel-oidcclient/) |
+| 要自建授權伺服器，或 API 要驗證收到的 token | [OpenIddict](https://documentation.openiddict.com/) |
+
 ## 套件
 
 | 套件 | 目標框架 | 用途 |

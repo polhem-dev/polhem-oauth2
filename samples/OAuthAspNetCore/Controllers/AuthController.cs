@@ -1,4 +1,7 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using OAuthAspNetCore.Models;
 using Polhem.OAuth2.AspNetCore;
 
 namespace OAuthAspNetCore.Controllers
@@ -6,11 +9,16 @@ namespace OAuthAspNetCore.Controllers
     [Route("auth")]
     public class AuthController : Controller
     {
-        private readonly OAuth2Manager _oauth2Manager;
+        /// <summary>The key under which a failed sign-in tells the home page to show a message.</summary>
+        public const string SignInFailedKey = "SignInFailed";
 
-        public AuthController(OAuth2Manager oauth2Manager)
+        private readonly OAuth2Manager _oauth2Manager;
+        private readonly ILogger<AuthController> _logger;
+
+        public AuthController(OAuth2Manager oauth2Manager, ILogger<AuthController> logger)
         {
             _oauth2Manager = oauth2Manager;
+            _logger = logger;
         }
 
         [HttpGet("login/{clientName=Google}")]
@@ -39,20 +47,32 @@ namespace OAuthAspNetCore.Controllers
         {
             var result = await _oauth2Manager.CompleteAuthorizationAsync(HttpContext, HttpContext.RequestAborted);
 
-            // A sign-in started by the OAuthMaui sample goes back to the application with a single-use code.
+            // A sign-in started by the OAuthMaui sample goes back to the application with a single-use code. This comes before the
+            // cookie, so that it does not sign the browser in to this application.
             if (await _oauth2Manager.RedirectToAppAsync(HttpContext, result, HttpContext.RequestAborted))
                 return new EmptyResult();
 
-            if (result.IsSuccess)
+            // Without an ID there is nothing to recognize the user by, so a response that has none does not sign anyone in.
+            if (!result.IsSuccess || string.IsNullOrEmpty(result.UserInfo.UserId))
             {
-                return Content($"ProviderName: {result.ProviderName}\n" +
-                               $"UserID: {result.UserInfo.UserId}\n" +
-                               $"UserName: {result.UserInfo.UserName}\n" +
-                               $"Email: {result.UserInfo.Email}\n" +
-                               $"RawJson: {result.UserInfo.RawJson}");
+                // The page does not show the message, which can hold text that the provider or a forged callback chose.
+                _logger.LogWarning(result.Exception, "The sign-in failed or returned no user ID.");
+                TempData[SignInFailedKey] = true;
+                return RedirectToAction(nameof(HomeController.Index), "Home");
             }
 
-            return Content($"Error: {result.Exception.Message}");
+            var principal = SignInClaims.CreatePrincipal(result.ProviderName, result.UserInfo.UserId, result.UserInfo, CookieAuthenticationDefaults.AuthenticationScheme);
+            await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
+            return RedirectToAction(nameof(HomeController.Profile), "Home");
+        }
+
+        // Signs the user out of this application only; the user stays signed in to the provider.
+        [HttpPost("logout")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Logout()
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return RedirectToAction(nameof(HomeController.Index), "Home");
         }
 
         // The OAuthMaui sample posts the code it received and its code verifier here. A real back end would issue its own
