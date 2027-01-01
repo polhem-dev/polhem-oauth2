@@ -87,14 +87,7 @@ namespace Polhem.OAuth2.AspNetCore
         public virtual string CreateAppAuthorizationUrl(HttpContext context, string clientName, string appRedirectUri, string codeChallenge)
         {
             ArgumentNullException.ThrowIfNull(context);
-            ArgumentNullException.ThrowIfNull(appRedirectUri);
-            ArgumentNullException.ThrowIfNull(codeChallenge);
-
-            var relay = RequireRelay();
-            if (!relay.IsRegistered(appRedirectUri))
-                throw new ArgumentException("The application redirect URI is not registered with the relay.", nameof(appRedirectUri));
-            if (!IsCodeChallenge(codeChallenge))
-                throw new ArgumentException($"The code challenge must be {CodeChallengeLength} base64url characters.", nameof(codeChallenge));
+            CheckAppSignIn(appRedirectUri, codeChallenge);
 
             return StartSignIn(context, clientName, appRedirectUri, codeChallenge);
         }
@@ -158,6 +151,121 @@ namespace Polhem.OAuth2.AspNetCore
             }
 
             url = StartSignIn(context, clientName, appRedirectUri, codeChallenge);
+            return true;
+        }
+
+        /// <summary>
+        /// Starts a relayed sign-in as <see cref="CreateAppAuthorizationUrl"/> does, also with a client of the
+        /// <see cref="IOAuth2ClientSource"/>, and returns the authorization URL.
+        /// </summary>
+        /// <param name="context">The HTTP context of the request from the application.</param>
+        /// <param name="clientName">The name of the client.</param>
+        /// <param name="appRedirectUri">The application redirect URI, which must be registered with the relay.</param>
+        /// <param name="codeChallenge">The S256 code challenge of the application.</param>
+        /// <param name="cancellationToken">Cancels the lookup of the client, which is also canceled when the request is aborted.</param>
+        /// <returns>The URL to redirect the user to.</returns>
+        /// <exception cref="ArgumentNullException">A parameter is null.</exception>
+        /// <exception cref="ArgumentException"><paramref name="appRedirectUri"/> is not registered, or <paramref name="codeChallenge"/> is not valid.</exception>
+        /// <exception cref="InvalidOperationException">
+        /// The relay is not registered, there is no client under <paramref name="clientName"/>, or the source returned options for
+        /// it that cannot be used, as <see cref="GetClientAsync"/> describes.
+        /// </exception>
+        /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled, or the request was aborted.</exception>
+        public virtual async Task<string> CreateAppAuthorizationUrlAsync(
+            HttpContext context, string clientName, string appRedirectUri, string codeChallenge, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(context);
+            CheckAppSignIn(appRedirectUri, codeChallenge);
+
+            return await StartSignInAsync(context, clientName, appRedirectUri, codeChallenge, cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Starts a relayed sign-in as <see cref="CreateAppAuthorizationUrlAsync"/> does, and redirects the response to the
+        /// authorization URL.
+        /// </summary>
+        /// <param name="context">The HTTP context of the request from the application.</param>
+        /// <param name="clientName">The name of the client.</param>
+        /// <param name="appRedirectUri">The application redirect URI, which must be registered with the relay.</param>
+        /// <param name="codeChallenge">The S256 code challenge of the application.</param>
+        /// <param name="cancellationToken">Cancels the lookup of the client, which is also canceled when the request is aborted.</param>
+        /// <returns>A task that completes when the response is set.</returns>
+        /// <exception cref="ArgumentNullException">A parameter is null.</exception>
+        /// <exception cref="ArgumentException"><paramref name="appRedirectUri"/> is not registered, or <paramref name="codeChallenge"/> is not valid.</exception>
+        /// <exception cref="InvalidOperationException">
+        /// The relay is not registered, there is no client under <paramref name="clientName"/>, or the source returned options for
+        /// it that cannot be used, as <see cref="GetClientAsync"/> describes.
+        /// </exception>
+        /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled, or the request was aborted.</exception>
+        public virtual async Task RedirectToAppAuthorizationAsync(
+            HttpContext context, string clientName, string appRedirectUri, string codeChallenge, CancellationToken cancellationToken = default)
+        {
+            string url = await CreateAppAuthorizationUrlAsync(context, clientName, appRedirectUri, codeChallenge, cancellationToken).ConfigureAwait(false);
+            context.Response.Redirect(url);
+        }
+
+        /// <summary>
+        /// Starts a relayed sign-in as <see cref="CreateAppAuthorizationUrlAsync"/> does, when the values of the request are valid.
+        /// </summary>
+        /// <param name="context">The HTTP context of the request from the application.</param>
+        /// <param name="clientName">The name of the client, or null when the request has none.</param>
+        /// <param name="appRedirectUri">The application redirect URI, or null when the request has none.</param>
+        /// <param name="codeChallenge">The S256 code challenge of the application, or null when the request has none.</param>
+        /// <param name="cancellationToken">Cancels the lookup of the client, which is also canceled when the request is aborted.</param>
+        /// <returns>
+        /// The URL to redirect the user to, or null, with the response unchanged, when a value is missing or not valid, or there
+        /// is no such client. The source is asked only when the other values are valid.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="context"/> is null.</exception>
+        /// <exception cref="InvalidOperationException">
+        /// The relay is not registered, or the source returned options that cannot be used, as <see cref="GetClientAsync"/> describes.
+        /// </exception>
+        /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled, or the request was aborted.</exception>
+        public virtual async Task<string?> TryCreateAppAuthorizationUrlAsync(
+            HttpContext context, string? clientName, string? appRedirectUri, string? codeChallenge, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(context);
+
+            var relay = RequireRelay();
+            if (clientName is null || appRedirectUri is null || codeChallenge is null
+                || !relay.IsRegistered(appRedirectUri) || !IsCodeChallenge(codeChallenge))
+            {
+                return null;
+            }
+
+            using (var requestCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, context.RequestAborted))
+            {
+                var client = await ResolveClientAsync(clientName, requestCancellation.Token).ConfigureAwait(false);
+                return client is null ? null : StartSignIn(context, clientName, client, appRedirectUri, codeChallenge);
+            }
+        }
+
+        /// <summary>
+        /// Starts a relayed sign-in as <see cref="TryCreateAppAuthorizationUrlAsync"/> does, and redirects the response to the
+        /// authorization URL.
+        /// </summary>
+        /// <param name="context">The HTTP context of the request from the application.</param>
+        /// <param name="clientName">The name of the client, or null when the request has none.</param>
+        /// <param name="appRedirectUri">The application redirect URI, or null when the request has none.</param>
+        /// <param name="codeChallenge">The S256 code challenge of the application, or null when the request has none.</param>
+        /// <param name="cancellationToken">Cancels the lookup of the client, which is also canceled when the request is aborted.</param>
+        /// <returns>
+        /// True when the response redirects to the provider. False, with the response unchanged, when a value is missing or not
+        /// valid, or there is no such client.
+        /// </returns>
+        /// <exception cref="ArgumentNullException"><paramref name="context"/> is null.</exception>
+        /// <exception cref="InvalidOperationException">
+        /// The relay is not registered, or the source returned options that cannot be used, as <see cref="GetClientAsync"/> describes.
+        /// </exception>
+        /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled, or the request was aborted.</exception>
+        public virtual async Task<bool> TryRedirectToAppAuthorizationAsync(
+            HttpContext context, string? clientName, string? appRedirectUri, string? codeChallenge, CancellationToken cancellationToken = default)
+        {
+            string? url = await TryCreateAppAuthorizationUrlAsync(context, clientName, appRedirectUri, codeChallenge, cancellationToken).ConfigureAwait(false);
+            if (url is null)
+                return false;
+
+            context.Response.Redirect(url);
             return true;
         }
 
@@ -310,6 +418,17 @@ namespace Polhem.OAuth2.AspNetCore
             }
         }
 
+        private void CheckAppSignIn(string appRedirectUri, string codeChallenge)
+        {
+            ArgumentNullException.ThrowIfNull(appRedirectUri);
+            ArgumentNullException.ThrowIfNull(codeChallenge);
+
+            if (!RequireRelay().IsRegistered(appRedirectUri))
+                throw new ArgumentException("The application redirect URI is not registered with the relay.", nameof(appRedirectUri));
+            if (!IsCodeChallenge(codeChallenge))
+                throw new ArgumentException($"The code challenge must be {CodeChallengeLength} base64url characters.", nameof(codeChallenge));
+        }
+
         private AppRelaySettings RequireRelay()
         {
             return _relay is not null && _relayCache is not null
@@ -338,6 +457,11 @@ namespace Polhem.OAuth2.AspNetCore
                     writer.WriteString("userName", user.UserName);
                     writer.WriteString("email", user.Email);
                     writer.WriteString("raw", user.RawJson);
+                    // Optional, so that an entry of one version is still read by the other during an upgrade.
+                    if (user.Issuer is not null)
+                        writer.WriteString("issuer", user.Issuer);
+                    if (user.IdTokenClaimsJson is not null)
+                        writer.WriteString("idTokenClaims", user.IdTokenClaimsJson);
                     writer.WriteEndObject();
                 }
                 return stream.ToArray();
@@ -361,7 +485,8 @@ namespace Polhem.OAuth2.AspNetCore
                     {
                         return null;
                     }
-                    return new UserInfo(root.GetStringProperty("userId"), root.GetStringProperty("userName"), root.GetStringProperty("email"), raw);
+                    return new UserInfo(root.GetStringProperty("userId"), root.GetStringProperty("userName"), root.GetStringProperty("email"), raw,
+                        root.GetStringProperty("issuer"), root.GetStringProperty("idTokenClaims"));
                 }
             }
             catch (JsonException)

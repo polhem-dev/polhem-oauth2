@@ -34,6 +34,12 @@ namespace Polhem.OAuth2
         protected override IReadOnlyCollection<string> IdTokenIssuers => s_issuers;
 
         /// <inheritdoc/>
+        protected override string GetCanonicalIssuer(string issuer)
+        {
+            return s_issuers[0];
+        }
+
+        /// <inheritdoc/>
         protected override string? GetFallbackUserName(JsonElement user)
         {
             return null;

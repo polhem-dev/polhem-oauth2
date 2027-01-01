@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Configuration;
@@ -25,7 +26,7 @@ namespace Microsoft.Extensions.DependencyInjection
         /// <returns>The service collection.</returns>
         /// <remarks>
         /// The client is created by this call, so invalid options are reported when the application starts. Clients cannot
-        /// be added once the service provider has been built.
+        /// be added once the service provider has been built; <see cref="AddOAuth2ClientSource{TSource}"/> supplies those that change later.
         /// </remarks>
         /// <exception cref="ArgumentNullException"><paramref name="services"/> or <paramref name="options"/> is null.</exception>
         /// <exception cref="ArgumentException">
@@ -63,7 +64,7 @@ namespace Microsoft.Extensions.DependencyInjection
         /// <returns>The service collection.</returns>
         /// <remarks>
         /// The client is created by this call, so invalid options are reported when the application starts. Clients cannot
-        /// be added once the service provider has been built.
+        /// be added once the service provider has been built; <see cref="AddOAuth2ClientSource{TSource}"/> supplies those that change later.
         /// </remarks>
         /// <exception cref="ArgumentNullException"><paramref name="services"/>, <paramref name="options"/> or <paramref name="httpClientFactory"/> is null.</exception>
         /// <exception cref="ArgumentException">
@@ -98,13 +99,58 @@ namespace Microsoft.Extensions.DependencyInjection
                 }
             }
             services.AddSingleton(registration);
+            return AddManager(services);
+        }
+
+        /// <summary>
+        /// Registers the source of the clients that are known only while the application runs, such as providers that an
+        /// administrator sets up in a database, together with <see cref="OAuth2Manager"/> and ASP.NET Core data protection.
+        /// </summary>
+        /// <typeparam name="TSource">
+        /// The source, which is created once. A source that needs a scoped service, such as a database context, creates a scope
+        /// with <see cref="IServiceScopeFactory"/> in each call.
+        /// </typeparam>
+        /// <param name="services">The service collection.</param>
+        /// <param name="httpClientFactory">
+        /// Returns the HTTP client for a request to the provider, from the service provider, or null to use a shared instance. It is
+        /// called for each request, so a factory that rotates its handlers is honored; the client is not disposed.
+        /// </param>
+        /// <returns>The service collection.</returns>
+        /// <remarks>
+        /// The clients of the source sign in with the members of <see cref="OAuth2Manager"/> whose names end in <c>Async</c>. Clients
+        /// that <see cref="AddOAuth2Client"/> registers work beside them, and take precedence under the same name. Unlike the
+        /// options of a registered client, those of the source are checked when a sign-in uses them, and two clients of the source
+        /// with one provider name are not noticed, so identify their users by <see cref="UserInfo.Issuer"/> or give each provider
+        /// a name of its own.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="services"/> is null.</exception>
+        /// <exception cref="InvalidOperationException">A client source is already registered.</exception>
+        public static IServiceCollection AddOAuth2ClientSource<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TSource>(
+            this IServiceCollection services, Func<IServiceProvider, HttpClient>? httpClientFactory = null)
+            where TSource : class, IOAuth2ClientSource
+        {
+            ArgumentNullException.ThrowIfNull(services);
+            if (services.Any(descriptor => descriptor.ServiceType == typeof(IOAuth2ClientSource)))
+                throw new InvalidOperationException("An OAuth2 client source is already registered.");
+
+            services.AddSingleton<IOAuth2ClientSource, TSource>();
+            services.AddSingleton(provider => new OAuth2ClientSourceResolver(
+                provider.GetRequiredService<IOAuth2ClientSource>(),
+                httpClientFactory is null ? null : () => httpClientFactory(provider),
+                provider.GetServices<OAuth2ClientRegistration>()));
+            return AddManager(services);
+        }
+
+        private static IServiceCollection AddManager(IServiceCollection services)
+        {
             services.AddDataProtection();
             services.TryAddSingleton(provider => new OAuth2Manager(
                 Attach(provider, provider.GetServices<OAuth2ClientRegistration>()),
                 provider.GetRequiredService<IDataProtectionProvider>(),
                 provider.GetService<AppRelaySettings>(),
                 provider.GetService<IDistributedCache>(),
-                provider.GetService<TimeProvider>()));
+                provider.GetService<TimeProvider>(),
+                provider.GetService<OAuth2ClientSourceResolver>()));
             return services;
         }
 

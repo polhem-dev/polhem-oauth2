@@ -18,11 +18,28 @@ namespace Polhem.OAuth2
         /// <param name="rawJson">The raw JSON returned by the user information endpoint.</param>
         /// <exception cref="ArgumentNullException"><paramref name="rawJson"/> is null.</exception>
         public UserInfo(string? userId, string? userName, string? email, string rawJson)
+            : this(userId, userName, email, rawJson, issuer: null, idTokenClaimsJson: null)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="UserInfo"/> class with the values of a checked ID token.
+        /// </summary>
+        /// <param name="userId">The user identifier issued by the provider, or null if the response does not include one.</param>
+        /// <param name="userName">The user's display name, or null if the response does not include one.</param>
+        /// <param name="email">The user's email address, or null if the response does not include one.</param>
+        /// <param name="rawJson">The raw JSON returned by the user information endpoint.</param>
+        /// <param name="issuer">The issuer of the ID token, or null if it was not checked.</param>
+        /// <param name="idTokenClaimsJson">The payload of the ID token, or null if none was checked.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="rawJson"/> is null.</exception>
+        public UserInfo(string? userId, string? userName, string? email, string rawJson, string? issuer, string? idTokenClaimsJson)
         {
             UserId = userId;
             UserName = userName;
             Email = email;
             RawJson = rawJson ?? throw new ArgumentNullException(nameof(rawJson));
+            Issuer = issuer;
+            IdTokenClaimsJson = idTokenClaimsJson;
         }
 
         /// <summary>
@@ -59,5 +76,36 @@ namespace Polhem.OAuth2
         /// For GitHub it is the response of <c>/user</c>, which does not contain an address read from <c>/user/emails</c>.
         /// </remarks>
         public string RawJson { get; }
+
+        /// <summary>
+        /// Gets the issuer of the ID token of the sign-in, such as <c>https://idp.example.com/realms/demo</c>, or null when no
+        /// issuer was checked.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// The library sets it only when the ID token was issued to the client, its <c>iss</c> claim is the issuer that the
+        /// options expect, and its subject is <see cref="UserId"/>. The issuer together with <see cref="UserId"/> then
+        /// identifies the user, whatever name the client or the provider has in the application. An application that relies
+        /// on it refuses a user without one, and sets <see cref="OidcOAuth2Options.RequireIdToken"/>.
+        /// </para>
+        /// <para>
+        /// It is null without an ID token, for a provider that has none, and for <see cref="AzureOAuth2Options"/>,
+        /// <see cref="OktaOAuth2Options"/> and <see cref="OidcOAuth2Options"/> without an issuer, whose ID token is checked
+        /// without its issuer. Google writes its issuer in two ways, which are both returned as <c>https://accounts.google.com</c>.
+        /// With <see cref="OAuth2Options"/> it is what the mapping function of the application sets.
+        /// </para>
+        /// </remarks>
+        public string? Issuer { get; }
+
+        /// <summary>
+        /// Gets the payload of the ID token of the sign-in as JSON, or null when the library did not check an ID token for an
+        /// OpenID Connect provider.
+        /// </summary>
+        /// <remarks>
+        /// The ID token was issued to the client and names <see cref="UserId"/> as its subject. Its issuer was checked only
+        /// when <see cref="Issuer"/> is not null. The library has not checked the meaning of any other claim, such as
+        /// <c>tid</c> of Microsoft Entra ID or <c>email_verified</c>.
+        /// </remarks>
+        public string? IdTokenClaimsJson { get; }
     }
 }

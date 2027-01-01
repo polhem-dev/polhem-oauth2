@@ -11,11 +11,13 @@ namespace Polhem.OAuth2
         /// <param name="issuedAt">When the sign-in started.</param>
         /// <param name="appRedirectUri">The application redirect URI to return to.</param>
         /// <param name="appCodeChallenge">The S256 code challenge of the application.</param>
+        /// <param name="settingsFingerprint">Identifies the settings of the client, or null to leave them out.</param>
         /// <returns>The encoded bytes.</returns>
         public static byte[] SerializeRelayed(
-            string clientName, PendingAuthorization pending, DateTimeOffset issuedAt, string appRedirectUri, string appCodeChallenge)
+            string clientName, PendingAuthorization pending, DateTimeOffset issuedAt, string appRedirectUri, string appCodeChallenge,
+            string? settingsFingerprint = null)
         {
-            return Write(clientName, pending, issuedAt, appRedirectUri, appCodeChallenge);
+            return Write(clientName, pending, issuedAt, appRedirectUri, appCodeChallenge, settingsFingerprint);
         }
     }
 }

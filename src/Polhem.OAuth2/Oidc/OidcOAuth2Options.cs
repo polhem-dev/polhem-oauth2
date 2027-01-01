@@ -66,6 +66,18 @@ namespace Polhem.OAuth2
         /// </remarks>
         public bool RequireCallbackIssuer { get; set; }
 
+        /// <summary>
+        /// Gets or sets a value indicating whether a sign-in that reads the user fails when the token response has no ID token.
+        /// The default is <see langword="false"/>. It needs <see cref="Issuer"/> and the <c>openid</c> scope.
+        /// </summary>
+        /// <remarks>
+        /// Without it, a provider with a user information endpoint may leave the ID token out, and <see cref="UserInfo.Issuer"/>
+        /// is then null. With it, a user that the sign-in returns always has the issuer, which an application needs when it
+        /// identifies users by issuer and subject. <see cref="FromDiscoveryAsync"/> does not set it. A provider without a user
+        /// information endpoint always needs the ID token.
+        /// </remarks>
+        public bool RequireIdToken { get; set; }
+
         /// <inheritdoc/>
         internal override bool RequiresUserInfoEndpoint => false;
 
@@ -146,13 +158,15 @@ namespace Polhem.OAuth2
         {
             if (GetIssuerError(Issuer, RequireCallbackIssuer) is { } error)
                 return error;
-            if (string.IsNullOrEmpty(UserInfoEndpoint))
-            {
-                if (string.IsNullOrEmpty(Issuer))
-                    return $"{nameof(Issuer)} is required when {nameof(UserInfoEndpoint)} is empty, because the user is read from the ID token.";
-                if (Scopes is null || !Scopes.Any(scope => scope is not null && scope.Split(' ').Contains(OpenIdScope, StringComparer.Ordinal)))
-                    return $"{nameof(Scopes)} must contain '{OpenIdScope}' when {nameof(UserInfoEndpoint)} is empty, because the user is read from the ID token.";
-            }
+            string? reason = string.IsNullOrEmpty(UserInfoEndpoint)
+                ? $"when {nameof(UserInfoEndpoint)} is empty, because the user is read from the ID token."
+                : RequireIdToken ? $"when {nameof(RequireIdToken)} is set." : null;
+            if (reason is null)
+                return null;
+            if (string.IsNullOrEmpty(Issuer))
+                return $"{nameof(Issuer)} is required {reason}";
+            if (Scopes is null || !Scopes.Any(scope => scope is not null && scope.Split(' ').Contains(OpenIdScope, StringComparer.Ordinal)))
+                return $"{nameof(Scopes)} must contain '{OpenIdScope}' {reason}";
             return null;
         }
     }

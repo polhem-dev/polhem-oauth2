@@ -18,6 +18,7 @@ namespace Polhem.OAuth2.AspNetCore
             Name = name;
             Client = client;
             Provider = ProviderIdentity.From(name, options);
+            SettingsFingerprint = ClientSettingsFingerprint.Compute(options);
         }
 
         /// <summary>
@@ -33,6 +34,7 @@ namespace Polhem.OAuth2.AspNetCore
             Client = OAuth2Client.Create(options, () => httpClientFactory(
                 _services ?? throw new InvalidOperationException("The OAuth2 client was used before the service provider was built.")));
             Provider = ProviderIdentity.From(name, options);
+            SettingsFingerprint = ClientSettingsFingerprint.Compute(options);
         }
 
         /// <summary>
@@ -49,6 +51,11 @@ namespace Polhem.OAuth2.AspNetCore
         /// Gets the provider of a client of <see cref="OidcOAuth2Options"/> or <see cref="OAuth2Options"/>, or null for any other client.
         /// </summary>
         public ProviderIdentity? Provider { get; }
+
+        /// <summary>
+        /// Gets the <see cref="ClientSettingsFingerprint"/> of the options.
+        /// </summary>
+        public string SettingsFingerprint { get; }
 
         /// <summary>
         /// Gives the client the service provider that its HTTP clients come from. The first call wins.

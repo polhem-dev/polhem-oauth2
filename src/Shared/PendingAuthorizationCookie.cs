@@ -61,14 +61,17 @@ namespace Polhem.OAuth2
         /// <param name="clientName">The name the client is registered under.</param>
         /// <param name="pending">The values to keep until the callback.</param>
         /// <param name="issuedAt">When the sign-in started.</param>
+        /// <param name="settingsFingerprint">Identifies the settings of the client, or null to leave them out.</param>
         /// <returns>The encoded bytes.</returns>
-        public static byte[] Serialize(string clientName, PendingAuthorization pending, DateTimeOffset issuedAt)
+        public static byte[] Serialize(
+            string clientName, PendingAuthorization pending, DateTimeOffset issuedAt, string? settingsFingerprint = null)
         {
-            return Write(clientName, pending, issuedAt, appRedirectUri: null, appCodeChallenge: null);
+            return Write(clientName, pending, issuedAt, appRedirectUri: null, appCodeChallenge: null, settingsFingerprint);
         }
 
         private static byte[] Write(
-            string clientName, PendingAuthorization pending, DateTimeOffset issuedAt, string? appRedirectUri, string? appCodeChallenge)
+            string clientName, PendingAuthorization pending, DateTimeOffset issuedAt, string? appRedirectUri, string? appCodeChallenge,
+            string? settingsFingerprint)
         {
             using (var stream = new MemoryStream())
             {
@@ -81,6 +84,8 @@ namespace Polhem.OAuth2
                         writer.WriteString("verifier", codeVerifier);
                     writer.WriteString("redirectUri", pending.RedirectUri);
                     writer.WriteNumber("issuedAt", issuedAt.ToUnixTimeSeconds());
+                    if (settingsFingerprint is not null)
+                        writer.WriteString("settings", settingsFingerprint);
                     if (appRedirectUri is not null && appCodeChallenge is not null)
                     {
                         writer.WriteString("appRedirectUri", appRedirectUri);
@@ -109,6 +114,7 @@ namespace Polhem.OAuth2
             string? redirectUri;
             string? appRedirectUri;
             string? appCodeChallenge;
+            string? settingsFingerprint;
             long issuedAt;
             try
             {
@@ -128,6 +134,7 @@ namespace Polhem.OAuth2
                     redirectUri = root.GetStringProperty("redirectUri");
                     appRedirectUri = root.GetStringProperty("appRedirectUri");
                     appCodeChallenge = root.GetStringProperty("appChallenge");
+                    settingsFingerprint = root.GetStringProperty("settings");
                 }
             }
             catch (JsonException ex)
@@ -148,7 +155,7 @@ namespace Polhem.OAuth2
 
             return new PendingSignIn(
                 clientName, new PendingAuthorization(state, codeVerifier, redirectUri), appRedirectUri is { Length: > 0 } ? appRedirectUri : null,
-                appCodeChallenge is { Length: > 0 } ? appCodeChallenge : null);
+                appCodeChallenge is { Length: > 0 } ? appCodeChallenge : null, settingsFingerprint);
         }
     }
 }
