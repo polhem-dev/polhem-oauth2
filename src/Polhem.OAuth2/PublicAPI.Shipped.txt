@@ -147,6 +147,8 @@ Polhem.OAuth2.OidcOAuth2Options.ProviderName.get -> string!
 Polhem.OAuth2.OidcOAuth2Options.ProviderName.set -> void
 Polhem.OAuth2.OidcOAuth2Options.RequireCallbackIssuer.get -> bool
 Polhem.OAuth2.OidcOAuth2Options.RequireCallbackIssuer.set -> void
+Polhem.OAuth2.OidcOAuth2Options.RequireIdToken.get -> bool
+Polhem.OAuth2.OidcOAuth2Options.RequireIdToken.set -> void
 Polhem.OAuth2.OktaOAuth2Options
 Polhem.OAuth2.OktaOAuth2Options.AuthorizationServerId.get -> string!
 Polhem.OAuth2.OktaOAuth2Options.AuthorizationServerId.set -> void
@@ -210,9 +212,12 @@ Polhem.OAuth2.TokenSessionOptions.TimeProvider.set -> void
 Polhem.OAuth2.TokenSessionOptions.TokenSessionOptions() -> void
 Polhem.OAuth2.UserInfo
 Polhem.OAuth2.UserInfo.Email.get -> string?
+Polhem.OAuth2.UserInfo.IdTokenClaimsJson.get -> string?
+Polhem.OAuth2.UserInfo.Issuer.get -> string?
 Polhem.OAuth2.UserInfo.RawJson.get -> string!
 Polhem.OAuth2.UserInfo.UserId.get -> string?
 Polhem.OAuth2.UserInfo.UserInfo(string? userId, string? userName, string? email, string! rawJson) -> void
+Polhem.OAuth2.UserInfo.UserInfo(string? userId, string? userName, string? email, string! rawJson, string? issuer, string? idTokenClaimsJson) -> void
 Polhem.OAuth2.UserInfo.UserName.get -> string?
 static Polhem.OAuth2.AuthorizationResult.Failure(System.Exception! exception) -> Polhem.OAuth2.AuthorizationResult!
 static Polhem.OAuth2.AuthorizationResult.Success(string! providerName, Polhem.OAuth2.TokenResponse! token, Polhem.OAuth2.UserInfo! userInfo) -> Polhem.OAuth2.AuthorizationResult!
