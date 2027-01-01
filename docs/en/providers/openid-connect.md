@@ -29,6 +29,8 @@ builder.Services.AddOAuth2Client("GitLab", gitlab);
 - `Issuer` is compared with the ID token, and with the redirect: see [Several providers](#several-providers).
 - The endpoints and `Issuer` can also be set by hand. A provider without a user information endpoint leaves
   `UserInfoEndpoint` empty: the user then comes from the ID token of the sign-in, which needs `Issuer` and the `openid` scope.
+- `RequireIdToken` fails a sign-in without an ID token. Set it when the application uses `UserInfo.Issuer`, as in
+  [Issuer and subject](../guides/identifying-users.md#issuer-and-subject).
 - The default scopes are `openid profile email`, and the user name is the `name` claim, the given and family names, then
   `preferred_username` and then `nickname`.
 - The options shared by every provider are described in [Options](../guides/options.md).

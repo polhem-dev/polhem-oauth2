@@ -10,6 +10,15 @@ Polhem.OAuth2、Polhem.OAuth2.AspNet、Polhem.OAuth2.AspNetCore 與 Polhem.OAuth
 > 從 2.0.0 起，版號依循[語意化版本](https://semver.org/lang/zh-TW/)。參照這些套件時，請使用限制在一個 minor 版本內的範圍，
 > 例如 `[1.4,1.5)`，而不是 `1.*`。這項政策與它的理由見 [ADR-010](docs/adr/adr-010-breaking-changes-in-1-x-minors.zh-TW.md)。
 
+## [Unreleased]
+
+詳細內容：[docs/zh-TW/changelogs/1.11.0.md](docs/zh-TW/changelogs/1.11.0.md)
+
+- `IOAuth2ClientSource` 在 ASP.NET Core 應用程式執行期提供 client，例如來自資料庫，新增、修改或移除 provider 都不必重新啟動（ADR-018）。
+- 登入開始後，client 換了 client ID、端點或 issuer 時，登入會在送出授權碼之前失敗；`AddOAuth2Client` 的 client 也一樣。
+- `UserInfo.Issuer` 與 `UserInfo.IdTokenClaimsJson` 回傳檢查過的 issuer 與 ID token 的 claim，經由後端中轉也有。
+- `OidcOAuth2Options.RequireIdToken` 會讓沒有 ID token 的登入失敗。
+
 ## [1.10.0] - 2027-01-01
 
 詳細內容與遷移步驟：[docs/zh-TW/changelogs/1.10.0.md](docs/zh-TW/changelogs/1.10.0.md)

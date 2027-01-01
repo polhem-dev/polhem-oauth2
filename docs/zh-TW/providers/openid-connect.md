@@ -27,6 +27,8 @@ builder.Services.AddOAuth2Client("GitLab", gitlab);
 - 端點與 `Issuer` 也可以手動設定。沒有使用者資訊端點的 provider 讓 `UserInfoEndpoint` 保持空白：使用者改從登入取得的
   ID token 讀取，這需要設定 `Issuer` 與 `openid` scope。
 - 預設 scope 為 `openid profile email`，使用者名稱依序取 `name` claim、名與姓、`preferred_username`、`nickname`。
+- `RequireIdToken` 會讓沒有 ID token 的登入失敗。應用程式使用 `UserInfo.Issuer` 時請設定它，見
+  [Issuer 與 subject](../guides/identifying-users.md#issuer-與-subject)。
 - 所有 provider 共用的 options，見[所有 provider 共用的 Options](../guides/options.md)。
 
 ## 桌面與主控台應用程式

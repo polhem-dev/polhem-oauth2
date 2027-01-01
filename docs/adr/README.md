@@ -23,3 +23,4 @@ Each record explains a design decision in Polhem.OAuth2 and the reasons behind i
 | [ADR-015](adr-015-token-revocation.md) | Revoke a token only when the application asks, at a standard endpoint or that of LINE |
 | [ADR-016](adr-016-token-session.md) | Keep users signed in with a token session of its own, which leaves the storage to the application |
 | [ADR-017](adr-017-callback-issuer.md) | Check the issuer of the redirect only for providers that the application configures itself |
+| [ADR-018](adr-018-client-source.md) | Ask the application for the clients that change at run time, and end a sign-in whose provider changed |

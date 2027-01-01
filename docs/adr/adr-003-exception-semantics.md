@@ -28,6 +28,7 @@ looked the same as a routine sign-in failure, and problems that needed a fix wer
     failures of its token endpoint like that, and RFC 6749 gives a successful response no error field;
   - a state that is missing or does not match, and a missing authorization code or PKCE code verifier;
   - a redirect that names another issuer than the options of the application, or none although they require it (ADR-017);
+  - a web sign-in whose client changed its provider, or was removed from the client source, before the callback (ADR-018);
   - a token response without an access token, and an empty user information response;
   - an ID token of the sign-in that an OpenID Connect provider (Google, Auth0, Okta, Microsoft Entra ID, Sign in with Apple
     or `OidcOAuth2Options`) cannot read, that was issued to another client or by another issuer, or whose subject differs from

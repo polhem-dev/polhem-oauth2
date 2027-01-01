@@ -67,6 +67,67 @@ public class AuthController(OAuth2Manager oauth2Manager) : ControllerBase
   [Web applications: how a sign-in is kept](web-sign-in-state.md). A .NET MAUI application can sign in through this back end;
   see [.NET MAUI applications](maui.md#signing-in-through-the-back-end).
 
+## Providers that change while the application runs
+
+`AddOAuth2Client` registers clients that are known at startup. When an administrator sets up the providers, for example in a database, implement
+`IOAuth2ClientSource` instead. A provider can then be added, changed or turned off without a restart:
+
+```csharp
+using Polhem.OAuth2;
+using Polhem.OAuth2.AspNetCore;
+
+public class DatabaseClientSource(ProviderSettingsCache settings) : IOAuth2ClientSource
+{
+    public async Task<OAuth2OptionsBase?> GetOptionsAsync(string clientName, CancellationToken cancellationToken)
+    {
+        // ProviderSettingsCache is yours: the rows, and the endpoints of each discovery document.
+        var provider = await settings.FindAsync(clientName, cancellationToken);
+        if (provider is null || !provider.Enabled)
+            return null;
+
+        return new OidcOAuth2Options
+        {
+            ProviderName = provider.Name,
+            Issuer = provider.Issuer,
+            AuthorizationEndpoint = provider.AuthorizationEndpoint,
+            TokenEndpoint = provider.TokenEndpoint,
+            UserInfoEndpoint = provider.UserInfoEndpoint,
+            RequireCallbackIssuer = provider.RequireCallbackIssuer,
+            RequireIdToken = true,
+            ClientId = provider.ClientId,
+            ClientSecret = provider.ClientSecret,
+            RedirectUri = "https://app.example.com/auth/callback"
+        };
+    }
+}
+```
+
+```csharp
+builder.Services.AddOAuth2ClientSource<DatabaseClientSource>();
+```
+
+```csharp
+[HttpGet("/auth/login/{name}")]
+public async Task<IActionResult> Login(string name)
+{
+    if (await oauth2Manager.GetClientAsync(name, HttpContext.RequestAborted) is null)
+        return NotFound();
+    return Redirect(await oauth2Manager.CreateAuthorizationUrlAsync(HttpContext, name, HttpContext.RequestAborted));
+}
+```
+
+- **Use the methods whose names end in `Async`.** The others, such as `CreateAuthorizationUrl`, know only the clients of `AddOAuth2Client`. The callback
+  stays as it is, and so do `RedirectToAppAsync` and `RedeemAppCodeAsync` of the relay.
+- The source is asked when a sign-in starts and again in its callback, so cache what is slow to read. Do not call `FromDiscoveryAsync` in each
+  request: read the document when the administrator saves the provider, and let only an administrator choose the address.
+- Another client ID, endpoint or issuer ends the sign-ins in progress, and so does a provider that the source no longer returns. The result is a failed
+  one, before the code is sent, and the user starts again. A new client secret ends nothing.
+- The source is created once. To use a scoped service such as a database context, create a scope with `IServiceScopeFactory` in each call.
+- The name can come from the request, so treat it as input: pass it to the database as a parameter.
+- Identify the users by `UserInfo.Issuer` and `UserInfo.UserId`, because the name of a provider can change: see
+  [Identifying users](identifying-users.md#issuer-and-subject).
+- Keep the client secrets encrypted in the database, and out of the log.
+
 ## Sign the user in to your application
 
 The callback returns who the user is. To keep that user signed in to your application, turn the result into a cookie with ASP.NET Core's

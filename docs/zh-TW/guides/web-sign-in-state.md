@@ -16,3 +16,5 @@
   瀏覽器不會送出這個 cookie，登入會失敗。
 - 登入必須在 10 分鐘內完成。回呼時會先刪除 cookie，再用授權碼換 token。
 - 所有可能收到回呼的伺服器都必須能解開 cookie：ASP.NET Core 要共用 data protection 的金鑰環，System.Web 要使用相同的 machine key。
+- 在 ASP.NET Core，cookie 另外帶有 client ID、各端點與 issuer 的雜湊值。它們在回呼之前改變時，登入會失敗，使用者重新登入即可。見
+  [ADR-018](../../adr/adr-018-client-source.zh-TW.md)。

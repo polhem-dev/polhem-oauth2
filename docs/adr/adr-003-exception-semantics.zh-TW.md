@@ -21,6 +21,7 @@
     GitHub 的 token 端點就是這樣回報失敗，而 RFC 6749 的成功回應本來就沒有錯誤欄位；
   - state 不存在或不相符，以及缺少授權碼或 PKCE code verifier；
   - 導回的 issuer 與應用程式的 options 不同，或 options 要求必須有而導回沒有（ADR-017）；
+  - 網頁登入在回呼之前，client 換了 provider，或已從 client 來源移除（ADR-018）；
   - token 回應裡沒有 access token，以及使用者資訊回應為空；
   - OpenID Connect provider（Google、Auth0、Okta、Microsoft Entra ID、Sign in with Apple 或 `OidcOAuth2Options`）讀不了登入取得的
     ID token、ID token 發給其他 client 或由其他 issuer 簽發、其 subject 與使用者資訊不同，

@@ -48,6 +48,28 @@
 把回呼網址登記為 web 平台的 redirect URI，再依 [ASP.NET Core](../guides/aspnetcore.md) 或
 [ASP.NET（System.Web）](../guides/aspnet-system-web.md) 的說明設定。
 
+### 只以一個 tenant 登入，並檢查它
+
+`AzureOAuth2Options` 不檢查 issuer，所以 `UserInfo.Issuer` 是 null。只給一個組織使用的應用程式可以改用 `OidcOAuth2Options`，它會拒絕其他 tenant 的
+ID token：
+
+```csharp
+var contoso = await OidcOAuth2Options.FromDiscoveryAsync("https://login.microsoftonline.com/<tenant ID>/v2.0");
+contoso.ProviderName = "Contoso";
+contoso.ClientId = "your-client-id";
+contoso.ClientSecret = "your-client-secret";
+contoso.RedirectUri = "https://localhost:7032/auth/callback";
+contoso.RequireIdToken = true;
+builder.Services.AddOAuth2Client("Contoso", contoso);
+```
+
+1. 在 Microsoft Entra 系統管理中心註冊應用程式，帳戶類型選「僅此組織目錄中的帳戶」。
+2. 把回呼網址加為 web 平台的 redirect URI，並建立 client secret。它會到期，請及時更換。
+3. 使用目錄（tenant）ID，也就是一個 GUID。`common` 與 `organizations` 不能用，因為它們的 issuer 是樣板。也不要用網域名稱：discovery 文件的 issuer
+   寫的是 ID，`FromDiscoveryAsync` 會拒絕。
+
+這種做法尚未以真實的 tenant 實測登入（[ADR-018](../../adr/adr-018-client-source.zh-TW.md)）。
+
 ## Token 與使用者
 
 - `Scopes` 含 `offline_access` 時，Microsoft Entra ID 會發 refresh token。

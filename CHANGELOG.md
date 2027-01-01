@@ -12,6 +12,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 > from 2.0.0. Reference the packages with a range that stays within one minor version, for example `[1.4,1.5)`, rather
 > than `1.*`. The policy and its reasons are in [ADR-010](docs/adr/adr-010-breaking-changes-in-1-x-minors.md).
 
+## [Unreleased]
+
+Details: [docs/en/changelogs/1.11.0.md](docs/en/changelogs/1.11.0.md)
+
+- `IOAuth2ClientSource` supplies the clients of an ASP.NET Core application while it runs, for example from a database, so a provider can be added, changed or removed without a restart (ADR-018).
+- A sign-in whose client got another client ID, endpoint or issuer after it started fails before the code is sent, also for the clients of `AddOAuth2Client`.
+- `UserInfo.Issuer` and `UserInfo.IdTokenClaimsJson` return the checked issuer and the claims of the ID token, also through the back-end relay.
+- `OidcOAuth2Options.RequireIdToken` fails a sign-in without an ID token.
+
 ## [1.10.0] - 2027-01-01
 
 Details and migration steps: [docs/en/changelogs/1.10.0.md](docs/en/changelogs/1.10.0.md)
