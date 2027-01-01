@@ -49,6 +49,7 @@ namespace Polhem.OAuth2.FakeProvider
         private const string RefreshTokenField = "refresh_token";
         private const string BearerAccessToken = "Bearer " + AccessToken;
         private const string DeviceCodePath = "/device/code";
+        private const string AuthorizePath = "/authorize";
         private const string TokenPath = "/token";
 
         /// <summary>
@@ -89,7 +90,7 @@ namespace Polhem.OAuth2.FakeProvider
 
         public void Map(IEndpointRouteBuilder endpoints)
         {
-            endpoints.MapGet("/authorize", Authorize);
+            endpoints.MapGet(AuthorizePath, Authorize);
             endpoints.MapPost("/oauth/token", ExchangeAsync).RequireCors(BrowserCorsPolicy);
             endpoints.MapGet("/userinfo", GetUser).RequireCors(BrowserCorsPolicy);
 
@@ -113,10 +114,10 @@ namespace Polhem.OAuth2.FakeProvider
             endpoints.MapGet("/github/user/emails", GetGitHubEmails);
 
             endpoints.MapGet(FakeProviderValues.OidcPath + "/.well-known/openid-configuration", GetDiscoveryDocument);
-            endpoints.MapGet(FakeProviderValues.OidcPath + "/authorize", AuthorizeOidc);
+            endpoints.MapGet(FakeProviderValues.OidcPath + AuthorizePath, AuthorizeOidc);
             endpoints.MapPost(FakeProviderValues.OidcPath + TokenPath, ExchangeOidcAsync);
 
-            endpoints.MapGet(FakeProviderValues.OAuth2Path + "/authorize", AuthorizeOAuth2);
+            endpoints.MapGet(FakeProviderValues.OAuth2Path + AuthorizePath, AuthorizeOAuth2);
             endpoints.MapPost(FakeProviderValues.OAuth2Path + TokenPath, ExchangeAsync).RequireCors(BrowserCorsPolicy);
             endpoints.MapPost(FakeProviderValues.OAuth2Path + "/account", GetOAuth2Account).RequireCors(BrowserCorsPolicy);
 
@@ -178,7 +179,7 @@ namespace Polhem.OAuth2.FakeProvider
             return Results.Json(new Dictionary<string, object>
             {
                 ["issuer"] = OidcIssuer,
-                ["authorization_endpoint"] = OidcIssuer + "/authorize",
+                ["authorization_endpoint"] = OidcIssuer + AuthorizePath,
                 ["authorization_response_iss_parameter_supported"] = true,
                 ["token_endpoint"] = OidcIssuer + TokenPath,
                 ["device_authorization_endpoint"] = OidcIssuer + DeviceCodePath,
