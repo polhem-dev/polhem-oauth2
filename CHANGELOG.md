@@ -12,7 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 > from 2.0.0. Reference the packages with a range that stays within one minor version, for example `[1.4,1.5)`, rather
 > than `1.*`. The policy and its reasons are in [ADR-010](docs/adr/adr-010-breaking-changes-in-1-x-minors.md).
 
-## [Unreleased]
+## [1.10.0] - 2027-01-01
 
 Details and migration steps: [docs/en/changelogs/1.10.0.md](docs/en/changelogs/1.10.0.md)
 
@@ -21,6 +21,7 @@ Details and migration steps: [docs/en/changelogs/1.10.0.md](docs/en/changelogs/1
 - The ASP.NET Core guide and sample show how to keep the user signed in with a cookie, protect a page and sign out, and the README says when to use this library.
 - **Breaking:** A sign-in with `OidcOAuth2Options` fails when `Issuer` is not exactly what the provider sends, or when the discovery document announces `iss` and the redirect has none.
 - **Breaking:** An application that creates `AuthorizationCallback` itself must pass `iss` when its provider announces it.
+- **Breaking:** `FromDiscoveryAsync` refuses a discovery document whose `authorization_response_iss_parameter_supported` is not `true` or `false`.
 
 ## [1.9.0] - 2026-12-29
 
