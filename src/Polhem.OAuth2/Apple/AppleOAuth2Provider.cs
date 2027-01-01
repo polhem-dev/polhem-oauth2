@@ -74,11 +74,7 @@ namespace Polhem.OAuth2
                 return Task.FromException<UserInfo>(new OAuth2Exception("The token response of Apple has no ID token, from which the user is read."));
             try
             {
-                using (var claims = ReadIdTokenClaims(idToken))
-                {
-                    ReadSubject(claims.RootElement);
-                    return Task.FromResult(CreateUserInfo(claims.RootElement, claims.RootElement.GetRawText(), token));
-                }
+                return Task.FromResult(ReadIdTokenUser(idToken, token));
             }
             catch (OAuth2Exception ex)
             {
@@ -99,7 +95,7 @@ namespace Polhem.OAuth2
             ArgumentNullException.ThrowIfNull(callback);
 
             return user.UserName is null && ReadName(callback.UserJson) is { } name
-                ? new UserInfo(user.UserId, name, user.Email, user.RawJson)
+                ? new UserInfo(user.UserId, name, user.Email, user.RawJson, user.Issuer, user.IdTokenClaimsJson)
                 : user;
         }
 

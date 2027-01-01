@@ -50,6 +50,28 @@ Allow public client flows in the authentication settings of the application, and
 Register the callback URL as a redirect URI of the web platform, and follow the guide for
 [ASP.NET Core](../guides/aspnetcore.md) or [ASP.NET (System.Web)](../guides/aspnet-system-web.md).
 
+### Sign in with one tenant, and check it
+
+`AzureOAuth2Options` does not check the issuer, so `UserInfo.Issuer` is null. An application for the users of one organization can use
+`OidcOAuth2Options`, which refuses the ID token of any other tenant:
+
+```csharp
+var contoso = await OidcOAuth2Options.FromDiscoveryAsync("https://login.microsoftonline.com/<tenant ID>/v2.0");
+contoso.ProviderName = "Contoso";
+contoso.ClientId = "your-client-id";
+contoso.ClientSecret = "your-client-secret";
+contoso.RedirectUri = "https://localhost:7032/auth/callback";
+contoso.RequireIdToken = true;
+builder.Services.AddOAuth2Client("Contoso", contoso);
+```
+
+1. Register the application in the Microsoft Entra admin center for accounts in this organizational directory only.
+2. Add the callback URL as a redirect URI of the web platform, and create a client secret. It expires, so replace it in time.
+3. Use the directory (tenant) ID, a GUID. `common` and `organizations` do not work, because their issuer is a template. Do not use a domain name either: the
+   issuer in the discovery document has the ID, so `FromDiscoveryAsync` refuses it.
+
+A sign-in to a real tenant this way was not tested yet ([ADR-018](../../adr/adr-018-client-source.md)).
+
 ## Tokens and users
 
 - Microsoft Entra ID issues a refresh token when `Scopes` includes `offline_access`.

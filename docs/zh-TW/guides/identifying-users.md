@@ -22,3 +22,17 @@
   會檢查 issuer；Okta 與 Microsoft Entra ID 的 issuer 不由 options 固定，所以不檢查，LINE 也不檢查。簽章不檢查，
   因為經 TLS 直接從 token 端點取得的 token 不需要。各項檢查記錄在 [ADR-008](../../adr/adr-008-generic-openid-connect-provider.zh-TW.md)。
 - 除此之外，`Token.IdToken` 是 provider 原樣回傳的內容，要在其他地方（例如另一個後端）依賴其中的 claim 前，請先自行驗證。
+
+## Issuer 與 subject
+
+OpenID Connect provider 以 issuer 表明自己，以 subject（也就是 `UserId`）識別使用者。provider 名稱可能改變時，例如由管理者設定 provider
+（[執行期會變動的 provider](aspnetcore.md#執行期會變動的-provider)），改用 `UserInfo.Issuer` 加 `UserInfo.UserId`，不要用 provider 名稱。
+
+- 函式庫把 ID token 的 issuer 與 options 比對過，才會設定 `Issuer`：Google、Auth0、Sign in with Apple，以及設定了 `Issuer` 的
+  `OidcOAuth2Options`。要依賴它時，**請拒絕 `Issuer` 是 null 的使用者**。使用 `OAuth2Options` 時，它是 `MapUser` 設定的值。
+- `Issuer` 的可靠程度取決於 options：ID token 可信，是因為它來自 options 的 token 端點。issuer 與端點請從 discovery 文件取得，並且只讓可信任的
+  管理者變更。
+- 有使用者資訊端點的 provider 可能不給 ID token，這時 `Issuer` 是 null。`OidcOAuth2Options.RequireIdToken` 會讓這種登入失敗。
+- `IdTokenClaimsJson` 是 ID token 的內容，例如用來讀取 tenant。函式庫檢查 audience、subject，以及上述的 issuer，不檢查其他 claim。
+- 後端中轉的 `RedeemAppCodeAsync` 也會回傳這兩個值。
+- subject 可能只屬於一個 client ID，Microsoft Entra ID 就是如此。這種應用程式換了 client ID 之後，使用者的 subject 也會不同，必須重新連結。

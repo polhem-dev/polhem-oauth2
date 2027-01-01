@@ -12,12 +12,15 @@ namespace Polhem.OAuth2
         /// <param name="pending">The values kept until the callback.</param>
         /// <param name="appRedirectUri">The application redirect URI of a relayed sign-in, or null for a web sign-in.</param>
         /// <param name="appCodeChallenge">The code challenge of a relayed sign-in, or null for a web sign-in.</param>
-        public PendingSignIn(string clientName, PendingAuthorization pending, string? appRedirectUri, string? appCodeChallenge)
+        /// <param name="settingsFingerprint">Identifies the settings of the client when the sign-in started, or null when the cookie has none.</param>
+        public PendingSignIn(
+            string clientName, PendingAuthorization pending, string? appRedirectUri, string? appCodeChallenge, string? settingsFingerprint)
         {
             ClientName = clientName;
             Pending = pending;
             AppRedirectUri = appRedirectUri;
             AppCodeChallenge = appCodeChallenge;
+            SettingsFingerprint = settingsFingerprint;
         }
 
         /// <summary>
@@ -39,5 +42,11 @@ namespace Polhem.OAuth2
         /// Gets the S256 code challenge of the application of a relayed sign-in, or null for a web sign-in.
         /// </summary>
         public string? AppCodeChallenge { get; }
+
+        /// <summary>
+        /// Gets the value that identifies the settings of the client when the sign-in started (ADR-018), or null when the cookie
+        /// has none, because System.Web or an earlier version wrote it.
+        /// </summary>
+        public string? SettingsFingerprint { get; }
     }
 }

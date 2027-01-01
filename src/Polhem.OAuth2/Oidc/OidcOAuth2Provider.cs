@@ -44,12 +44,16 @@ namespace Polhem.OAuth2
         /// </para>
         /// </remarks>
         /// <exception cref="OAuth2Exception">
-        /// The ID token is missing while there is no user information endpoint, cannot be read, is issued to another client
-        /// or by another issuer, or names another subject than the user information.
+        /// The ID token is missing while there is no user information endpoint or <see cref="OidcOAuth2Options.RequireIdToken"/>
+        /// is set, cannot be read, is issued to another client or by another issuer, or names another subject than the user
+        /// information.
         /// </exception>
         public override async Task<UserInfo> GetUserInfoAsync(TokenResponse token, CancellationToken cancellationToken)
         {
             ArgumentNullException.ThrowIfNull(token);
+
+            if (_options.RequireIdToken && token.IdToken is not { Length: > 0 })
+                throw new OAuth2Exception($"The token response of {ProviderName} has no ID token, which {nameof(OidcOAuth2Options.RequireIdToken)} requires.");
 
             if (!string.IsNullOrEmpty(Options.UserInfoEndpoint))
                 return await base.GetUserInfoAsync(token, cancellationToken).ConfigureAwait(false);
@@ -59,11 +63,7 @@ namespace Polhem.OAuth2
                 throw new OAuth2Exception(
                     $"The token response of {ProviderName} has no ID token, from which the user is read because no user information endpoint is set.");
             }
-            using (var claims = ReadIdTokenClaims(idToken))
-            {
-                ReadSubject(claims.RootElement);
-                return CreateUserInfo(claims.RootElement, claims.RootElement.GetRawText(), token);
-            }
+            return ReadIdTokenUser(idToken, token);
         }
 
         /// <inheritdoc/>

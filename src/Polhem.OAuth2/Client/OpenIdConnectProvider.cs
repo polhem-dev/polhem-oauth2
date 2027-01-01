@@ -49,19 +49,51 @@ namespace Polhem.OAuth2
             ArgumentNullException.ThrowIfNull(token);
 
             // The ID token is read first, so that a token for another client fails before the access token is sent anywhere.
-            string? idTokenSubject = null;
-            if (token.IdToken is { Length: > 0 } idToken)
-            {
-                using (var claims = ReadIdTokenClaims(idToken))
-                {
-                    idTokenSubject = ReadSubject(claims.RootElement);
-                }
-            }
+            if (token.IdToken is not { Length: > 0 } idToken)
+                return await base.GetUserInfoAsync(token, cancellationToken).ConfigureAwait(false);
 
-            var user = await base.GetUserInfoAsync(token, cancellationToken).ConfigureAwait(false);
-            if (idTokenSubject is not null && !string.Equals(user.UserId, idTokenSubject, StringComparison.Ordinal))
-                throw new OAuth2Exception("The user information names another subject than the ID token.");
-            return user;
+            using (var claims = ReadIdTokenClaims(idToken))
+            {
+                string idTokenSubject = ReadSubject(claims.RootElement);
+                var user = await base.GetUserInfoAsync(token, cancellationToken).ConfigureAwait(false);
+                if (!string.Equals(user.UserId, idTokenSubject, StringComparison.Ordinal))
+                    throw new OAuth2Exception("The user information names another subject than the ID token.");
+                return AddIdToken(user, claims.RootElement);
+            }
+        }
+
+        /// <summary>
+        /// Creates the user of an ID token, for a provider that has no user information endpoint.
+        /// </summary>
+        /// <param name="idToken">The ID token from the token endpoint.</param>
+        /// <param name="token">The token response that holds it.</param>
+        /// <returns>The user, whose <see cref="UserInfo.RawJson"/> is the payload of the ID token.</returns>
+        /// <exception cref="OAuth2Exception">The token cannot be read, is issued to another client or by another issuer, or has no subject.</exception>
+        protected UserInfo ReadIdTokenUser(string idToken, TokenResponse token)
+        {
+            using (var claims = ReadIdTokenClaims(idToken))
+            {
+                ReadSubject(claims.RootElement);
+                return AddIdToken(CreateUserInfo(claims.RootElement, claims.RootElement.GetRawText(), token), claims.RootElement);
+            }
+        }
+
+        // WARNING: Only for claims that ReadIdTokenClaims checked and whose subject is the ID of the user: an application
+        // identifies the user by the issuer set here. The issuer is left out when nothing compared it.
+        private UserInfo AddIdToken(UserInfo user, JsonElement claims)
+        {
+            string? issuer = IdTokenIssuers.Count != 0 && OAuth2Json.GetProtocolString(claims, "iss") is { } value ? GetCanonicalIssuer(value) : null;
+            return new UserInfo(user.UserId, user.UserName, user.Email, user.RawJson, issuer, claims.GetRawText());
+        }
+
+        /// <summary>
+        /// Gets the one form of an issuer that the provider writes in several ways, so that it identifies a user reliably.
+        /// </summary>
+        /// <param name="issuer">The <c>iss</c> claim, which is one of <see cref="IdTokenIssuers"/>.</param>
+        /// <returns>The issuer to return to the application.</returns>
+        protected virtual string GetCanonicalIssuer(string issuer)
+        {
+            return issuer;
         }
 
         /// <summary>

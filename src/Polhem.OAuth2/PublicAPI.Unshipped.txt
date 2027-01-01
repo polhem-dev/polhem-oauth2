@@ -1,1 +1,6 @@
 #nullable enable
+Polhem.OAuth2.OidcOAuth2Options.RequireIdToken.get -> bool
+Polhem.OAuth2.OidcOAuth2Options.RequireIdToken.set -> void
+Polhem.OAuth2.UserInfo.IdTokenClaimsJson.get -> string?
+Polhem.OAuth2.UserInfo.Issuer.get -> string?
+Polhem.OAuth2.UserInfo.UserInfo(string? userId, string? userName, string? email, string! rawJson, string? issuer, string? idTokenClaimsJson) -> void
