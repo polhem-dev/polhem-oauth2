@@ -93,6 +93,7 @@ public class DatabaseClientSource(ProviderSettingsCache settings) : IOAuth2Clien
             TokenEndpoint = provider.TokenEndpoint,
             UserInfoEndpoint = provider.UserInfoEndpoint,
             RequireCallbackIssuer = provider.RequireCallbackIssuer,
+            ClientAuthentication = provider.ClientAuthentication,
             RequireIdToken = true,
             ClientId = provider.ClientId,
             ClientSecret = provider.ClientSecret,
@@ -123,7 +124,17 @@ public async Task<IActionResult> Login(string name)
 - Another client ID, endpoint or issuer ends the sign-ins in progress, and so does a provider that the source no longer returns. The result is a failed
   one, before the code is sent, and the user starts again. A new client secret ends nothing.
 - The source is created once. To use a scoped service such as a database context, create a scope with `IServiceScopeFactory` in each call.
-- The name can come from the request, so treat it as input: pass it to the database as a parameter.
+- The name can come from the request, so treat it as input: pass it to the database as a parameter, and compare it exactly. A database that
+  ignores letter case would find a row for `google` when `Google` is registered with `AddOAuth2Client`.
+- **Whoever sets the endpoints decides who signs in.** With an `Issuer` of one provider and a token endpoint of their own, they could sign in as any of its
+  users. So let the administrator enter only the address of the provider, take the issuer and the endpoints from its discovery document, and give that
+  right only to administrators who are trusted with every account.
+- **A stored token belongs to the provider that issued it.** When you keep refresh tokens, keep the issuer with them, and compare it before you refresh or
+  revoke one with the client of `GetClientAsync`, because the name can stand for another provider by then.
+- An exception of the source, for example from the database, propagates from `CompleteAuthorizationAsync`. With the relay, catch it and call
+  `RedirectToAppAsync(HttpContext, AuthorizationResult.Failure(exception))`, or the desktop application waits until it times out.
+- A provider that was turned off, or a name that was given to another provider, between the callback and `RedeemAppCodeAsync` is not noticed. Check the
+  provider there when that matters, and refuse a user whose `Issuer` is not the one of its settings.
 - Identify the users by `UserInfo.Issuer` and `UserInfo.UserId`, because the name of a provider can change: see
   [Identifying users](identifying-users.md#issuer-and-subject).
 - Keep the client secrets encrypted in the database, and out of the log.

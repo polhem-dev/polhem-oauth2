@@ -30,6 +30,8 @@ OpenID Connect provider 以 issuer 表明自己，以 subject（也就是 `UserI
 
 - 函式庫把 ID token 的 issuer 與 options 比對過，才會設定 `Issuer`：Google、Auth0、Sign in with Apple，以及設定了 `Issuer` 的
   `OidcOAuth2Options`。要依賴它時，**請拒絕 `Issuer` 是 null 的使用者**。使用 `OAuth2Options` 時，它是 `MapUser` 設定的值。
+- `Issuer` 的可靠程度取決於 options：ID token 可信，是因為它來自 options 的 token 端點。issuer 與端點請從 discovery 文件取得，並且只讓可信任的
+  管理者變更。
 - 有使用者資訊端點的 provider 可能不給 ID token，這時 `Issuer` 是 null。`OidcOAuth2Options.RequireIdToken` 會讓這種登入失敗。
 - `IdTokenClaimsJson` 是 ID token 的內容，例如用來讀取 tenant。函式庫檢查 audience、subject，以及上述的 issuer，不檢查其他 claim。
 - 後端中轉的 `RedeemAppCodeAsync` 也會回傳這兩個值。

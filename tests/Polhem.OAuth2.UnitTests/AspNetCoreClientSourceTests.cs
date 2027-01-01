@@ -286,6 +286,37 @@ namespace Polhem.OAuth2.UnitTests
         }
 
         [Fact]
+        [DisplayName("A relayed sign-in whose options became unusable returns an error to the application")]
+        public async Task RelayedSignIn_OptionsNotValid_ReturnsError()
+        {
+            var handler = new StubHttpMessageHandler();
+            var (manager, source) = CreateManager(handler);
+            source.Options[ClientName] = CreateOptions();
+
+            var (_, location) = await RelayAsync(manager, () => source.Options[ClientName] = CreateOptions(options => options.ClientId = string.Empty));
+
+            Assert.Equal(AppRedirectUri + "?error=sign_in_failed", location);
+            Assert.Empty(handler.Requests);
+        }
+
+        [Fact]
+        [DisplayName("An exception of the source propagates from the callback, and the application can still be told that the sign-in failed")]
+        public async Task RelayedSignIn_SourceThrows_CanStillReturnToApp()
+        {
+            var (manager, source) = CreateManager(new StubHttpMessageHandler());
+            source.Options[ClientName] = CreateOptions();
+            var startContext = AspNetCoreTestContext.Create();
+            string url = await manager.CreateAppAuthorizationUrlAsync(startContext, ClientName, AppRedirectUri, NewChallenge().Challenge);
+            var context = CallbackContext(ReadStart(startContext, url));
+            source.Error = new TimeoutException("The database did not answer.");
+
+            var exception = await Assert.ThrowsAsync<TimeoutException>(() => manager.CompleteAuthorizationAsync(context));
+
+            Assert.True(await manager.RedirectToAppAsync(context, AuthorizationResult.Failure(exception)));
+            Assert.Equal(AppRedirectUri + "?error=sign_in_failed", context.Response.Headers.Location.ToString());
+        }
+
+        [Fact]
         [DisplayName("TryCreateAppAuthorizationUrlAsync returns null for a value that is not valid, and asks the source only when the other values are valid")]
         public async Task TryCreateAppAuthorizationUrlAsync_InvalidValues_ReturnsNull()
         {
@@ -427,11 +458,15 @@ namespace Polhem.OAuth2.UnitTests
 
             public ConcurrentQueue<string> Asked { get; } = new();
 
+            public Exception? Error { get; set; }
+
             public async Task<OAuth2OptionsBase?> GetOptionsAsync(string clientName, CancellationToken cancellationToken)
             {
                 await Task.Yield();
                 cancellationToken.ThrowIfCancellationRequested();
                 Asked.Enqueue(clientName);
+                if (Error is not null)
+                    throw Error;
                 return Options.TryGetValue(clientName, out var options) ? options : null;
             }
         }

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Polhem.OAuth2
 {
     /// <summary>
@@ -32,6 +34,8 @@ namespace Polhem.OAuth2
         /// <param name="issuer">The issuer of the ID token, or null if it was not checked.</param>
         /// <param name="idTokenClaimsJson">The payload of the ID token, or null if none was checked.</param>
         /// <exception cref="ArgumentNullException"><paramref name="rawJson"/> is null.</exception>
+        // With two public constructors, System.Text.Json reads a user back only when one of them is marked.
+        [JsonConstructor]
         public UserInfo(string? userId, string? userName, string? email, string rawJson, string? issuer, string? idTokenClaimsJson)
         {
             UserId = userId;
@@ -93,6 +97,12 @@ namespace Polhem.OAuth2
         /// <see cref="OktaOAuth2Options"/> and <see cref="OidcOAuth2Options"/> without an issuer, whose ID token is checked
         /// without its issuer. Google writes its issuer in two ways, which are both returned as <c>https://accounts.google.com</c>.
         /// With <see cref="OAuth2Options"/> it is what the mapping function of the application sets.
+        /// </para>
+        /// <para>
+        /// The ID token is trusted because it came over TLS from the token endpoint of the options; its signature is not checked. So
+        /// whoever can set <see cref="OAuth2OptionsBase.TokenEndpoint"/> and the issuer of the options can sign in as any user of that
+        /// issuer. Take both from the discovery document, with <see cref="OidcOAuth2Options.FromDiscoveryAsync"/>, when they are
+        /// settings, and let only administrators who are trusted with every account change them.
         /// </para>
         /// </remarks>
         public string? Issuer { get; }

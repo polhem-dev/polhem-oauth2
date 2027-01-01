@@ -32,11 +32,33 @@ namespace Polhem.OAuth2.AspNetCore
         /// <exception cref="InvalidOperationException">The options are not valid, or have the provider name of a registered client of another provider.</exception>
         public async Task<ResolvedClient?> FindAsync(string clientName, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(clientName))
-                return null;
-            if (await _source.GetOptionsAsync(clientName, cancellationToken).ConfigureAwait(false) is not { } options)
-                return null;
+            return await GetOptionsAsync(clientName, cancellationToken).ConfigureAwait(false) is { } options
+                ? CreateClient(clientName, options)
+                : null;
+        }
 
+        /// <summary>
+        /// Asks the source for the options of a client.
+        /// </summary>
+        /// <param name="clientName">The name that identifies the client.</param>
+        /// <param name="cancellationToken">Cancels the lookup.</param>
+        /// <returns>The options, or null when the source has no client under that name.</returns>
+        public async Task<OAuth2OptionsBase?> GetOptionsAsync(string clientName, CancellationToken cancellationToken)
+        {
+            return string.IsNullOrWhiteSpace(clientName)
+                ? null
+                : await _source.GetOptionsAsync(clientName, cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Creates the client of options that the source returned.
+        /// </summary>
+        /// <param name="clientName">The name that identifies the client.</param>
+        /// <param name="options">The options.</param>
+        /// <returns>The client.</returns>
+        /// <exception cref="InvalidOperationException">The options are not valid, or have the provider name of a registered client of another provider.</exception>
+        public ResolvedClient CreateClient(string clientName, OAuth2OptionsBase options)
+        {
             OAuth2Client client;
             try
             {

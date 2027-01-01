@@ -34,17 +34,20 @@ issuer 與 subject 不會隨名稱改變，而中轉沒有回傳 issuer。
 |----------------|------|
 | 沒有變更，或只改 client secret、scope、provider 名稱、回呼網址 | 登入繼續 |
 | client ID、端點、issuer 或 options 型別不同 | 失敗，授權碼不會送出 |
-| 來源已經沒有這個 client | 失敗，授權碼不會送出 |
+| 來源已經沒有這個 client，或它的 options 無法使用 | 失敗，授權碼不會送出 |
 
 - **不檢查的話，一家 provider 的授權碼會連同 code verifier 送到另一家的 token 端點。**
 - 這些是 ADR-003 定義的失敗結果，因為管理者隨時可能造成。中轉的登入會帶著錯誤回到應用程式。沒有來源時，已註冊的 client 不見了仍屬於部署錯誤，
   會擲出例外。
 - 已註冊的 client 也會檢查，它們的設定隨部署改變。舊版寫的 cookie 沒有雜湊值，這類 client 仍會接受。
+- 來源的其他例外（例如連不上資料庫）會往外傳，因為只有應用程式知道它的意義。manager 會先記下中轉登入中等待的應用程式，所以仍能把失敗回傳給它。
 
 ### 使用者帶有 ID token 的 issuer 與 claim
 
 - 只有函式庫把 issuer 與 options、subject 與使用者 ID 都比對過，才會設定 `UserInfo.Issuer`。**null 有明確的意義：沒有任何檢查可以替 issuer
-  背書。** 網頁登入與中轉回傳相同的值。
+  背書。** 網頁登入與中轉回傳相同的值。使用 `OAuth2Options` 時，由應用程式的對應函式決定。
+- 它依賴 options。ID token 的簽章不檢查（ADR-008），所以能設定 token 端點與 issuer 的人，就能冒充該 issuer 的任何使用者。指南要求兩者都從
+  discovery 文件取得。
 - Google 的 issuer 有帶與不帶 `https://` 兩種寫法。`Issuer` 一律是帶的那種，同一位使用者才不會變成兩位。
 - `UserInfo.IdTokenClaimsJson` 是 ID token 的內容，用來讀取 tenant 之類的 claim。
 - `OidcOAuth2Options.RequireIdToken` 會拒絕沒有 ID token 的 token 回應；有使用者資訊端點的 provider 原本可以不給。預設關閉，因為有些
@@ -52,7 +55,8 @@ issuer 與 subject 不會隨名稱改變，而中轉沒有回傳 issuer。
 
 ## 影響
 
-- 應用程式兌換中轉代碼時，不會再查詢來源。在這一分鐘內停用 provider 的應用程式要自行檢查。
+- 應用程式兌換中轉代碼時，不會再查詢來源。在這段時間內停用 provider、或把名稱改給另一家 provider 時，應用程式要自行檢查。
+- 應用程式保存的 refresh token 也不檢查：`GetClientAsync` 回傳的是該名稱目前代表的 client。使用 token 之前，由應用程式比對 issuer。
 - 來源裡兩個 client 共用一個 provider 名稱時不會被發現，因為 manager 一次只看到一個。使用來源的應用程式應以 `Issuer` 加 `UserId` 識別使用者。
 - Polhem.OAuth2.AspNet（System.Web）沒有來源：它沒有中轉，也沒有應用程式提出需求。`UserInfo` 的新值在那裡一樣有。
 

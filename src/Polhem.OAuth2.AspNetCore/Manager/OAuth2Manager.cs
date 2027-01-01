@@ -105,6 +105,17 @@ namespace Polhem.OAuth2.AspNetCore
         /// The client, or null if there is none under that name. A client of the source has the options that the source returned
         /// now, so ask again for each request instead of keeping it.
         /// </returns>
+        /// <remarks>
+        /// <para>
+        /// The name can stand for another provider than before. A token that the application kept must go only to the provider that
+        /// issued it, so keep the issuer or the token endpoint with the token, and compare it with the current settings before
+        /// <see cref="OAuth2Client.RefreshTokenAsync"/> or <see cref="OAuth2Client.RevokeTokenAsync"/>. Only a sign-in in progress is
+        /// checked by the library.
+        /// </para>
+        /// <para>
+        /// The members that start or complete a sign-in do not call this method, so a test double overrides them as well.
+        /// </para>
+        /// </remarks>
         /// <exception cref="ArgumentNullException"><paramref name="clientName"/> is null.</exception>
         /// <exception cref="InvalidOperationException">
         /// The source returned options that are not valid, or that have the provider name of a registered client of another provider.
@@ -201,7 +212,13 @@ namespace Polhem.OAuth2.AspNetCore
         /// <para>
         /// The result also fails with an <see cref="OAuth2Exception"/>, before the code is sent anywhere, when the client has
         /// another provider, client ID, endpoint or issuer than when the sign-in started, or when the
-        /// <see cref="IOAuth2ClientSource"/> no longer has it. The user starts again. A new client secret does not end a sign-in.
+        /// <see cref="IOAuth2ClientSource"/> no longer has it, returns options that cannot be used, or throws an
+        /// <see cref="OAuth2Exception"/>. The user starts again. A new client secret does not end a sign-in.
+        /// </para>
+        /// <para>
+        /// Any other exception of the source propagates, for example when its database cannot be reached. For a relayed sign-in,
+        /// catch it and pass <see cref="AuthorizationResult.Failure(Exception)"/> to <see cref="RedirectToAppAsync"/>, so that the
+        /// application does not wait for a redirect that never comes.
         /// </para>
         /// <para>
         /// The parameters come from the query of a GET request, and from the form of a POST request, which a provider sends
@@ -221,8 +238,7 @@ namespace Polhem.OAuth2.AspNetCore
         /// </remarks>
         /// <exception cref="ArgumentNullException"><paramref name="context"/> is null.</exception>
         /// <exception cref="InvalidOperationException">
-        /// The sign-in names a client that is no longer registered, and there is no <see cref="IOAuth2ClientSource"/>, or the
-        /// source returned options that cannot be used, as <see cref="GetClientAsync"/> describes.
+        /// The sign-in names a client that is no longer registered, and there is no <see cref="IOAuth2ClientSource"/>.
         /// </exception>
         /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled, or the request was aborted.</exception>
         public virtual async Task<AuthorizationResult> CompleteAuthorizationAsync(HttpContext context, CancellationToken cancellationToken = default)
@@ -271,25 +287,27 @@ namespace Polhem.OAuth2.AspNetCore
                     return AuthorizationResult.Failure(ex);
                 }
 
+                // Kept before the client is looked up, so that an application whose source throws can still return the failure to
+                // the mobile or desktop application that waits for it.
                 string clientName = signIn.ClientName;
-                var resolved = await ResolveClientAsync(clientName, requestCancellation.Token).ConfigureAwait(false);
-                if (resolved is null && _source is null)
-                    throw new InvalidOperationException($"The sign-in was started with the OAuth2 client '{clientName}', which is no longer registered.");
                 if (signIn.AppRedirectUri is { } appRedirectUri && signIn.AppCodeChallenge is { } appCodeChallenge)
                     context.Items[s_appSignInKey] = new AppSignIn(clientName, appRedirectUri, appCodeChallenge);
 
-                // With a source, an administrator can remove or change a client at any time, so this is an expected failure. The
-                // code must not reach the token endpoint of a provider that did not issue it.
-                if (resolved is null)
-                    return AuthorizationResult.Failure(new OAuth2Exception($"The OAuth2 client '{clientName}' was removed after the sign-in started."));
-                if (!resolved.CanComplete(signIn.SettingsFingerprint))
-                    return AuthorizationResult.Failure(new OAuth2Exception($"The settings of the OAuth2 client '{clientName}' changed after the sign-in started. Start it again."));
+                OAuth2Client client;
+                try
+                {
+                    client = await ResolveCallbackClientAsync(clientName, signIn.SettingsFingerprint, requestCancellation.Token).ConfigureAwait(false);
+                }
+                catch (OAuth2Exception ex)
+                {
+                    return AuthorizationResult.Failure(ex);
+                }
 
                 var callback = new AuthorizationCallback(
                     GetSingleValue(getValues("code")), state, GetSingleValue(getValues("error")),
                     GetSingleValue(getValues("error_description")), GetSingleValue(getValues("user")), GetIssuer(getValues("iss")));
 
-                return await resolved.Client.CompleteAuthorizationAsync(callback, signIn.Pending, requestCancellation.Token).ConfigureAwait(false);
+                return await client.CompleteAuthorizationAsync(callback, signIn.Pending, requestCancellation.Token).ConfigureAwait(false);
             }
         }
 
@@ -352,6 +370,32 @@ namespace Polhem.OAuth2.AspNetCore
         {
             return FindRegisteredClient(clientName)
                 ?? (_source is null ? null : await _source.FindAsync(clientName, cancellationToken).ConfigureAwait(false));
+        }
+
+        // With a source, an administrator can remove, change or break a client at any time, so those are expected failures. The code
+        // must not reach the token endpoint of a provider that did not issue it.
+        private async Task<OAuth2Client> ResolveCallbackClientAsync(string clientName, string? startedWith, CancellationToken cancellationToken)
+        {
+            var resolved = FindRegisteredClient(clientName);
+            if (resolved is null)
+            {
+                if (_source is null)
+                    throw new InvalidOperationException($"The sign-in was started with the OAuth2 client '{clientName}', which is no longer registered.");
+
+                var options = await _source.GetOptionsAsync(clientName, cancellationToken).ConfigureAwait(false)
+                    ?? throw new OAuth2Exception($"The OAuth2 client '{clientName}' was removed after the sign-in started.");
+                try
+                {
+                    resolved = _source.CreateClient(clientName, options);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    throw new OAuth2Exception($"The settings of the OAuth2 client '{clientName}' cannot be used any more.", ex);
+                }
+            }
+            if (!resolved.CanComplete(startedWith))
+                throw new OAuth2Exception($"The settings of the OAuth2 client '{clientName}' changed after the sign-in started. Start it again.");
+            return resolved.Client;
         }
 
         private string StartSignIn(HttpContext context, string clientName, ResolvedClient resolved, string? appRedirectUri, string? appCodeChallenge)

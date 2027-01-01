@@ -88,6 +88,7 @@ public class DatabaseClientSource(ProviderSettingsCache settings) : IOAuth2Clien
             TokenEndpoint = provider.TokenEndpoint,
             UserInfoEndpoint = provider.UserInfoEndpoint,
             RequireCallbackIssuer = provider.RequireCallbackIssuer,
+            ClientAuthentication = provider.ClientAuthentication,
             RequireIdToken = true,
             ClientId = provider.ClientId,
             ClientSecret = provider.ClientSecret,
@@ -118,7 +119,16 @@ public async Task<IActionResult> Login(string name)
 - 換了 client ID、端點或 issuer，或來源不再回傳該 provider 時，進行中的登入會結束：在送出授權碼之前回傳失敗結果，使用者重新登入即可。更換
   client secret 不影響。
 - 來源只建立一次。需要資料庫 context 之類的 scoped 服務時，在每次呼叫以 `IServiceScopeFactory` 建立 scope。
-- 名稱可能來自請求，要當成外部輸入：以參數傳給資料庫。
+- 名稱可能來自請求，要當成外部輸入：以參數傳給資料庫，並且完全相符才算找到。不分大小寫的資料庫，會在 `Google` 已用 `AddOAuth2Client` 註冊時，
+  替 `google` 找到資料。
+- **能設定端點的人，就能決定誰可以登入。** 填入某家 provider 的 `Issuer`，再配上自己的 token 端點，就能冒充那家 provider 的任何使用者。所以只讓
+  管理者輸入 provider 的網址，issuer 與端點都從它的 discovery 文件取得，而且只把這個權限給可以信任到能管理所有帳號的管理者。
+- **保存的 token 屬於核發它的 provider。** 要保存 refresh token 時，一併保存 issuer，並在以 `GetClientAsync` 的 client 更新或撤銷之前比對，因為
+  那個名稱屆時可能已是另一家 provider。
+- 來源擲出的例外（例如資料庫錯誤）會從 `CompleteAuthorizationAsync` 傳出。使用中轉時，請接住它並呼叫
+  `RedirectToAppAsync(HttpContext, AuthorizationResult.Failure(exception))`，否則桌面應用程式會一直等到逾時。
+- 在回呼與 `RedeemAppCodeAsync` 之間停用 provider，或把名稱改給另一家 provider，不會被發現。有需要時請在兌換時檢查 provider，並拒絕 `Issuer` 與
+  目前設定不同的使用者。
 - provider 的名稱可能改變，所以用 `UserInfo.Issuer` 加 `UserInfo.UserId` 識別使用者，見[識別使用者](identifying-users.md#issuer-與-subject)。
 - 資料庫裡的 client secret 要加密，也不要寫進 log。
 

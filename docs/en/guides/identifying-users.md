@@ -38,6 +38,8 @@ instead of the provider name when that name can change, for example when an admi
 
 - `Issuer` is set when the library compared the issuer of the ID token with the options: for Google, Auth0, Sign in with Apple, and `OidcOAuth2Options`
   with an `Issuer`. **Refuse a user whose `Issuer` is null** when you rely on it. With `OAuth2Options`, it is what `MapUser` sets.
+- `Issuer` is only as reliable as the options: the ID token is trusted because it came from their token endpoint. Take the issuer and the endpoints from
+  the discovery document, and let only trusted administrators change them.
 - A provider with a user information endpoint may leave the ID token out, and `Issuer` is null then. `OidcOAuth2Options.RequireIdToken` fails such a
   sign-in.
 - `IdTokenClaimsJson` holds the payload of the ID token, for example to read the tenant. The library checks the audience, the issuer as described above,

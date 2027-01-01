@@ -24,6 +24,22 @@ namespace Polhem.OAuth2.UnitTests
             Assert.Null(new UserInfo("1", null, null, "{}").IdTokenClaimsJson);
         }
 
+        [Fact]
+        [DisplayName("A user that an application keeps as JSON can be read back, also when an earlier version wrote it")]
+        public void Json_RoundTripAndEarlierVersion_ReadsUser()
+        {
+            var user = new UserInfo("1", "Ada", "ada@example.com", "{}", "https://idp.example.com", """{"sub":"1"}""");
+
+            var read = JsonSerializer.Deserialize<UserInfo>(JsonSerializer.Serialize(user));
+            var earlier = JsonSerializer.Deserialize<UserInfo>("""{"UserId":"1","UserName":"Ada","Email":null,"RawJson":"{}"}""");
+
+            Assert.Equal("Ada", read?.UserName);
+            Assert.Equal("https://idp.example.com", read?.Issuer);
+            Assert.Equal("""{"sub":"1"}""", read?.IdTokenClaimsJson);
+            Assert.Equal("1", earlier?.UserId);
+            Assert.Null(earlier?.Issuer);
+        }
+
         [Theory]
         [DisplayName("Google returns one issuer for the two forms in which it writes it")]
         [InlineData("https://accounts.google.com")]
