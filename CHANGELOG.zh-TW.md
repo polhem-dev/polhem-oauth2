@@ -10,7 +10,7 @@ Polhem.OAuth2、Polhem.OAuth2.AspNet、Polhem.OAuth2.AspNetCore 與 Polhem.OAuth
 > 從 2.0.0 起，版號依循[語意化版本](https://semver.org/lang/zh-TW/)。參照這些套件時，請使用限制在一個 minor 版本內的範圍，
 > 例如 `[1.4,1.5)`，而不是 `1.*`。這項政策與它的理由見 [ADR-010](docs/adr/adr-010-breaking-changes-in-1-x-minors.zh-TW.md)。
 
-## [Unreleased]
+## [1.10.0] - 2027-01-01
 
 詳細內容與遷移步驟：[docs/zh-TW/changelogs/1.10.0.md](docs/zh-TW/changelogs/1.10.0.md)
 
@@ -19,6 +19,7 @@ Polhem.OAuth2、Polhem.OAuth2.AspNet、Polhem.OAuth2.AspNetCore 與 Polhem.OAuth
 - ASP.NET Core 指南與 sample 示範以 cookie 讓使用者保持登入、保護頁面與登出，README 說明什麼情況適合用這個套件。
 - **破壞性：** `Issuer` 與 provider 送出的值不完全相同，或 discovery 文件宣告支援 `iss`、導回卻沒有時，以 `OidcOAuth2Options` 登入會失敗。
 - **破壞性：** 自行建立 `AuthorizationCallback` 的應用程式，在 provider 宣告支援 `iss` 時必須傳入它。
+- **破壞性：** discovery 文件的 `authorization_response_iss_parameter_supported` 不是 `true` 或 `false` 時，`FromDiscoveryAsync` 會拒絕該文件。
 
 ## [1.9.0] - 2026-12-29
 

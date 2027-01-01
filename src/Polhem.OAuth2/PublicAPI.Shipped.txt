@@ -21,9 +21,11 @@ Polhem.OAuth2.Auth0OAuth2Options.Domain.set -> void
 Polhem.OAuth2.AuthorizationCallback
 Polhem.OAuth2.AuthorizationCallback.AuthorizationCallback(string? code, string? state, string? error, string? errorDescription) -> void
 Polhem.OAuth2.AuthorizationCallback.AuthorizationCallback(string? code, string? state, string? error, string? errorDescription, string? userJson) -> void
+Polhem.OAuth2.AuthorizationCallback.AuthorizationCallback(string? code, string? state, string? error, string? errorDescription, string? userJson, string? issuer) -> void
 Polhem.OAuth2.AuthorizationCallback.Code.get -> string?
 Polhem.OAuth2.AuthorizationCallback.Error.get -> string?
 Polhem.OAuth2.AuthorizationCallback.ErrorDescription.get -> string?
+Polhem.OAuth2.AuthorizationCallback.Issuer.get -> string?
 Polhem.OAuth2.AuthorizationCallback.State.get -> string?
 Polhem.OAuth2.AuthorizationCallback.UserJson.get -> string?
 Polhem.OAuth2.AuthorizationRequest
@@ -99,6 +101,8 @@ Polhem.OAuth2.OAuth2Exception.OAuth2Exception(string! message, string! error, st
 Polhem.OAuth2.OAuth2Exception.OAuth2Exception(string? message) -> void
 Polhem.OAuth2.OAuth2Exception.OAuth2Exception(string? message, System.Exception? innerException) -> void
 Polhem.OAuth2.OAuth2Options
+Polhem.OAuth2.OAuth2Options.Issuer.get -> string!
+Polhem.OAuth2.OAuth2Options.Issuer.set -> void
 Polhem.OAuth2.OAuth2Options.MapUser.get -> System.Func<System.Text.Json.JsonElement, Polhem.OAuth2.UserInfo!>?
 Polhem.OAuth2.OAuth2Options.MapUser.set -> void
 Polhem.OAuth2.OAuth2Options.OAuth2Options() -> void
@@ -106,6 +110,8 @@ Polhem.OAuth2.OAuth2Options.PrepareUserInfoRequest.get -> System.Action<System.N
 Polhem.OAuth2.OAuth2Options.PrepareUserInfoRequest.set -> void
 Polhem.OAuth2.OAuth2Options.ProviderName.get -> string!
 Polhem.OAuth2.OAuth2Options.ProviderName.set -> void
+Polhem.OAuth2.OAuth2Options.RequireCallbackIssuer.get -> bool
+Polhem.OAuth2.OAuth2Options.RequireCallbackIssuer.set -> void
 Polhem.OAuth2.OAuth2Options.RequiresClientSecret.get -> bool
 Polhem.OAuth2.OAuth2Options.RequiresClientSecret.set -> void
 Polhem.OAuth2.OAuth2OptionsBase
@@ -139,6 +145,8 @@ Polhem.OAuth2.OidcOAuth2Options.Issuer.set -> void
 Polhem.OAuth2.OidcOAuth2Options.OidcOAuth2Options() -> void
 Polhem.OAuth2.OidcOAuth2Options.ProviderName.get -> string!
 Polhem.OAuth2.OidcOAuth2Options.ProviderName.set -> void
+Polhem.OAuth2.OidcOAuth2Options.RequireCallbackIssuer.get -> bool
+Polhem.OAuth2.OidcOAuth2Options.RequireCallbackIssuer.set -> void
 Polhem.OAuth2.OktaOAuth2Options
 Polhem.OAuth2.OktaOAuth2Options.AuthorizationServerId.get -> string!
 Polhem.OAuth2.OktaOAuth2Options.AuthorizationServerId.set -> void
