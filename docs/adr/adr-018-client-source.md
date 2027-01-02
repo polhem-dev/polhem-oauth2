@@ -76,4 +76,7 @@ issuer. The callback compares it with the options of that moment:
   token response without an ID token, in the web sign-in and the relay.
 - On 2027-01-01 the discovery document of a tenant of Microsoft Entra ID was fetched. Its issuer equals the authority with the tenant ID, and a unit
   test signs in with its fields.
-- **Not tested:** a sign-in to a real tenant of Microsoft Entra ID with `OidcOAuth2Options`.
+- On 2027-01-02 an account of a real tenant of Microsoft Entra ID signed in with `OidcOAuth2Options` and a client secret, through a client source and
+  the relay of ASP.NET Core with `RequireIdToken` ([polhem-dev/polhem#892](https://github.com/polhem-dev/polhem/pull/892)). `UserInfo.Issuer` was the
+  issuer of the tenant. After the client secret was replaced by a wrong one while the application ran, the next sign-in failed with `invalid_client`.
+- **Not tested:** that an account of another tenant is refused, with a real tenant. A unit test covers an ID token of another issuer.

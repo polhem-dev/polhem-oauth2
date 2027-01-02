@@ -70,7 +70,7 @@ builder.Services.AddOAuth2Client("Contoso", contoso);
 3. Use the directory (tenant) ID, a GUID. `common` and `organizations` do not work, because their issuer is a template. Do not use a domain name either: the
    issuer in the discovery document has the ID, so `FromDiscoveryAsync` refuses it.
 
-A sign-in to a real tenant this way was not tested yet ([ADR-018](../../adr/adr-018-client-source.md)).
+A sign-in to a real tenant this way was tested on 2027-01-02 ([ADR-018](../../adr/adr-018-client-source.md)).
 
 ## Tokens and users
 
