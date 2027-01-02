@@ -68,7 +68,7 @@ builder.Services.AddOAuth2Client("Contoso", contoso);
 3. 使用目錄（tenant）ID，也就是一個 GUID。`common` 與 `organizations` 不能用，因為它們的 issuer 是樣板。也不要用網域名稱：discovery 文件的 issuer
    寫的是 ID，`FromDiscoveryAsync` 會拒絕。
 
-這種做法尚未以真實的 tenant 實測登入（[ADR-018](../../adr/adr-018-client-source.zh-TW.md)）。
+這種做法已於 2027-01-02 以真實的 tenant 實測登入（[ADR-018](../../adr/adr-018-client-source.zh-TW.md)）。
 
 ## Token 與使用者
 

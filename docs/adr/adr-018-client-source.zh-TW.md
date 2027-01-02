@@ -64,4 +64,7 @@ issuer 與 subject 不會隨名稱改變，而中轉沒有回傳 issuer。
 
 - 單元測試涵蓋執行期新增、替換與移除 client、每一項會結束登入的設定、更換 client secret，以及沒有 ID token 的回應；網頁登入與中轉都有。
 - 2027-01-01 取得 Microsoft Entra ID 一個 tenant 的 discovery 文件，它的 issuer 等於帶 tenant ID 的 authority；單元測試以它的欄位登入。
-- **尚未測試：** 以 `OidcOAuth2Options` 登入真實的 Microsoft Entra ID tenant。
+- 2027-01-02 以真實的 Microsoft Entra ID tenant 的帳號登入成功：使用 `OidcOAuth2Options` 與 client secret，經由 client 來源與 ASP.NET Core 的中轉，
+  並設定 `RequireIdToken`（[polhem-dev/polhem#892](https://github.com/polhem-dev/polhem/pull/892)）。`UserInfo.Issuer` 是該 tenant 的 issuer。
+  應用程式執行中把 client secret 換成錯誤的值之後，下一次登入以 `invalid_client` 失敗。
+- **尚未測試：** 以真實的 tenant 確認其他 tenant 的帳號會被拒絕。單元測試涵蓋 issuer 不同的 ID token。
